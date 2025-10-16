@@ -1,5 +1,6 @@
 package com.skishop.platform.cart.controller;
 
+import com.skishop.platform.cart.checkout.CheckoutService;
 import com.skishop.platform.cart.dto.*;
 import com.skishop.platform.cart.service.CartService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * REST controller for cart command operations.
@@ -21,9 +23,11 @@ import java.util.List;
 public class CartCommandController {
 
     private final CartService cartService;
+    private final CheckoutService checkoutService;
 
-    public CartCommandController(CartService cartService) {
+    public CartCommandController(CartService cartService, CheckoutService checkoutService) {
         this.cartService = cartService;
+        this.checkoutService = checkoutService;
     }
 
     /**
@@ -99,5 +103,22 @@ public class CartCommandController {
 
         List<CartSummaryDto> carts = cartService.listCarts(userId);
         return ResponseEntity.ok(carts);
+    }
+
+    /**
+     * Initiate checkout for a cart.
+     */
+    @PostMapping("/{cartId}/checkout")
+    @Operation(summary = "Initiate checkout", description = "Starts the checkout process for a cart")
+    public ResponseEntity<CheckoutResponse> checkout(
+            @PathVariable String cartId,
+            @Valid @RequestBody CheckoutRequest request,
+            @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
+
+        // Generate correlation ID if not provided
+        String actualCorrelationId = correlationId != null ? correlationId : UUID.randomUUID().toString();
+
+        CheckoutResponse response = checkoutService.initiateCheckout(cartId, request, actualCorrelationId);
+        return ResponseEntity.accepted().body(response);
     }
 }
