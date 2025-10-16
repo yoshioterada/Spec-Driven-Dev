@@ -14,7 +14,7 @@ Before deploying, ensure the following:
 
 ## Directory layout
 
-```
+```text
 infra/bicep/
 ├── main.bicep                 # Root orchestration template
 ├── modules/                   # Reusable modules (networking, AKS, PostgreSQL, Key Vault, etc.)
@@ -25,9 +25,11 @@ infra/bicep/
 ## Parameterization
 
 1. **Copy the sample parameter file**:
+
    ```bash
    cp infra/bicep/parameters/dev.json infra/bicep/parameters/<env>.json
    ```
+
 2. **Review required values**:
    - `postgresAdministratorLogin` and `postgresAdministratorPassword` are placeholders; supply secure credentials (override on the CLI or via Key Vault references).
    - `keyVaultName`, `logAnalyticsWorkspaceName`, and DNS prefixes use sample naming conventions—adjust to match your naming standards.
@@ -36,8 +38,11 @@ infra/bicep/
      - `runDbInitScript` creates the database/schema and assigns permissions via managed identity.
      - `provisionRedisFlux` installs the Redis Helm release through Flux.
      - `deployVpnGateway` provisions the P2S VPN gateway; set related parameters (`vpnPublicIpName`, `vpnClientAddressPrefixes`, etc.).
-  - `createStorageAccount` provisions a storage account for deployment scripts. When enabled, also set `storageAccountName`/`storageAccountSkuName`; otherwise provide `storageAccountResourceId`.
-3. **Secure parameters**: avoid storing production secrets in plain JSON. Instead, override on the command line:
+
+- `createStorageAccount` provisions a storage account for deployment scripts. When enabled, also set `storageAccountName`/`storageAccountSkuName`; otherwise provide `storageAccountResourceId`.
+
+1. **Secure parameters**: avoid storing production secrets in plain JSON. Instead, override on the command line:
+
    ```bash
    az deployment group create \
      --resource-group <rg> \
@@ -45,21 +50,27 @@ infra/bicep/
      --parameters @infra/bicep/parameters/<env>.json \
      --parameters postgresAdministratorPassword="$(openssl rand -base64 32)"
    ```
+
    or reference a Key Vault secret using `[reference()]` if you have an existing vault.
 
 ## Validation workflow
 
 1. **Login and select the subscription**:
+
    ```bash
    az login
    az account set --subscription <subscription-id>
    ```
+
 2. **Syntax check**:
+
    ```bash
    bicep build infra/bicep/main.bicep
    ```
+
    > _Note_: `postgre-flexible.bicep` currently emits `administratorType/principalId` warnings due to an Azure API spec issue (tracked upstream). These are safe to ignore until the type definitions are corrected.
 3. **What-if preview**:
+
    ```bash
    az deployment group what-if \
      --resource-group <rg> \
@@ -87,12 +98,14 @@ az deployment group create \
 ## Post-deployment tasks
 
 - **Verify outputs**:
+
   ```bash
   az deployment group show \
     --resource-group <rg> \
     --name <deployment-name> \
     --query "properties.outputs"
   ```
+
 - **Flux reconciliation**: confirm GitOps status via `kubectl get kustomizations -A` or Azure Portal > Kubernetes cluster > GitOps.
 - **VPN client package**: if the VPN gateway was provisioned, run the legacy script `scripts/infra/2-configure-p2s-vpn-aad.sh` or modern equivalent to register Azure AD applications and generate the VPN profile (the deployment does not produce the client package automatically).
 - **Key Vault secrets**: populate application secrets (e.g., Azure AD client secret) into the deployed vault and ensure the AKS workload identity has the necessary access policy.

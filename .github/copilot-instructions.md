@@ -259,19 +259,22 @@ Goal: Ensure generated code consistently uses the most up-to-date, security‑pa
 ### 20.6 Prompt Grounding Instructions (Copilot Usage)
 
 Before requesting code generation that introduces or changes dependencies:
+
 1. Open `bom/pom.xml`, `LATEST_DEPENDENCIES.md`, and (if JS/Python) the lockfile in the editor.
 2. In the prompt, explicitly instruct: “Use only versions declared in BOM / lockfiles; if new, propose addition to central file instead of hard-coding.”
 3. Provide target library purpose so Copilot can suggest consolidated grouping (e.g., “Add observability metrics export library; follow BOM pattern”).
 4. Reject outputs containing raw version literals not sourced from central definitions; ask for corrected diff referencing property / lock.
 
 Prompt Template Example:
-```
+
+```text
 Context: We use a centralized BOM (see open file). Add Redis caching dependency.
 Rules: (1) Do NOT hard-code versions. (2) If property missing, propose property name <redis.client.version> with lookup command.
 Output: Provide Maven diff (BOM + service module) and explain any transitive exclusions.
 ```
 
 ### 20.7 Scripts (Concept Snippet)
+
 ```bash
 # scripts/update-deps.sh (excerpt logic idea)
 set -euo pipefail

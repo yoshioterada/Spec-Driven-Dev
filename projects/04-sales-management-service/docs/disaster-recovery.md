@@ -7,6 +7,7 @@ This document outlines disaster recovery (DR) procedures, backup strategies, and
 ## Recovery Objectives
 
 ### RTO (Recovery Time Objective)
+
 - **Critical (SEV1)**: 1 hour
   - Complete service outage
   - Database failure
@@ -22,6 +23,7 @@ This document outlines disaster recovery (DR) procedures, backup strategies, and
   - Reporting/analytics issues
 
 ### RPO (Recovery Point Objective)
+
 - **Database**: 5 minutes (continuous backup with PITR)
 - **Events**: 0 (transactional outbox ensures no loss)
 - **Cache**: Acceptable loss (rebuilt from database)
@@ -31,12 +33,14 @@ This document outlines disaster recovery (DR) procedures, backup strategies, and
 ### Database Backups
 
 **PostgreSQL Automated Backups:**
+
 - **Full Backup**: Daily at 02:00 UTC
 - **Incremental Backup**: Every 6 hours
 - **Transaction Log Backup**: Continuous (WAL archiving)
 - **Retention**: 35 days
 
 **Point-in-Time Recovery (PITR):**
+
 ```bash
 # Restore to specific timestamp
 az postgres flexible-server restore \
@@ -53,6 +57,7 @@ az postgres flexible-server restore \
 ```
 
 **Backup Verification:**
+
 - Weekly automated restore test
 - Monthly full DR drill
 - Verification checklist:
@@ -64,11 +69,13 @@ az postgres flexible-server restore \
 ### Redis Backups
 
 **Azure Cache for Redis:**
+
 - **RDB Snapshots**: Every 6 hours
 - **AOF (Append-Only File)**: Enabled for data durability
 - **Retention**: 7 days
 
 **Cache Invalidation:**
+
 - Cache is ephemeral and can be rebuilt from database
 - No critical data stored only in cache
 - RPO: Acceptable loss (performance impact only)
@@ -76,6 +83,7 @@ az postgres flexible-server restore \
 ### Event Store Backups
 
 **Transactional Outbox:**
+
 - Events persisted in PostgreSQL (included in DB backups)
 - Service Bus messages retained for 7 days
 - Event replay capability from outbox table
@@ -85,6 +93,7 @@ az postgres flexible-server restore \
 ### Scenario 1: Database Failure
 
 **Detection:**
+
 - Database connection failures
 - Health check fails
 - Application errors
@@ -92,6 +101,7 @@ az postgres flexible-server restore \
 **Recovery Steps:**
 
 1. **Assess Scope** (5 minutes)
+
    ```bash
    # Check database status
    az postgres flexible-server show \
@@ -104,6 +114,7 @@ az postgres flexible-server restore \
    ```
 
 2. **Enable Read Replica** (10 minutes)
+
    ```bash
    # Promote read replica to primary
    az postgres flexible-server replica promote \
@@ -112,6 +123,7 @@ az postgres flexible-server restore \
    ```
 
 3. **Update Application Configuration** (10 minutes)
+
    ```yaml
    # Update connection string in Key Vault
    spring:
@@ -123,6 +135,7 @@ az postgres flexible-server restore \
    ```
 
 4. **Verify Recovery** (10 minutes)
+
    ```bash
    # Check application health
    curl https://sales.skishop.com/actuator/health
@@ -150,6 +163,7 @@ az postgres flexible-server restore \
 ### Scenario 2: Regional Azure Outage
 
 **Detection:**
+
 - Azure status dashboard
 - Multi-region health checks fail
 - Customer reports
@@ -157,6 +171,7 @@ az postgres flexible-server restore \
 **Recovery Steps:**
 
 1. **Activate DR Region** (20 minutes)
+
    ```bash
    # Failover traffic to secondary region
    az network traffic-manager endpoint update \
@@ -176,6 +191,7 @@ az postgres flexible-server restore \
    ```
 
 2. **Verify DR Region Resources** (15 minutes)
+
    ```bash
    # Check application deployment
    kubectl get pods -n production --context westus2
@@ -192,6 +208,7 @@ az postgres flexible-server restore \
    ```
 
 3. **Promote Database Replica** (15 minutes)
+
    ```bash
    # Promote DR database to standalone
    az postgres flexible-server replica promote \
@@ -200,6 +217,7 @@ az postgres flexible-server restore \
    ```
 
 4. **Update Configurations** (10 minutes)
+
    ```bash
    # Update Key Vault references to DR region
    az keyvault secret set \
@@ -212,6 +230,7 @@ az postgres flexible-server restore \
    ```
 
 5. **Verify End-to-End** (10 minutes)
+
    ```bash
    # Health checks
    curl https://sales.skishop.com/actuator/health
@@ -234,6 +253,7 @@ az postgres flexible-server restore \
 ### Scenario 3: Service Bus Outage
 
 **Detection:**
+
 - Event publishing failures
 - Outbox events in FAILED status
 - Circuit breaker OPEN for Service Bus
@@ -241,6 +261,7 @@ az postgres flexible-server restore \
 **Recovery Steps:**
 
 1. **Verify Outbox Preservation** (5 minutes)
+
    ```sql
    -- Check pending events
    SELECT status, COUNT(*) 
@@ -250,6 +271,7 @@ az postgres flexible-server restore \
    ```
 
 2. **Enable Service Bus Failover** (10 minutes)
+
    ```bash
    # Check paired namespace status
    az servicebus namespace show \
@@ -264,6 +286,7 @@ az postgres flexible-server restore \
    ```
 
 3. **Restart Outbox Dispatcher** (5 minutes)
+
    ```bash
    # Restart to pick up new connection string
    kubectl rollout restart deployment/sales-management-service
@@ -274,6 +297,7 @@ az postgres flexible-server restore \
    ```
 
 4. **Monitor Event Recovery** (10 minutes)
+
    ```bash
    # Watch outbox processing
    watch -n 5 'psql -h sales-db -U salesadmin -d salesdb \
@@ -293,6 +317,7 @@ az postgres flexible-server restore \
 ### Scenario 4: Data Corruption
 
 **Detection:**
+
 - Data integrity check failures
 - Customer reports invalid order data
 - Audit log anomalies
@@ -300,6 +325,7 @@ az postgres flexible-server restore \
 **Recovery Steps:**
 
 1. **Identify Corruption Scope** (15 minutes)
+
    ```sql
    -- Find affected orders
    SELECT order_id, created_at, status, customer_id
@@ -314,6 +340,7 @@ az postgres flexible-server restore \
    ```
 
 2. **Stop Writes** (5 minutes)
+
    ```bash
    # Scale down application to prevent further corruption
    kubectl scale deployment/sales-management-service --replicas=0
@@ -326,6 +353,7 @@ az postgres flexible-server restore \
    ```
 
 3. **Restore from Backup** (30 minutes)
+
    ```bash
    # Create restore point just before corruption
    az postgres flexible-server restore \
@@ -336,6 +364,7 @@ az postgres flexible-server restore \
    ```
 
 4. **Extract Valid Data** (20 minutes)
+
    ```sql
    -- Connect to restored database
    psql -h sales-db-restored...
@@ -357,6 +386,7 @@ az postgres flexible-server restore \
    ```
 
 5. **Merge Data** (30 minutes)
+
    ```sql
    -- Connect to production database
    psql -h sales-db-prod...
@@ -374,6 +404,7 @@ az postgres flexible-server restore \
    ```
 
 6. **Verify and Resume** (20 minutes)
+
    ```sql
    -- Verify data integrity
    SELECT COUNT(*) FROM order_header WHERE total_amount < 0; -- Should be 0
@@ -383,7 +414,7 @@ az postgres flexible-server restore \
    LEFT JOIN order_header oh ON ol.order_id = oh.order_id
    WHERE oh.order_id IS NULL; -- Should be 0
    ```
-   
+
    ```bash
    # Re-enable writes
    kubectl scale deployment/sales-management-service --replicas=3
@@ -411,18 +442,21 @@ az postgres flexible-server restore \
 ### Degraded Mode Operations
 
 **Redis Unavailable:**
+
 - Application continues without cache
 - Database queries increase
 - Response time degrades (~2x)
 - No data loss
 
 **Service Bus Unavailable:**
+
 - Events queued in outbox table
 - Periodic retry attempts
 - Manual DLQ replay after recovery
 - No event loss (transactional outbox)
 
 **Payment Service Unavailable:**
+
 - New orders rejected with clear error
 - Existing orders continue processing
 - Circuit breaker prevents cascading failures
@@ -430,22 +464,26 @@ az postgres flexible-server restore \
 ### Communication Plan
 
 **Stakeholders:**
+
 1. **Internal**: Engineering, Product, Support teams
 2. **External**: Customers (via status page), Partners
 
 **Incident Communication:**
 
 **< 1 hour outage:**
+
 - Internal Slack alert
 - Update status page
 - No customer email
 
 **> 1 hour outage:**
+
 - Internal Slack + email
 - Status page update
 - Customer email if data affected
 
 **Data breach:**
+
 - Immediate escalation to Security, Legal, PR
 - Customer notification within 72 hours (GDPR)
 - Follow incident response plan
@@ -455,12 +493,14 @@ az postgres flexible-server restore \
 **URL**: `https://status.skishop.com`
 
 **Components:**
+
 - Order Creation API
 - Order Retrieval API
 - Event Processing
 - Admin Operations
 
 **Incident Template:**
+
 ```markdown
 **Investigating**: We are investigating reports of slow API responses.
 **Update 10:15 UTC**: Identified database connection pool saturation. Scaling up.
@@ -472,12 +512,14 @@ az postgres flexible-server restore \
 ### Monthly Drills
 
 **First Monday of each month:**
+
 - Database backup restore test
 - Verify latest backup
 - Restore to test environment
 - Run smoke tests
 
 **Checklist:**
+
 - [ ] Backup restore completes
 - [ ] Data integrity verified
 - [ ] Application connects
@@ -487,12 +529,14 @@ az postgres flexible-server restore \
 ### Quarterly Drills
 
 **Last Friday of quarter:**
+
 - Full regional failover test
 - Promote DR database
 - Failover traffic
 - Verify end-to-end functionality
 
 **Checklist:**
+
 - [ ] DR region activated
 - [ ] Database promoted
 - [ ] Traffic routed
@@ -504,12 +548,14 @@ az postgres flexible-server restore \
 ### Annual Drill
 
 **Comprehensive DR exercise:**
+
 - Simulate complete region outage
 - Include all teams (Eng, Ops, Support)
 - Test communication plan
 - Full recovery from backups
 
 **Checklist:**
+
 - [ ] Incident declared
 - [ ] Communication sent
 - [ ] DR region activated
@@ -675,13 +721,15 @@ Technical explanation of root cause.
 ## Contact Information
 
 **On-Call:**
+
 - Primary: Platform SRE rotation
 - Secondary: Engineering Manager
 - Escalation: VP Engineering
 
 **Emergency Contacts:**
-- Database Team: db-oncall@skishop.com
-- Security Team: security@skishop.com
+
+- Database Team: <db-oncall@skishop.com>
+- Security Team: <security@skishop.com>
 - Azure Support: +1-800-XXX-XXXX (Priority 1)
 
 ---

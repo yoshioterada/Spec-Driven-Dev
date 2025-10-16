@@ -18,6 +18,7 @@ Implement full checkout flow creating order aggregates, reserving inventory, req
 ## Key Activities Completed
 
 ### 1. Schema Extensions
+
 - [x] Added `order_history` table with Liquibase migration `002-add-order-history.yaml`
   - Event type tracking
   - Status transitions (from/to)
@@ -28,6 +29,7 @@ Implement full checkout flow creating order aggregates, reserving inventory, req
   - Index on (order_id, occurred_at) for timeline queries
 
 ### 2. Domain Model Enhancements
+
 - [x] Created `OrderHistory` entity
   - ULID identifier
   - Event type classification
@@ -40,6 +42,7 @@ Implement full checkout flow creating order aggregates, reserving inventory, req
   - `InventoryReservedEvent` - Inventory reservation confirmation
 
 ### 3. Domain Service Implementation
+
 - [x] Created `OrderDomainService` for business rules
   - `transitionOrderStatus()` - Validates and records status changes
   - `authorizePayment()` - Marks payment as authorized with audit
@@ -49,6 +52,7 @@ Implement full checkout flow creating order aggregates, reserving inventory, req
   - Automatic history recording for all changes
 
 ### 4. Event Publishing Infrastructure
+
 - [x] Implemented `OutboxDispatcher` scheduled service
   - Runs every 5 seconds to process pending events
   - Retrieves pending events ordered by occurrence time
@@ -63,6 +67,7 @@ Implement full checkout flow creating order aggregates, reserving inventory, req
   - Topic partitioning strategy defined
 
 ### 5. Event Consumer Implementation
+
 - [x] `PaymentEventConsumer`
   - Handles `Payment.Payment.Authorized` events
   - Finds order by ID and payment by intent ID
@@ -78,16 +83,19 @@ Implement full checkout flow creating order aggregates, reserving inventory, req
   - Logs reservation details
 
 ### 6. REST API Extensions
+
 - [x] Added `GET /api/v1/orders/{orderId}/timeline` endpoint
   - Returns order history ordered by occurrence time
   - Exposes audit trail for customer and staff
   - Supports compliance and troubleshooting
 
 ### 7. Application Configuration
+
 - [x] Enabled `@EnableScheduling` for outbox dispatcher
 - [x] Configured scheduled task execution
 
 ### 8. Testing
+
 - [x] Created `OrderDomainServiceTest`
   - Status transition validation
   - Terminal status protection
@@ -104,6 +112,7 @@ Implement full checkout flow creating order aggregates, reserving inventory, req
 ## Deliverables
 
 ### Functional Components
+
 - ✅ Order history tracking with audit trail
 - ✅ Domain service enforcing business rules
 - ✅ Event consumers for payment and inventory
@@ -111,18 +120,21 @@ Implement full checkout flow creating order aggregates, reserving inventory, req
 - ✅ Timeline API for order history
 
 ### Event Processing
+
 - ✅ Transactional outbox pattern operational
 - ✅ Scheduled dispatcher processing pending events
 - ✅ Event consumer stubs ready for Service Bus integration
 - ✅ Correlation and trace ID propagation structure
 
 ### State Management
+
 - ✅ Order status transitions with validation
 - ✅ Payment authorization workflow
 - ✅ Inventory reservation tracking
 - ✅ History recording for all state changes
 
 ### API Enhancements
+
 - ✅ Timeline endpoint for order history
 - ✅ Proper HTTP status codes
 - ✅ Pagination ready structure
@@ -130,6 +142,7 @@ Implement full checkout flow creating order aggregates, reserving inventory, req
 ## Implementation Details
 
 ### Order History Schema
+
 ```yaml
 order_history:
   - id: ULID
@@ -144,7 +157,8 @@ order_history:
 ```
 
 ### Event Flow
-```
+
+```text
 Order Created → Outbox Event → Outbox Dispatcher → Event Publisher (stub)
                                                            ↓
 Payment Service → Payment.Payment.Authorized → PaymentEventConsumer
@@ -155,6 +169,7 @@ Payment Service → Payment.Payment.Authorized → PaymentEventConsumer
 ```
 
 ### Saga Coordination (Phase 2 Foundation)
+
 - Order creation initiates saga
 - Payment authorization advances saga
 - Inventory reservation confirms saga step
@@ -197,6 +212,7 @@ The following items are intentionally stubbed or prepared for future phases:
 ## Service Bus Topics (Prepared)
 
 As documented in design spec:
+
 - `order.lifecycle.v1` - Order state transitions
 - `order.fulfillment.v1` - Fulfillment events
 - `order.procurement.v1` - Procurement events
@@ -250,6 +266,7 @@ These are standard items that require infrastructure setup and can be added incr
 **Status:** ✅ Phase 2 Core Complete - Foundation Ready for Phase 3
 
 Core Phase 2 objectives achieved:
+
 - Order history and audit trail ✅
 - Domain service with business rules ✅
 - Event consumers for payment/inventory ✅

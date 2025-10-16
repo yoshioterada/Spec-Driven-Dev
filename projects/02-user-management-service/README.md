@@ -31,8 +31,12 @@ The User Management Service is the system of record for customer and staff profi
 - **Update profile (`PUT /api/v1/users/{userId}`)** – Requires `If-Match` ETag. Validates optimistic concurrency and surfaces `428`/`412` Problem+JSON responses on header issues or version conflicts.
 - **Validation & Errors** – All validation failures and business conflicts emit typed Problem+JSON payloads (see OpenAPI contract).
 - **Persistence** – Liquibase change log provisions `profile`, `profile_contact`, `outbox_event`, and `profile_creation_request` tables with necessary indexes and constraints.
-- **Role lifecycle** – `POST /api/v1/users/{userId}/roles` grants roles with Redis-backed idempotency caching, dual-approval enforcement via `FEAT_USER_DUAL_APPROVAL_ROLE_GRANT`, and response headers (`X-Role-Assignment-Id`, `X-Role-Approval-Required`, `X-Role-Granted-At`) that expose lifecycle metadata. The request body accepts `forceApproval=true` to opt into the approval workflow even when the flag is disabled (handy for audit drills in lower environments). `POST /api/v1/users/{userId}/roles/{role}` approves elevated roles, while `DELETE /api/v1/users/{userId}/roles/{role}` revokes assignments. Each flow writes transactional outbox records (`User.RoleAssignment.*`) and surfaces replay-safe `Idempotency-Replayed` headers.
-- **Privacy & Consent** – Preference updates and contact channels are encrypted at rest (AES-GCM via `EncryptedStringAttributeConverter`), rate-limited with Redis, and publish signed Service Bus events. The anonymisation batch uses Spring Batch virtual threads, generates backup codes for reversible restores, exports Micrometer metrics (duration, queue depth), and persists encrypted snapshots in `profile_anonymization_backup` with retention housekeeping (`ops/privacy/cleanup.sh`).
+- **Role lifecycle** – `POST /api/v1/users/{userId}/roles` grants roles with Redis-backed idempotency caching, dual-approval enforcement via `FEAT_USER_DUAL_APPROVAL_ROLE_GRANT`, and response headers (`X-Role-Assignment-Id`, `X-Role-Approval-Required`, `X-Role-Granted-At`) that expose lifecycle metadata.
+  The request body accepts `forceApproval=true` to opt into the approval workflow even when the flag is disabled (handy for audit drills in lower environments).
+  `POST /api/v1/users/{userId}/roles/{role}` approves elevated roles, while `DELETE /api/v1/users/{userId}/roles/{role}` revokes assignments.
+  Each flow writes transactional outbox records (`User.RoleAssignment.*`) and surfaces replay-safe `Idempotency-Replayed` headers.
+- **Privacy & Consent** – Preference updates and contact channels are encrypted at rest (AES-GCM via `EncryptedStringAttributeConverter`), rate-limited with Redis, and publish signed Service Bus events.
+  The anonymisation batch uses Spring Batch virtual threads, generates backup codes for reversible restores, exports Micrometer metrics (duration, queue depth), and persists encrypted snapshots in `profile_anonymization_backup` with retention housekeeping (`ops/privacy/cleanup.sh`).
 
 ## Local Development
 
@@ -95,7 +99,7 @@ curl -u admin:admin123! "http://localhost:8081/api/v1/users/{userId}"
 Integration scenarios use Testcontainers with PostgreSQL 16 + Redis 7. The shared `AbstractIntegrationTest` base class centralises container lifecycle management and ensures databases are cleaned between tests.
 
 > **Heads-up:** Testcontainers requires a working Docker daemon. If Docker is not available locally the integration suite will fail to initialise (`Could not find a valid Docker environment`). Start Docker Desktop (or configure `TESTCONTAINERS_HOST_OVERRIDE`) before executing the test target.
-
+>
 > 💡 **Optional speed-up:** Testcontainers warns when container reuse is disabled. To keep the PostgreSQL container warm between test runs, create `~/.testcontainers.properties` with:
 >
 > ```properties
@@ -120,18 +124,18 @@ Synthetic monitor scripts live in `ops/observability/synthetic-probes/` and mirr
 
 1. Export a valid bearer token and target base URL (staging or dev) plus a synthetic profile ULID:
 
-	```bash
-	export USER_MGMT_BASE_URL="https://dev.api.skishop.example"
-	export USER_MGMT_BEARER_TOKEN="$(security find-generic-password -a user-mgmt-synthetic -w)"
-	export USER_MGMT_PROFILE_ID="01HX..."
-	```
+ ```bash
+ export USER_MGMT_BASE_URL="https://dev.api.skishop.example"
+ export USER_MGMT_BEARER_TOKEN="$(security find-generic-password -a user-mgmt-synthetic -w)"
+ export USER_MGMT_PROFILE_ID="01HX..."
+ ```
 
-2. Execute the probes:
+1. Execute the probes:
 
-	```bash
-	./ops/observability/synthetic-probes/profile-healthcheck.sh
-	./ops/observability/synthetic-probes/role-grant-smoketest.sh
-	```
+ ```bash
+ ./ops/observability/synthetic-probes/profile-healthcheck.sh
+ ./ops/observability/synthetic-probes/role-grant-smoketest.sh
+ ```
 
 Both scripts emit structured JSON with latency and status codes, which Grafana OnCall ingests in production. Capture sample outputs in `docs/evidence/phase4/synthetic-probes.md` when rehearsing failover scenarios.
 
@@ -224,10 +228,10 @@ Operational playbooks for rate limiting, privacy anonymization, Service Bus boun
 ### Role Lifecycle
 
 - `POST /api/v1/users/{userId}/roles` – Grant role. Requires `Idempotency-Key`. Returns:
-	- `201 Created` when the role is immediately active (non-elevated) with `X-Role-Granted-At` header.
-	- `202 Accepted` when dual approval is required. Response headers include `X-Role-Approval-Expires-At` to drive reviewer SLAs.
-	- `200 OK` on replay (`Idempotency-Replayed: true`).
-	- Set `forceApproval=true` in the payload to force the dual-approval path even if `FEAT_USER_DUAL_APPROVAL_ROLE_GRANT` is disabled (useful for rehearsals and targeted testing).
+  - `201 Created` when the role is immediately active (non-elevated) with `X-Role-Granted-At` header.
+  - `202 Accepted` when dual approval is required. Response headers include `X-Role-Approval-Expires-At` to drive reviewer SLAs.
+  - `200 OK` on replay (`Idempotency-Replayed: true`).
+  - Set `forceApproval=true` in the payload to force the dual-approval path even if `FEAT_USER_DUAL_APPROVAL_ROLE_GRANT` is disabled (useful for rehearsals and targeted testing).
 - `POST /api/v1/users/{userId}/roles/{role}` – Approve pending elevated role requests. Requires `Idempotency-Key`. Returns `204 No Content` on first approval, `200 OK` on replay. Headers echo `X-Role-Assignment-Id` for audit traceability.
 - `DELETE /api/v1/users/{userId}/roles/{role}` – Revoke role assignment idempotently. Requires `Idempotency-Key`. Returns `204 No Content` on first revocation, `200 OK` when the request was already processed.
 
@@ -237,14 +241,14 @@ All role APIs store idempotency keys for 30 minutes (configurable) and publish t
 
 ```bash
 curl -X POST "http://localhost:8080/api/v1/users/01HX4JJEK9F7Q2V0R2B2J3P5EK/roles" \
-	-H "Content-Type: application/json" \
-	-H "Idempotency-Key: grant-admin-01" \
-	-d '{
-				"role": "ADMIN",
-				"requestedBy": "svc-user-admin",
-				"requestedByRole": "SUPPORT",
-				"comment": "Grant admin access for seasonal ops"
-			}'
+ -H "Content-Type: application/json" \
+ -H "Idempotency-Key: grant-admin-01" \
+ -d '{
+    "role": "ADMIN",
+    "requestedBy": "svc-user-admin",
+    "requestedByRole": "SUPPORT",
+    "comment": "Grant admin access for seasonal ops"
+   }'
 ```
 
 If dual approval is active the call responds `202 Accepted` with headers:
@@ -257,12 +261,12 @@ To approve the assignment:
 
 ```bash
 curl -X POST "http://localhost:8080/api/v1/users/01HX4JJEK9F7Q2V0R2B2J3P5EK/roles/ADMIN" \
-	-H "Content-Type: application/json" \
-	-H "Idempotency-Key: approve-admin-01" \
-	-d '{
-				"approverId": "ops-lead-01",
-				"approverRole": "ADMIN"
-			}'
+ -H "Content-Type: application/json" \
+ -H "Idempotency-Key: approve-admin-01" \
+ -d '{
+    "approverId": "ops-lead-01",
+    "approverRole": "ADMIN"
+   }'
 ```
 
 Replays of either request must reuse the original `Idempotency-Key` and will return `200 OK` with `Idempotency-Replayed: true` while preserving the original payload.
@@ -283,7 +287,7 @@ Recommended actor metadata (`requestedBy`, `approverId`, `actorId`) is validated
 ## Continuous Integration
 
 - GitHub Actions workflow: [user-management-service-ci](../../.github/workflows/user-management-service-ci.yml)
-	- Triggered on pull requests and pushes affecting the module or shared BOM.
-	- Runs `./mvnw -pl :user-management-service -am verify` on Temurin JDK 21 with Maven cache enabled.
+  - Triggered on pull requests and pushes affecting the module or shared BOM.
+  - Runs `./mvnw -pl :user-management-service -am verify` on Temurin JDK 21 with Maven cache enabled.
 
 Consult `imple-plan/02-User-Management-Service-PLAN.md` for upcoming milestones (Phase 2+).

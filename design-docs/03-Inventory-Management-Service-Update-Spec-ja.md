@@ -20,6 +20,7 @@
 ## 2. スコープ定義
 
 ### 2.1 スコープ内
+
 - `all.sql` で定義された商品テーブル（ブランド／カテゴリ／商品／バリアント／画像／タグ／追加仕様）へ在庫サービスのデータモデルを整合。
 - 在庫サービスが商品エンティティの読み取り最適化コピーを保持できるようにする Liquibase マイグレーションとデータロードフロー。
 - 共有プロダクトビューを安全に取り込むための Phase 4 メッセージング・アプリケーションサービス・リポジトリの調整。
@@ -27,6 +28,7 @@
 - 新たなデータフローで必要となる可観測性・セキュリティ・レジリエンス・テスト更新。
 
 ### 2.2 スコープ外
+
 - Product Catalog サービスの所有境界変更（在庫は投影を保持するのみで正規所有にはならない）。
 - Catalog のソース・オブ・トゥルース DB スキーマ変更。
 - フロントエンド UI コンポーネント（Next.js）の実装（一別チケット）。
@@ -61,13 +63,16 @@
 | `inventory_product.product_additional_spec` | `product_additional_specs` | 商品ごとの追加仕様 |
 
 ### 4.2 主な制約・インデックス
+
 - ソーススキーマ同様 UUID 主キー（新規在庫 CRUD 生成には ULID 可）。
 - ビジネス識別子（`sku`、`name`、`path`）の一意制約とクロスサービス対応キー。
 - 頻出検索向け複合インデックス: `(sku)`、`(category_id, publish_status, is_active)`、`(brand_id, is_active)`、`lower(name)` の関数インデックスで大文字小文字を区別しない並び替え／フィルタに対応。
 - パーティション: 初期リリースでは不要。利用状況を見て再検討。
 
 ### 4.3 メタデータ列
+
 同期監査のため各テーブルへ以下を追加:
+
 - `source_system` (`VARCHAR(32)`): 既定 `CATALOG`。
 - `source_event_id` (`VARCHAR(64)`): Catalog イベント／アウトボックス ID。
 - `ingested_at` (`TIMESTAMP WITH TIME ZONE`, 既定 `NOW()`)。
@@ -81,11 +86,13 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 ## 5. Phase 4 変更仕様（安全統合）
 
 ### 5.1 目的
+
 - Phase 4 のコンポーネント（予約ハンドラ、フルフィルメントリスナー、補充サービス）が完全な商品メタデータでレスポンス／イベントを拡張し、既存機能を退行させない。
 - Catalog→Inventory 同期を冪等・レジリエント・可観測にする。
 - データ欠落／陳腐時に決定論的挙動を提供（安全側デフォルトと「verification needed」フラグ）。
 
 ### 5.2 段階的移行戦略
+
 1. `inventory_product` スキーマとテーブルを作成（まだデータなし）。メンテナンスウィンドウで Liquibase を実行。
 2. インジェスト開始までは空リザルトを返す読み取りモデルのリポジトリをデプロイ。
 3. フィーチャーフラグ `FEAT_INV_PRODUCT_PROJECTION` を導入（既定 OFF）。OFF または `inventory.product.module.enabled=false` の場合は従来の挙動でモジュール配線をバイパス。
@@ -94,6 +101,7 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 6. ステージングでバックフィルと継続同期を検証後、カナリア環境でフラグを有効化し段階展開。
 
 ### 5.3 データベース変更
+
 - Liquibase `db/changelog/inventory/V0005__product_projection.yaml` の内容:
   - `CREATE SCHEMA inventory_product`。
   - §4 の列とメタデータ／監査トリガ（`updated_at` 自動更新）を含むテーブル作成。
@@ -103,6 +111,7 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
   - 取り込み失敗を保管する `product_projection_audit` テーブル（id ULID、payload JSONB、error_code、error_detail、occurred_at）。
 
 ### 5.4 アプリケーション層調整
+
 - **モジュール分離**: 商品関連は `com.skishop.platform.inventory.product.*` に集約し、`domain`／`application`／`infrastructure` サブパッケージを構成。既存在庫モジュールからの依存を Spring 構成クラス経由のインターフェース登録に限定し、`@ComponentScan` の漏れを排除。
 - **リポジトリ**: `com.skishop.platform.inventory.product.infrastructure.persistence` に Spring Data リポジトリを実装し、SKU／カテゴリパス／ブランド／公開ステータス検索を提供。永続化詳細と分離するポート経由でドメイン層へ提供。
 - **サービス**:
@@ -115,6 +124,7 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 - **既存ハンドラ**: `ReservationApplicationService`、`ReplenishmentSuggestionService`、REST レスポンスで商品名・カテゴリ階層・ブランドを `ProductReadFacade` 経由で取得し、データ欠落時は旧 SKU フィールドへフォールバック可能とします。埋め込み商品モジュールを外す際はファサード実装を差し替えるだけで済むようにします。
 
 ### 5.5 レジリエンスと可観測性
+
 - **Resilience4j**: Catalog REST フォールバック用クライアントに専用サーキットブレーカー／バルクヘッド／リトライを導入。
   - サーキットブレーカー失敗率閾値 20%、スライディングウィンドウ 20 回。
   - リトライ最大 3 回、指数バックオフ 200ms→1s＋ジッター。
@@ -129,6 +139,7 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 - **ダッシュボード**: Grafana に商品同期パネルを追加し、`sync.failure.count` の連続増加やラグ > 300 秒でアラート。
 
 ### 5.6 テストと検証
+
 - **ユニットテスト**: upsert マージロジック、チェックサム比較、フォールバック判定。
 - **コンポーネントテスト**: Testcontainers PostgreSQL で複数テーブル取引（product+variants/images/tags/specs）の成功／ロールバックを検証。
 - **契約テスト**: 更新された Catalog イベントスキーマとの互換性を Pact で検証。オプションフィールドは寛容に扱う。
@@ -136,6 +147,7 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 - **性能テスト**: 予約エンドポイントが p95 < 400ms を維持したまま 10 RPS の取り込みを k6 で実施。
 
 ### 5.7 デプロイとロールバック
+
 - まず Liquibase を適用（空テーブル作成）。必要ならメンテナンストグル使用。
 - フィーチャーフラグ OFF でアプリをデプロイし、退行が無いことを確認。
 - `FEAT_INV_PRODUCT_PROJECTION=on` のワーカーでバックフィルジョブを実行し、メトリクスを監視。
@@ -147,12 +159,14 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 ## 6. 新規 Product CRUD 機能仕様
 
 ### 6.1 目標
+
 - 在庫サービス内で商品マスタを管理し、Catalog へイベント経由で変更を同期しつつ Catalog の権限を保持。
 - Catalog が利用不能な際に運用チームが迅速に修正（価格、メディア、カテゴリ）できるようにし、コンフリクト解消ワークフローを提供。
 
 ### 6.2 機能要件
 
 #### 6.2.1 API
+
 エンドポイントは `/api/v1/inventory/products` 配下でバージョン管理し、REST + Problem+JSON エラーに準拠します。
 
 | メソッド | パス | 説明 | スコープ |
@@ -175,12 +189,14 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 バルク操作エンドポイントを追加する場合は 1 回 100 件以内とする。
 
 #### 6.2.2 リクエスト／レスポンス契約
+
 - すべてのリクエストボディに Jakarta Bean Validation を適用。`material`、`ski_type`、`difficulty_level`、`flex`、`publish_status` は列挙型を OpenAPI で参照。
 - レスポンスにトレーサビリティ用メタデータ（`sourceSystem`、`catalogVersion`、`ingestedAt`、`checksum`）を含める。
 - ページングはポリシーに従い `limit`（<=100）＋`cursor` を使用。検索は `brandId`、`categoryId`、`subcategoryId`、`publishStatus`、`q`（名前／説明部分一致）、`priceMin`、`priceMax`、`sort=price|name` と任意の `direction=asc|desc`（既定は関連度、適用時は昇順）。
 - 変更系エンドポイントは `Idempotency-Key` ヘッダー必須で、Redis に 30 分保持（既存冪等性サービスを再利用）。
 
 #### 6.2.3 ビジネスルール
+
 - `sku` はサービス全体で一意（大文字小文字区別なし）。制約と事前検証で強制。
 - カテゴリは存在かつアクティブであること。`inventory_product.category` を参照。
 - ブランドも存在かつアクティブであること。
@@ -192,6 +208,7 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 - 主画像は常に 1 件のみ `is_primary=true`。
 
 ### 6.3 アーキテクチャとコンポーネント
+
 - **モジュール境界**: `ProductModuleConfiguration`（Spring `@Configuration`）を導入し、コントローラ・サービス・リポジトリをインターフェース経由で配線。外部依存（DB・Service Bus・Redis）は `product.infrastructure` 内のアダプタ経由でアクセスし、在庫本体は `product.api` インターフェースのみ参照。
 - **コントローラ**: `com.skishop.platform.inventory.product.api` に配置し、将来的に HTTP ゲートウェイ委譲できるようアプリケーションサービスインターフェースを呼び出す。
 - **アプリケーションサービス** (`ProductCommandService`、`ProductQueryService`): バリデーション・トランザクション・イベント発行を調整。`ProductQueryService` は価格／カテゴリ／サブカテゴリ／名前フィルタとソートを提供し、リポジトリ仕様に委譲。インターフェース `ProductCommandPort`／`ProductQueryPort` で公開。
@@ -202,6 +219,7 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 - **キャッシュ**: 変更時に `product:sku:{sku}` と `product:list:{cursor}` を無効化。キャッシュ操作は `ProductCachePort` を介して行い、関心事を分離。
 
 ### 6.4 セキュリティとコンプライアンス
+
 - §6.2.1 の OAuth スコープを強制。Entra ロール `InventoryProductReader`、`InventoryProductWriter`、`InventoryProductAdmin` に対応付け。
 - `inventory_audit` テーブルに俳優ハッシュ、操作、リソース ID、変更前後チェックサム、trace ID を記録。
 - API Gateway の `Bucket4j` で CRUD エンドポイントを書込み 100 件/分／クライアントにレート制限。
@@ -209,6 +227,7 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 - シークレットは Catalog コマンドキュー資格情報を含め Key Vault 参照を使用。
 
 ### 6.5 可観測性とメトリクス
+
 - Micrometer タイマー: `inventory.product.api.latency{operation}`。
 - カウンタ: `inventory.product.api.error{operation,status}`。
 - ゲージ: `inventory.product.shadow.count`（Catalog 未承諾レコード数）。
@@ -216,6 +235,7 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 - ログ: 構造化 JSON で俳優ハッシュ、`idempotencyKey`、`changeSet` を記録。生の PII は記録しない。
 
 ### 6.6 テスト戦略
+
 - **ユニット**: ドメインバリデータ（価格・公開遷移）、サービスロジック、マッパー変換。
 - **コンポーネント**: WebMvcTest で JSON 契約、Problem+JSON エラー、価格／名前のフィルタとソートを検証。
 - **統合**: Testcontainers で商品＋子テーブルに跨るトランザクション原子性とアウトボックス保存を確認。
@@ -224,6 +244,7 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 - **カオス**: Catalog コマンドキュー障害を模擬し、DLQ＋再試行挙動が文書化通りに動くか検証。
 
 ### 6.7 デプロイ計画
+
 1. Phase 4 調整（フィーチャーフラグ付き）を先にデプロイ（§5）。
 2. CRUD コントローラをフラグ `FEAT_INV_PRODUCT_CRUD` で無効化した状態で展開。
 3. ステージングで検証し、バックフィル実行後に Catalog が在庫起点イベントを承諾することを確認。
@@ -231,6 +252,7 @@ Liquibase チェンジセット `inventory/V0005__product_projection.yaml` で�
 5. API ドキュメント（`openapi/inventory-management-service.v1.yaml`）を更新し、下流チームへ共有。
 
 ### 6.8 ランブックとドキュメント
+
 - `docs/phase4-readiness-checklist.md` に商品同期検証手順を追加。
 - 新ランブック作成:
   - `runbooks/product-sync-recovery.md`

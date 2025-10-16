@@ -19,6 +19,7 @@ Harden resilience patterns, observability stack, DLQ management, and operational
 ## Key Activities Completed
 
 ### 1. Resilience4j Configuration
+
 - [x] **Circuit Breaker** patterns configured
   - Payment service circuit breaker (60s window, 10% failure threshold)
   - Inventory service circuit breaker (60s window, 10% failure threshold)
@@ -36,6 +37,7 @@ Harden resilience patterns, observability stack, DLQ management, and operational
   - Inventory: 2s timeout
 
 ### 2. Metrics Instrumentation
+
 - [x] Created `OrderMetrics` component with Micrometer
   - **Counters:**
     - `order.created.total` - Orders created
@@ -58,6 +60,7 @@ Harden resilience patterns, observability stack, DLQ management, and operational
   - Monitor DLQ size
 
 ### 3. Observability Configuration
+
 - [x] Enhanced `application.yaml` with observability settings
   - Prometheus endpoint enabled
   - Metrics tags for environment/application
@@ -66,6 +69,7 @@ Harden resilience patterns, observability stack, DLQ management, and operational
   - Health endpoint details when authorized
 
 ### 4. Operational Tooling
+
 - [x] **OutboxAdminService** implemented
   - `getFailedEvents()` - List all DLQ events
   - `retryFailedEvent(eventId)` - Retry specific event
@@ -78,12 +82,14 @@ Harden resilience patterns, observability stack, DLQ management, and operational
   - `GET /api/v1/admin/outbox/status-counts` - Status overview
 
 ### 5. Health Checks
+
 - [x] Created `OrderProcessingHealthIndicator`
   - Custom health check for order processing
   - Ready for production dependency checks
   - Registered with Spring Boot Actuator
 
 ### 6. Grafana Dashboard
+
 - [x] Created `grafana-dashboard.json`
   - **Panels:**
     - Order Creation Rate (rate per second)
@@ -98,6 +104,7 @@ Harden resilience patterns, observability stack, DLQ management, and operational
   - 1-hour time window
 
 ### 7. Operations Runbook
+
 - [x] Created comprehensive `operations-runbook.md`
   - **Incident Response:**
     - SEV1: Checkout Outage
@@ -128,6 +135,7 @@ Harden resilience patterns, observability stack, DLQ management, and operational
 ## Implementation Details
 
 ### Resilience Configuration Example
+
 ```yaml
 resilience4j:
   circuitbreaker:
@@ -140,6 +148,7 @@ resilience4j:
 ```
 
 ### Metrics Usage Example
+
 ```java
 Timer.Sample sample = orderMetrics.startCheckoutTimer();
 try {
@@ -151,6 +160,7 @@ try {
 ```
 
 ### DLQ Replay Example
+
 ```bash
 # Get failed event count
 curl http://localhost:8084/api/v1/admin/outbox/status-counts
@@ -166,6 +176,7 @@ curl -X POST http://localhost:8084/api/v1/admin/outbox/failed/retry-all
 All existing tests still passing (24+ tests).
 
 New components created:
+
 - OrderMetrics (instrumentation)
 - OutboxAdminService (operational tooling)
 - OutboxAdminController (admin endpoints)
@@ -196,11 +207,13 @@ Integration testing to be added in future phases with Testcontainers.
 ## Operational Endpoints
 
 ### Monitoring
+
 - `GET /actuator/health` - Service health
 - `GET /actuator/metrics` - Available metrics
 - `GET /actuator/prometheus` - Prometheus scrape endpoint
 
 ### Admin
+
 - `GET /api/v1/admin/outbox/failed` - DLQ events
 - `POST /api/v1/admin/outbox/failed/retry-all` - DLQ replay
 - `GET /api/v1/admin/outbox/status-counts` - Event status
@@ -221,19 +234,23 @@ The following items are prepared but require full production environment:
 ### Golden Signals Defined
 
 **Latency:**
+
 - Checkout p95 target: < 1200ms
 - Alert threshold: p95 > 1500ms for 5 minutes
 
 **Traffic:**
+
 - Monitor: Order creation rate
 - Alert: 50% drop for 10 minutes
 
 **Errors:**
+
 - Target: < 1% error rate
 - Alert: > 2% error rate for 5 minutes
 - Payment failure alert: > 2% for 10 minutes
 
 **Saturation:**
+
 - Database connections: Alert at > 80%
 - Memory usage: Alert at > 80%
 - CPU usage: Alert at > 80%
@@ -252,6 +269,7 @@ The following items are prepared but require full production environment:
 ## Next Steps (Phase 5)
 
 Phase 5 will add:
+
 1. **Production Hardening**
    - Load testing with k6
    - Security hardening (OWASP)
@@ -278,6 +296,7 @@ Phase 5 will add:
 **Status:** ✅ Phase 4 Complete - Ready for Phase 5
 
 Phase 4 objectives fully achieved:
+
 - Resilience patterns configured ✅
 - Metrics instrumented with golden signals ✅
 - Grafana dashboard created ✅
@@ -286,6 +305,7 @@ Phase 4 objectives fully achieved:
 - Comprehensive runbook documented ✅
 
 The service now has:
+
 - Resilient external integrations
 - Production-grade observability
 - Operational tooling for incident response

@@ -10,8 +10,8 @@ The Inventory Management Service is the source of truth for stock quantities, re
 - Liquibase baseline for the canonical ledger tables (`stock_item`, `stock_snapshot`, `bundle`, `outbox_event`).
 - Redis-backed projection cache with automatic refresh on cache misses.
 - REST endpoints:
-   - `GET /api/v1/inventory/stock-items/{sku}`
-   - `GET /api/v1/inventory/availability`
+  - `GET /api/v1/inventory/stock-items/{sku}`
+  - `GET /api/v1/inventory/availability`
 - Problem+JSON error handling and initial idempotency interceptor scaffold.
 - OpenAPI contract (`openapi/inventory-management-service.v1.yaml`).
 - Testcontainers-backed integration tests covering the availability flows.
@@ -20,10 +20,10 @@ The Inventory Management Service is the source of truth for stock quantities, re
 
 - Liquibase migration for the `reservation` and `reservation_history` tables plus extended outbox metadata (trace/correlation IDs, retry telemetry).
 - Reservation lifecycle REST APIs with full idempotency, optimistic/pessimistic locking, and safety stock validation:
-   - `POST /api/v1/inventory/reservations`
-   - `GET /api/v1/inventory/reservations/{reservationId}`
-   - `PATCH /api/v1/inventory/reservations/{reservationId}/confirm`
-   - `PATCH /api/v1/inventory/reservations/{reservationId}/release`
+  - `POST /api/v1/inventory/reservations`
+  - `GET /api/v1/inventory/reservations/{reservationId}`
+  - `PATCH /api/v1/inventory/reservations/{reservationId}/confirm`
+  - `PATCH /api/v1/inventory/reservations/{reservationId}/release`
 - Redis-backed idempotency store (30 minute TTL) hashing request payloads and replaying cached responses.
 - Transactional outbox service wiring structured event envelopes (`Inventory.Stock.Reserved|Confirmed|Released`) with after-commit dispatch and 15s retry scheduler.
 - Service Bus publisher abstraction with logging fallback (default) and Azure sender bootstrap when `inventory.messaging.enabled=true`.
@@ -38,17 +38,17 @@ The Inventory Management Service is the source of truth for stock quantities, re
 - Catalog ingestion pipeline consuming `Catalog.Product.*` events to hydrate stock, bundles, and safety guardrails (backed by Service Bus listener guarded by feature toggle).
 - Bundle management service computing multi-component availability and emitting `Inventory.Bundle.ComponentShortage` alerts.
 - Administrative REST APIs (Problem+JSON compliant):
-   - `POST /api/v1/inventory/stock-adjustments`
-   - `PUT /api/v1/inventory/safety-stock/{sku}`
-   - `GET /api/v1/inventory/replenishment-suggestions`
-   - `GET /api/v1/inventory/bundles/{bundleSku}/availability`
-   - `POST /api/v1/inventory/bundles`
-   - `DELETE /api/v1/inventory/bundles/{bundleSku}`
+  - `POST /api/v1/inventory/stock-adjustments`
+  - `PUT /api/v1/inventory/safety-stock/{sku}`
+  - `GET /api/v1/inventory/replenishment-suggestions`
+  - `GET /api/v1/inventory/bundles/{bundleSku}/availability`
+  - `POST /api/v1/inventory/bundles`
+  - `DELETE /api/v1/inventory/bundles/{bundleSku}`
 - Updated OpenAPI contract documenting the new endpoints plus DTO coverage for adjustments, bundles, and replenishment suggestions.
 - Integration tests covering the new workflows:
-   - `StockMaintenanceControllerIT` validates adjustments, safety stock updates, and replenishment telemetry.
-   - `BundleControllerIT` exercises bundle CRUD and shortage event triggers.
-   - `InventoryAvailabilityControllerIT` includes regression cases for catalog ingestion cache refresh.
+  - `StockMaintenanceControllerIT` validates adjustments, safety stock updates, and replenishment telemetry.
+  - `BundleControllerIT` exercises bundle CRUD and shortage event triggers.
+  - `InventoryAvailabilityControllerIT` includes regression cases for catalog ingestion cache refresh.
 - Operational checklist for the catalog ingestion and bundle shortage flows: see `docs/phase3-readiness-checklist.md`.
 
 See `../imple-plan/03-Inventory-Management-Service-PLAN.md` for the incremental roadmap through all five phases.

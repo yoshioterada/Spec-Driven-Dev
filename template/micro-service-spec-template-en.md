@@ -406,12 +406,13 @@ Description (approx. 400–600 characters)
 Describe stored user-attributable fields, hashing/anonymization strategy (salted non-reversible hashing, tokenization, encryption), retention, and deletion pipeline triggers.
 
 If the service stores no direct PII (only hashed or aggregate identifiers), you may either:
+
 1. Provide a minimal numbered section with the canonical inline note below; or
 2. (Discouraged) Omit the section only if an explicit inline rationale follows the Backward Compatibility section. Prefer inclusion for scan uniformity.
 
 Canonical Inline Note (copy & adapt first line service-specific tail only):
 
-```
+```text
 Anonymization Note: This service stores no direct PII—only hashed (salted, non-reversible) customer identifiers or aggregate references.
 Platform anonymization & erasure pipeline requirements (ADR-0009) remain fully applicable.
 Because no persisted user-attributable fields exist, a dedicated Anonymization & PII Handling section is intentionally concise.

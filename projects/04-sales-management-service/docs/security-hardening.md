@@ -8,13 +8,15 @@ This document outlines security hardening measures, threat models, and complianc
 
 ### Authentication & Authorization
 
-**JWT Validation (RS256)**
+#### JWT Validation (RS256)
+
 - Token issuer: Azure Entra ID
 - Algorithm: RS256 (RSA with SHA-256)
 - Key rotation: Every 180 days
 - JWKS endpoint cached with 1-hour TTL
 
 **Required Claims:**
+
 - `iss` (issuer): Validated against trusted issuer list
 - `aud` (audience): Must match service identifier
 - `exp` (expiration): Token must not be expired
@@ -22,6 +24,7 @@ This document outlines security hardening measures, threat models, and complianc
 - `roles`: Array of user roles
 
 **RBAC Roles:**
+
 - `customer` - Create and view own orders
 - `staff` - View all orders, update shipments
 - `admin` - All operations including procurement, DLQ replay
@@ -32,6 +35,7 @@ This document outlines security hardening measures, threat models, and complianc
 #### 1. Input Validation
 
 **Jakarta Validation:**
+
 ```java
 @Valid CreateOrderRequest
 - @NotNull cartId, customerId
@@ -40,6 +44,7 @@ This document outlines security hardening measures, threat models, and complianc
 ```
 
 **Sanitization:**
+
 - SQL injection prevention via JPA/parameterized queries
 - XSS prevention through JSON serialization
 - Path traversal prevention in file operations
@@ -47,11 +52,13 @@ This document outlines security hardening measures, threat models, and complianc
 #### 2. Rate Limiting
 
 **Implemented via Azure API Management:**
+
 - Checkout: 100 requests/min per user
 - Read operations: 300 requests/min per user
 - Admin operations: 50 requests/min per admin
 
 **Application-level (Resilience4j):**
+
 ```yaml
 resilience4j.ratelimiter:
   instances:
@@ -72,11 +79,13 @@ resilience4j.ratelimiter:
 #### 1. Data at Rest
 
 **Database Encryption:**
+
 - PostgreSQL Transparent Data Encryption (TDE)
 - Azure Managed Identity for key access
 - Key rotation via Azure Key Vault
 
 **Backup Encryption:**
+
 - All backups encrypted with AES-256
 - Stored in geo-redundant Azure Storage
 - Access controlled via RBAC
@@ -84,6 +93,7 @@ resilience4j.ratelimiter:
 #### 2. Data in Transit
 
 **TLS Configuration:**
+
 - Minimum TLS 1.2, prefer TLS 1.3
 - Strong cipher suites only:
   - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
@@ -91,6 +101,7 @@ resilience4j.ratelimiter:
 - HSTS header: `max-age=31536000; includeSubDomains`
 
 **Certificate Management:**
+
 - Certificates from trusted CA
 - Automatic renewal via cert-manager (Kubernetes)
 - 90-day rotation policy
@@ -98,11 +109,13 @@ resilience4j.ratelimiter:
 #### 3. PII Protection
 
 **Data Classification:**
+
 - **PII**: Customer name, email, phone, address
 - **SENSITIVE**: Payment details, order totals
 - **PUBLIC**: Product SKUs, status
 
 **Masking Strategy:**
+
 ```java
 // Logging - hash PII
 log.info("Order created userId={}", hashUserId(userId));
@@ -115,6 +128,7 @@ log.info("Order created userId={}", hashUserId(userId));
 ```
 
 **Anonymization on Deletion:**
+
 1. Customer requests deletion
 2. Expire loyalty points
 3. Retain anonymized order aggregates (analytics)
@@ -127,6 +141,7 @@ log.info("Order created userId={}", hashUserId(userId));
 ### Secret Management
 
 **Azure Key Vault Integration:**
+
 ```yaml
 spring:
   cloud:
@@ -139,6 +154,7 @@ spring:
 ```
 
 **Managed Secrets:**
+
 - Database connection strings
 - Redis connection strings
 - Service Bus connection strings
@@ -146,12 +162,14 @@ spring:
 - External API keys
 
 **Secret Rotation:**
+
 - Database passwords: 90 days
 - API keys: 180 days
 - Signing keys: 180 days (dual-key window)
 - Emergency rotation: < 4 hours
 
 **Prohibited:**
+
 - Hardcoded secrets in code
 - Secrets in environment variables (use Key Vault references)
 - Secrets in logs
@@ -162,6 +180,7 @@ spring:
 #### Event Signing (HMAC-SHA256)
 
 **Outbound Events:**
+
 ```java
 String signature = HMAC-SHA256(eventPayload, signingKey);
 headers.put("X-Event-Signature", signature);
@@ -169,6 +188,7 @@ headers.put("X-Event-Key-Id", currentKeyId);
 ```
 
 **Inbound Events:**
+
 ```java
 // Validate signature
 String receivedSignature = headers.get("X-Event-Signature");
@@ -184,6 +204,7 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 ```
 
 **Key Rotation:**
+
 1. Generate new key, store in Key Vault
 2. Add key to active keys (dual signing)
 3. Wait 48 hours (propagation window)
@@ -193,6 +214,7 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 ### Audit Logging
 
 **Required Fields:**
+
 - `timestamp` (ISO8601 UTC)
 - `actor` (userId or "system")
 - `action` (CREATE_ORDER, UPDATE_STATUS, etc.)
@@ -204,6 +226,7 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 - `traceId` (correlation)
 
 **Example:**
+
 ```json
 {
   "timestamp": "2025-10-16T12:00:00Z",
@@ -219,6 +242,7 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 ```
 
 **Retention:**
+
 - Audit logs: 7 years (compliance)
 - Application logs: 90 days
 - Metrics: 13 months
@@ -239,10 +263,12 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 ### Attack Surface
 
 **External:**
+
 - REST API endpoints (HTTPS only)
 - Actuator endpoints (restricted to internal network)
 
 **Internal:**
+
 - Service Bus consumers (signature validation)
 - Database connections (credentials from Key Vault)
 - Redis connections (TLS, password auth)
@@ -256,6 +282,7 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 **Impact:** View/modify that customer's orders
 
 **Mitigation:**
+
 - Short token expiry (1 hour)
 - Token revocation via Entra ID
 - Audit logging of all actions
@@ -272,6 +299,7 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 **Impact:** Database compromise
 
 **Mitigation:**
+
 - JPA with parameterized queries
 - Input validation (@Valid annotations)
 - Principle of least privilege (DB user limited permissions)
@@ -287,6 +315,7 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 **Impact:** Duplicate order processing
 
 **Mitigation:**
+
 - Event signature validation
 - Idempotency via cartId uniqueness
 - Event timestamps checked (reject old events)
@@ -302,6 +331,7 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 **Impact:** PII disclosure
 
 **Mitigation:**
+
 - RBAC with least privilege
 - Audit logging of all data access
 - PII hashing in logs
@@ -318,6 +348,7 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 **Impact:** Service unavailable
 
 **Mitigation:**
+
 - Azure Front Door WAF
 - Rate limiting (API Management + application)
 - Circuit breakers prevent cascade
@@ -359,17 +390,21 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 ### GDPR
 
 **Right to Access:**
+
 - GET /api/v1/orders?customerId={id} returns all orders
 - Timeline provides complete history
 
 **Right to Erasure:**
+
 - Anonymization procedure (see Data Protection)
 - Retain anonymized aggregates for analytics
 
 **Right to Portability:**
+
 - JSON export of customer orders via API
 
 **Privacy by Design:**
+
 - PII masking in logs
 - Encryption at rest and in transit
 - Minimal data collection
@@ -377,11 +412,13 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 ### PCI DSS (Payment Card Data)
 
 **Scope:**
+
 - Service does NOT store card numbers or CVV
 - Only stores payment intent IDs from payment service
 - Payment details handled by PCI-compliant Payment Service
 
 **Compliance:**
+
 - Network segmentation
 - Audit logging
 - Access controls
@@ -392,11 +429,13 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 ### 1. Static Analysis (SAST)
 
 **Tools:**
+
 - SpotBugs with FindSecBugs plugin
 - OWASP Dependency Check
 - Checkstyle security rules
 
 **CI Integration:**
+
 ```yaml
 - name: OWASP Dependency Check
   run: ./mvnw org.owasp:dependency-check-maven:check
@@ -406,16 +445,19 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 ```
 
 **Thresholds:**
+
 - CVSS ≥ 7.0 fails build
 - Critical/blocker findings fail build
 
 ### 2. Dynamic Analysis (DAST)
 
 **Tools:**
+
 - OWASP ZAP (Zed Attack Proxy)
 - Burp Suite Professional
 
 **Scans:**
+
 - SQL injection
 - XSS
 - CSRF
@@ -423,22 +465,26 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 - Sensitive data exposure
 
 **Schedule:**
+
 - Weekly automated scans in staging
 - Penetration test before production release
 
 ### 3. Penetration Testing
 
 **Scope:**
+
 - API endpoints
 - Authentication/authorization
 - Event handling
 - Admin endpoints
 
 **Frequency:**
+
 - Annual comprehensive test
 - After major changes
 
 **Findings:**
+
 - Critical: Fix within 48 hours
 - High: Fix within 1 week
 - Medium: Fix within 30 days
@@ -473,16 +519,19 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 ### Security Incident Types
 
 **SEV-CRITICAL:**
+
 - Data breach (PII exposure)
 - Compromised signing keys
 - SQL injection exploit
 
 **SEV-HIGH:**
+
 - Authentication bypass
 - Unauthorized data access
 - DDoS attack
 
 **SEV-MEDIUM:**
+
 - Failed authentication patterns
 - Event signature mismatches
 - Vulnerability disclosure
@@ -490,7 +539,7 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 ### Response Procedure
 
 1. **Detection**: Alert fires or incident reported
-2. **Containment**: 
+2. **Containment**:
    - Revoke compromised tokens/keys
    - Block malicious IPs
    - Scale down if DDoS
@@ -514,11 +563,13 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 ### Notification Requirements
 
 **Data Breach (GDPR):**
+
 - Notify DPA within 72 hours
 - Notify affected individuals without undue delay
 - Document breach details
 
 **PCI DSS:**
+
 - Notify payment brands
 - Notify acquiring bank
 - Forensic investigation
@@ -532,6 +583,7 @@ if (!constantTimeEquals(receivedSignature, computedSignature)) {
 | Example: Allow HTTP for health checks | LOW | Kubernetes liveness probes | Restrict to internal network | 2026-01-01 | Platform Team |
 
 **Review:**
+
 - Quarterly review of all exceptions
 - Auto-reminder 7 days before expiry
 - Re-justify or remediate

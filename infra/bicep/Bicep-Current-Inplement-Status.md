@@ -21,13 +21,14 @@
 | `.env.auth.dummy` & `tmp/auth-aks.env` | Provide environment variables | Convert to Bicep parameter files and key vault secrets |
 
 **Known Gaps to Resolve:**
+
 - AAD application objects are not directly manageable via ARM/Bicep; must leverage deployment scripts with managed identity granted Microsoft Graph permissions.
 - Redis currently deployed via Kubernetes manifests; Bicep must bootstrap Flux or Helm to maintain GitOps model.
 - Secrets (client secrets, DB credentials) should land in Key Vault and referenced via AKS add-on or workload identity rather than plain-text env.
 
 ## 3. Target Bicep Architecture
 
-```
+```text
 infra/bicep/
 ├── main.bicep                       # Entry point orchestrating modules
 ├── modules/
@@ -113,32 +114,32 @@ infra/bicep/
      - Secrets-driven configuration: container relies on `authentication-service-secrets` keys for OIDC endpoints, managed identity settings, Redis host, and PostgreSQL credentials; deployment overlay tweaks replicas and provider env defaults.
      - Redis manifests: standalone deployment/service with label `app: redis`, emptyDir volume, and TCP probes — informs Helm/Flux values for future module.
      - Network nomenclature sourced from `.env.auth.dummy` (e.g., `vnet-yoshio-ski-shop`, subnets) will be parameterized in Bicep networking module.
-    - [x] Confirm Redis deployment specifics (namespace, Helm chart version, persistence) to translate into Flux values. *(2025-10-10)*
+   - [x] Confirm Redis deployment specifics (namespace, Helm chart version, persistence) to translate into Flux values. *(2025-10-10)*
        - Current manifests deploy stock `redis:7-alpine` via raw Deployment/Service in namespace `authentication-service`; no Helm release yet.
        - Persistence uses `emptyDir` (ephemeral) with a single replica; health checks are TCP probes on port `6379` with initial delays (5s readiness / 15s liveness).
        - No authentication or password is configured; future Helm values must consider enabling AUTH and persistent volume if required.
 2. **Module Implementation**
    - [x] Implement `networking.bicep` with parameters from `.env`. *(2025-10-10)*
      - Created `infra/bicep/modules/networking.bicep` to provision VNet, AKS & PostgreSQL subnets (with delegation), optional gateway subnet, and PostgreSQL private DNS zone/link; parameters map to existing `.env` values and support tagging.
-    - [x] Implement `managedIdentity.bicep` and output IDs. *(2025-10-10)*
+   - [x] Implement `managedIdentity.bicep` and output IDs. *(2025-10-10)*
        - Added `infra/bicep/modules/managedIdentity.bicep` providing user-assigned identity creation with tag support; outputs expose resource ID, client ID, and principal ID for downstream modules (PostgreSQL admin, AKS workload identity, role assignments).
-    - [x] Implement `postgres-flexible.bicep` (server, parameters, `Microsoft.Entra` admin resource). *(2025-10-10)*
+   - [x] Implement `postgres-flexible.bicep` (server, parameters, `Microsoft.Entra` admin resource). *(2025-10-10)*
        - Authored `infra/bicep/modules/postgres-flexible.bicep` to provision flexible server with delegated subnet + private DNS wiring, storage/HA options, TLS enforcement, Azure extensions, managed identity attachment, and Azure AD administrator configuration.
-    - [x] Implement `keyVault.bicep` with access policies for MI + AKS. *(2025-10-10)*
+   - [x] Implement `keyVault.bicep` with access policies for MI + AKS. *(2025-10-10)*
        - Added `infra/bicep/modules/keyVault.bicep` supporting purge protection, network ACLs, and flexible access policy definitions (including workload identity principals) with outputs for vault URI and resource ID.
-    - [x] Implement `acr.bicep` + role assignments. *(2025-10-10)*
+   - [x] Implement `acr.bicep` + role assignments. *(2025-10-10)*
        - Created `infra/bicep/modules/acr.bicep` to provision the registry with configurable SKU/public access and optional AcrPull/Push/Delete role assignments for principals (AKS managed identity, AKS kubelet identity, etc.).
    - [x] Implement `aks.bicep` (with OIDC, managed identity, secret store CSI). *(2025-10-10)*
       - Authored `infra/bicep/modules/aks.bicep` to deploy a system-assigned managed identity cluster using Azure CNI, RBAC enabled, workload identity + OIDC issuer, and optional Key Vault CSI driver settings. Network profile inputs now parameterize service CIDR, DNS service IP, and docker bridge CIDR to mirror script defaults. Build validated via `bicep build infra/bicep/modules/aks.bicep` with only expected preview-type warning for the 2024-04-01 API.
-    - [x] Implement `aksExtensions.bicep` for Flux + Monitoring.
+   - [x] Implement `aksExtensions.bicep` for Flux + Monitoring.
        - Added `infra/bicep/modules/aksExtensions.bicep` to configure Azure Monitor Container Insights (AAD-authenticated) and Flux GitOps with customizable repository scope and kustomizations; validated via `bicep build`.
-    - [x] Implement `logAnalyticsWorkspace.bicep` and wire diagnostics/Container Insights.
+   - [x] Implement `logAnalyticsWorkspace.bicep` and wire diagnostics/Container Insights.
        - Added `infra/bicep/modules/logAnalyticsWorkspace.bicep` to provision a configurable Log Analytics workspace with optional daily quota controls and Container Insights solution for AKS monitoring; verified via `bicep build`.
-    - [x] Implement `deployment-script-aad.bicep` for Graph automation.
+   - [x] Implement `deployment-script-aad.bicep` for Graph automation.
        - Added `infra/bicep/modules/deployment-script-aad.bicep` to encapsulate Azure CLI deployment script that provisions/updates the authentication app registration via managed identity. Script handles idempotent creation, optional requiredResourceAccess/redirect URI updates, regenerates confidential client secret, and returns outputs (appId, objectId, identifier URI, .default scope, secret) for downstream use. Validation completed with `bicep build infra/bicep/modules/deployment-script-aad.bicep`.
-    - [x] Implement `deployment-script-dbinit.bicep` for schema creation.
+   - [x] Implement `deployment-script-dbinit.bicep` for schema creation.
        - Added `infra/bicep/modules/deployment-script-dbinit.bicep` leveraging an Azure CLI deployment script that installs the PostgreSQL client, signs in via managed identity, ensures database/schema creation, applies grants to the workload identity, and optionally executes post-deployment SQL. Supports sovereign cloud overrides for the token resource URI and VNet-injected execution. Build validated with `bicep build infra/bicep/modules/deployment-script-dbinit.bicep`.
-    - [x] Implement `redisHelm.bicep` or GitOps values file.
+   - [x] Implement `redisHelm.bicep` or GitOps values file.
        - Added `infra/bicep/modules/redisHelm.bicep` to provision a dedicated Flux configuration targeting the Redis Helm release path with customizable repository parameters and reconciliation cadence, assuming the Flux extension is already installed on the AKS cluster. Build validated via `bicep build infra/bicep/modules/redisHelm.bicep`.
        - Added Flux GitOps artifacts (`redis-helmrepository.yaml`, `redis-helmrelease.yaml`) to install the Bitnami Redis Helm chart with authentication disabled, ephemeral storage, and resource probes matching prior manifests. Updated base kustomization to consume the new Helm resources and retired the legacy static Deployment/Service definitions. Validated composition via `kubectl kustomize infra/flux/authentication-service/base`.
    - [x] Implement `vpnGateway.bicep` (gateway config, diagnostics).
