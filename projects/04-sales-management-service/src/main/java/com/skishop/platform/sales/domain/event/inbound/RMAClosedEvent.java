@@ -8,9 +8,13 @@ import java.math.BigDecimal;
  */
 public record RMAClosedEvent(
     String rmaId,
+    String orderId,
+    String resolution,
     int restockableQty,
     BigDecimal refundAmount,
     String currency,
-    String occurredAt
+    String occurredAt,
+    String correlationId,
+    String traceId
 ) {
 }
