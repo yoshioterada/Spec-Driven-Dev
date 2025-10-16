@@ -23,9 +23,12 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 **Key Deliverables**:
 - Checkout saga orchestration service
 - Outbox event dispatcher (5-second polling)
-- Database schema extensions (3 new tables)
+- Database schema extensions (3 new tables: checkout_saga, cart_history, idempotency_key)
 - Problem+JSON error handling (RFC 7807)
 - Correlation ID propagation
+- OpenAPI 3.1 specification (15+ endpoints)
+- Cart audit trail with JSONB state snapshots
+- Idempotency support with 30-minute TTL
 - 8 checkout tests (20 total)
 
 ### ✅ Phase 3: Multi-Tender, Express Checkout & Recovery Tooling
@@ -66,12 +69,12 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 
 | Metric | Count |
 |--------|-------|
-| **Total Files** | 88 |
-| **Source Files (Java)** | 65 |
+| **Total Files** | 95 |
+| **Source Files (Java)** | 71 |
 | **Test Files** | 3 |
 | **Test Cases** | 20 (100% passing) |
-| **Lines of Code** | ~6,100 |
-| **Database Tables** | 10 |
+| **Lines of Code** | ~7,100 |
+| **Database Tables** | 12 |
 | **REST Endpoints** | 15 |
 | **Custom Metrics** | 25+ |
 | **Alerting Rules** | 15+ |
