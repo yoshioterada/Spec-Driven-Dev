@@ -99,6 +99,10 @@ public class OrderService {
             .map(this::mapToResponse);
     }
     
+    public OrderResponse toOrderResponse(Order order) {
+        return mapToResponse(order);
+    }
+    
     private void publishOrderCreatedEvent(Order order) {
         try {
             Map<String, Object> eventPayload = new HashMap<>();
