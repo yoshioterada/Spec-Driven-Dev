@@ -1,0 +1,262 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-order-tables
+      author: system
+      changes:
+        - createTable:
+            tableName: order_header
+            columns:
+              - column:
+                  name: id
+                  type: varchar(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: customer_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: cart_id
+                  type: varchar(26)
+              - column:
+                  name: status
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: grand_total_currency
+                  type: varchar(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: grand_total_value
+                  type: decimal(19,4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: authorized_amount_currency
+                  type: varchar(3)
+              - column:
+                  name: authorized_amount_value
+                  type: decimal(19,4)
+              - column:
+                  name: captured_amount_currency
+                  type: varchar(3)
+              - column:
+                  name: captured_amount_value
+                  type: decimal(19,4)
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+              - column:
+                  name: version
+                  type: integer
+                  defaultValue: 0
+        
+        - createIndex:
+            tableName: order_header
+            indexName: idx_order_header_customer_id
+            columns:
+              - column:
+                  name: customer_id
+        
+        - createIndex:
+            tableName: order_header
+            indexName: idx_order_header_cart_id
+            unique: true
+            columns:
+              - column:
+                  name: cart_id
+        
+        - createTable:
+            tableName: order_line
+            columns:
+              - column:
+                  name: id
+                  type: varchar(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: order_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sku
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reservation_id
+                  type: varchar(26)
+              - column:
+                  name: quantity
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: unit_price_currency
+                  type: varchar(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: unit_price_value
+                  type: decimal(19,4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: discount_currency
+                  type: varchar(3)
+              - column:
+                  name: discount_value
+                  type: decimal(19,4)
+        
+        - addForeignKeyConstraint:
+            baseTableName: order_line
+            baseColumnNames: order_id
+            constraintName: fk_order_line_order
+            referencedTableName: order_header
+            referencedColumnNames: id
+            onDelete: CASCADE
+        
+        - createIndex:
+            tableName: order_line
+            indexName: idx_order_line_order_id
+            columns:
+              - column:
+                  name: order_id
+        
+        - createIndex:
+            tableName: order_line
+            indexName: idx_order_line_reservation_id
+            columns:
+              - column:
+                  name: reservation_id
+        
+        - createTable:
+            tableName: order_payment
+            columns:
+              - column:
+                  name: id
+                  type: varchar(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: order_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payment_intent_id
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount_currency
+                  type: varchar(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount_value
+                  type: decimal(19,4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: authorized_at
+                  type: timestamp with time zone
+              - column:
+                  name: captured_at
+                  type: timestamp with time zone
+        
+        - addForeignKeyConstraint:
+            baseTableName: order_payment
+            baseColumnNames: order_id
+            constraintName: fk_order_payment_order
+            referencedTableName: order_header
+            referencedColumnNames: id
+            onDelete: CASCADE
+        
+        - createIndex:
+            tableName: order_payment
+            indexName: idx_order_payment_intent_id
+            unique: true
+            columns:
+              - column:
+                  name: payment_intent_id
+        
+        - createTable:
+            tableName: outbox_event
+            columns:
+              - column:
+                  name: id
+                  type: varchar(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: type
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payload
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: correlation_id
+                  type: varchar(100)
+              - column:
+                  name: trace_id
+                  type: varchar(100)
+              - column:
+                  name: schema_version
+                  type: varchar(20)
+              - column:
+                  name: producer
+                  type: varchar(100)
+              - column:
+                  name: occurred_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: published_at
+                  type: timestamp with time zone
+              - column:
+                  name: retry_count
+                  type: integer
+                  defaultValue: 0
+        
+        - createIndex:
+            tableName: outbox_event
+            indexName: idx_outbox_event_status
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: occurred_at
