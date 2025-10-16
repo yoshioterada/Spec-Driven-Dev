@@ -12,11 +12,13 @@
 ## Phase 0 — 現状棚卸しとギャップ分析
 
 ### ゴール
+
 - Keycloak 依存箇所の洗い出し
 - Entra ID 連携に向けて不足している機能・設定の明確化
 - 今後の変更範囲と影響範囲を可視化
 
 ### 0.1 コード & 設定の棚卸し
+
 - デフォルト Issuer / JWKS URI  
   - 認証サービス: [`projects/01-authentication-service/src/main/resources/application.yml`](projects/01-authentication-service/src/main/resources/application.yml)  
     - `AUTH_ISSUER_URI` / `AUTH_JWK_SET_URI` のデフォルトが Keycloak (`http://localhost:8085/...`) を指している
@@ -26,12 +28,14 @@
 - OAuth クライアント実装: [`AzureOAuthTokenClient`](projects/01-authentication-service/src/main/java/com/skishop/platform/authentication/oauth/AzureOAuthTokenClient.java) は Entra ID 前提の処理を備えているが、ローカル実行（`docker-compose`）では Keycloak 固定値が環境変数として注入されている
 
 ### 0.2 影響範囲整理
+
 - 構成変更: Keycloak コンテナ削除、Entra ID / API Management への接続情報追加
 - Secrets: `AUTH_CLIENT_SECRET` などを Azure Key Vault へ移行、AKS では Managed Identity を利用
 - テスト: Keycloak の Token 取得に依存しているレポートや検証スクリプトを Entra ID 用に置換
 - Flux マニフェスト: [`infra/flux/authentication-service/base/deployment.yaml`](infra/flux/authentication-service/base/deployment.yaml) の環境変数・Secret 参照を Azure 用に拡充
 
 ### 0.3 ギャップ一覧
+
 | 項目 | 現状 | 必要な対応 |
 | --- | --- | --- |
 | Issuer/JWKS | Keycloak 固定 | Entra ID テナントごとのエンドポイントへ変更（環境変数・Secret管理） |
@@ -46,16 +50,19 @@
 ## Phase 1 — Azure Entra ID 基盤整備
 
 ### ゴール
+
 - Entra ID テナントに API / クライアントアプリ登録を完了
 - スコープ・アプリロール・リダイレクト URI を整備
 - Azure CLI / IaC による再現可能な設定手順を確立
 
 ### 1.1 前提準備
+
 - Azure サブスクリプションと Entra ID テナント（例: `contoso.onmicrosoft.com`）
 - Azure CLI 2.60+、`az login` 済
 - Terraform or Bicep の採用可否決定（推奨: IaC で追跡）
 
 ### 1.2 アプリ登録 (Azure CLI 例)
+
 ```bash
 TENANT_ID=$(az account show --query tenantId -o tsv)
 
@@ -103,6 +110,7 @@ rm scope.json
 ```
 
 ### 1.3 スコープとアプリロール
+
 - `api://{AUTH_APP_ID}/.default` を API 既定スコープに設定
 - 追加ロール例
   - `Auth.Session.Read`
@@ -113,15 +121,18 @@ rm scope.json
   - `ipaddr`, `auth_time`, `xms_cc` など条件付きアクセス用クレームの確認
 
 ### 1.4 フロントエンド / BFF アプリ登録
+
 - SPA or BFF 用公開クライアントを登録し、PKCE + SPA リダイレクト URI を設定
 - BFF から認証サービス API に委任権限を付与 (`Auth.Manage`)
 
 ### 1.5 運用要件
+
 - 条件付きアクセス (MFA, デバイス準拠)
 - トークン ライフサイクル（アクセストークン 10 分、リフレッシュ 14 日）を Entra ポリシーで調整
 - 監査ログ / サインインログの保管 (Log Analytics, Sentinel 連携)
 
 ### 1.6 IaC 化
+
 - Bicep/Terraform モジュールにアプリ登録、スコープ、アプリロール、サービスプリンシパル作成を取り込む
 - PRD・STG のクライアント秘密情報は Key Vault へ格納
 - `infra/bicep/phase1/main.bicep` を利用し、Log Analytics + Key Vault の構成・ガバナンスタグ・診断設定を一括反映
@@ -130,6 +141,7 @@ rm scope.json
   - Key Vault の RBAC 割当や Managed Identity 権限付与は後続 Phase でモジュール化（アウトボックス／サービスバスを含む）
 
 ### 1.7 条件付きアクセス ポリシー
+
 - ポリシー名: `SkiShop Staff MFA + Session Hardening`
 - 対象: `STAFF` グループ（Object ID `STAFF_GROUP_OBJECT_ID`）を包含、ブレークグラス アカウントを除外
 - 対象アプリ: 認証サービス & BFF のアプリケーション (Object ID 指定)
@@ -143,6 +155,7 @@ rm scope.json
   4. ポリシー適用前にサインインログのフィルタで影響ユーザーを可視化 (`Sign-in logs -> Conditional Access -> Report-only`)。
 
 ### 1.8 監査ログ / サインインログ
+
 - Log Analytics ワークスペース: `law-yoshio-skishop-auth`（Retention >= 180 日）
 - Azure AD 診断設定: `/providers/Microsoft.aadiam/diagnosticSettings`
   - カテゴリ: `AuditLogs`, `SignInLogs`, `ProvisioningLogs`, `NonInteractiveUserSignInLogs`, `ServicePrincipalSignInLogs`, `RiskyUsers`, `RiskyServicePrincipals`, `UserRiskEvents`, `ServicePrincipalRiskEvents`
@@ -161,6 +174,7 @@ rm scope.json
 ## Phase 2 — コード & 設定変更
 
 ### ゴール
+
 - Keycloak 実装を温存しつつ、Feature Flag (`AUTH_PROVIDER`) により Entra ID と Keycloak を安全に切り替え可能にする
 - Entra ID 用の設定・ライブラリを追加しても既存ルートに破壊的変更を入れない
 - プロバイダごとの JWKS/Token 取得処理を実装し、必要なキャッシュや監視を追加
@@ -168,6 +182,7 @@ rm scope.json
 - 変更点に対応したテスト・ドキュメント更新
 
 ### 2.1 設定ファイル修正
+
 - [`projects/01-authentication-service/src/main/resources/application.yml`](projects/01-authentication-service/src/main/resources/application.yml)
   - 既定値は従来通り Keycloak を指し、Feature Flag で `AUTH_PROVIDER=azureEntraID` のときだけ Entra ID の値を読み込むよう条件付きプレースホルダを追加
   - Entra ID 用の新セクション (`auth.azure.*`) を追加し、`AUTH_TENANT_ID`／`AUTH_CLIENT_ID`／`AUTH_SCOPE` 等は環境変数で上書き
@@ -176,6 +191,7 @@ rm scope.json
 - 他サービスでは即時の既定値変更は行わず、`AUTH_PROVIDER` に連動した条件分岐設定に差し替える（例: [`projects/03-inventory-management-service/src/main/resources/application.yml`](projects/03-inventory-management-service/src/main/resources/application.yml)）
 
 ### 2.2 JWKS コントローラ実装
+
 - [`JwksController`](projects/01-authentication-service/src/main/java/com/skishop/platform/authentication/controller/JwksController.java) を以下方針で実装
   - `AUTH_PROVIDER` を参照し、Keycloak の場合は既存のエンドポイント (`AUTH_JWK_SET_URI`) を透過的に返却、Entra ID の場合は Azure メタデータ (`/.well-known/openid-configuration`) から `jwks_uri` を解決
   - 署名キーのキャッシュ（Redis or Caffeine）＋ TTL (5 分) + ETag / Cache-Control 準拠。プロバイダごとにキャッシュキーを分離
@@ -183,6 +199,7 @@ rm scope.json
   - 例外時は Problem+JSON (type=`/problems/jwks-unavailable`, status=503) を返却し、Feature Flag を Keycloak へ戻すロールバック手順を Runbook に追記
 
 ### 2.3 OAuth クライアント調整
+
 - [`AzureOAuthTokenClient`](projects/01-authentication-service/src/main/java/com/skishop/platform/authentication/oauth/AzureOAuthTokenClient.java)
   - `scope` や `tokenEndpoint` を Feature Flag に応じて切り替え可能なファクトリに委譲し、Keycloak 用の既存ロジックは維持
   - `client_secret` を未設定＝マネージド ID を用いる場合の処理分岐は Entra ID 経路のみ有効化
@@ -192,6 +209,7 @@ rm scope.json
   - Feature Flag が未設定の場合は Keycloak をデフォルトとするセーフティを追加
 
 ### 2.4 ローカル開発戦略
+
 - 選択肢A: Azure Developer Tenant + Public Preview の Entra External ID (B2C) を利用し、`AUTH_PROVIDER=azureEntraID` で検証
 - 選択肢B: Keycloak をデフォルト (`AUTH_PROVIDER=keycloak`) とし、Entra ID を試験する際に `.env` で一時的に切り替える
 - `docker-compose`:
@@ -200,6 +218,7 @@ rm scope.json
 - ドキュメント更新: [`projects/01-authentication-service/README.md`](projects/01-authentication-service/README.md) にプロバイダ切替手順とロールバック手順を追記
 
 ### 2.5 テスト更新
+
 - 単体テスト
   - `AzureOAuthTokenClientTest` や `JwksControllerTest` で Keycloak/Entra ID 両経路の分岐をカバレッジ
 - 契約 / 統合テスト
@@ -211,6 +230,7 @@ rm scope.json
 ### 2.6 備考
 
 #### 2.6.1 再利用できる主なコード
+
 - `com.skishop.platform.authentication.oauth.AzureOAuthTokenClient`：Entra ID とのトークン交換処理が実装済み。Feature Flag 経由でエンドポイントやスコープを挿し替えるだけで活用可能。
 - `com.skishop.platform.authentication.config.OAuthClientConfiguration`／`OAuthClientProperties`：WebClient・Resilience4j 設定を流用し、プロバイダ別プロパティを結び付ければ改修量を最小化できる。
 - `com.skishop.platform.authentication.config.SecurityConfig`：Resource Server 設定を維持しつつ、`issuer-uri`／JWK 解決を Flag 判定に合わせて切り替えるだけで対応可。
@@ -218,6 +238,7 @@ rm scope.json
 - 既存テスト（例：`AzureOAuthTokenClientTest`）や Postman/k6 コレクション：Keycloak シナリオをベースに Entra ID の分岐テストを追加すれば再利用できる。
 
 #### 2.6.2 追加・改修が必要なコード
+
 - Feature Flag 判定：`AUTH_PROVIDER` を解釈し、Keycloak をデフォルトとしつつ Entra ID へ切り替える `AuthProviderResolver`（仮称）を新設。
 - プロバイダ別設定バインド：`auth.keycloak.*` と `auth.azure.*` をマッピングするプロパティクラスを追加し、`OAuthClientProperties` が参照できるようにする。
 - JWKS フェッチサービス：`JwksController` から委譲する `JwksService`（キャッシュ・メトリクス・失敗時のロールバックを内包）を新規実装。
@@ -226,6 +247,7 @@ rm scope.json
 - テスト強化：Feature Flag 切替時のユニット・統合・契約テスト、k6 スクリプトの Entra ID バリエーションを追加し、CI で 2 ルート検証を行う。
 
 #### 2.6.3 追加実装に推奨するパッケージ構成
+
 - `com.skishop.platform.authentication.identity.provider`：`AuthProviderType`（enum）、`AuthProviderResolver`、`AuthProviderProperties` などプロバイダ判定ロジックを配置。
 - `com.skishop.platform.authentication.config.provider`：Feature Flag とプロバイダ別設定を束ねるコンフィグレーション（`AuthProviderConfiguration`、`KeycloakProperties`、`AzureEntraProperties` など）を格納。
 - `com.skishop.platform.authentication.jwks`：`JwksService`、キャッシュ制御、メトリクス計測クラスを配置し、`JwksController` から利用。
@@ -237,11 +259,13 @@ rm scope.json
 ## Phase 3 — インフラ (AKS / Flux / Secrets)
 
 ### ゴール
+
 - AKS 上で動作するためのマニフェストとシークレット管理を更新
 - Azure Key Vault / Secret Store CSI / Managed Identity を活用した安全な秘密情報取り扱い
 - CI/CD パイプラインで AKS へのデプロイを自動化
 
 ### 3.1 シークレット管理刷新
+
 - Managed Identity (Azure AD Workload Identity) を AKS に設定し、Entra ID 経路で必要となるシークレットのみを追加
 - Azure Key Vault に以下を格納
   - `AUTH_CLIENT_SECRET`（Entra ID 用）
@@ -251,6 +275,7 @@ rm scope.json
   - `infra/flux/authentication-service/base/deployment.yaml` に CSI ボリューム＋環境変数マッピングを実装し、`AUTH_PROVIDER` に応じてマウント対象 Secret を切り替え
   - フォールバックとして `authentication-service-secrets` Secret は local-dev と Keycloak 継続利用ケース向けに保持
 - マネージド ID へのロール付与（例）:  
+
   ```bash
   AKS_MI_OBJECT_ID=$(az aks show -g "$RESOURCE_GROUP" -n "$AKS_NAME" --query identityProfile.kubeletidentity.objectId -o tsv)
   KV_ID=$(az keyvault show -g "$RESOURCE_GROUP" -n <key-vault-name> --query id -o tsv)
@@ -260,6 +285,7 @@ rm scope.json
   ```
 
 ### 3.2 Flux マニフェスト更新
+
 - [`infra/flux/authentication-service/base/deployment.yaml`](infra/flux/authentication-service/base/deployment.yaml)
   - `AUTH_PROVIDER` を ConfigMap / Feature Flag サービスから注入し、Keycloak をデフォルトとする
   - Entra ID のみ必要な `AUTH_ISSUER_URI`, `AUTH_JWK_SET_URI`, `AUTH_TENANT_ID`, `AUTH_CLIENT_ID`, `AUTH_SCOPE` を追加し、Keycloak 経路では未使用でもエラーにならないよう optional に設定
@@ -272,6 +298,7 @@ rm scope.json
   - `/api/v1/auth/*` を API Management で保護し、Entra ID の JWT バリデートポリシーを適用
 
 ### 3.3 AKS 構築（例）
+
 ```bash
 RESOURCE_GROUP="rg-skishop-auth"
 AKS_NAME="aks-skishop-prod"
@@ -294,6 +321,7 @@ flux bootstrap github \
 ```
 
 ### 3.4 パイプライン更新
+
 - GitHub Actions / Azure DevOps YAML に以下追加
   - `az login --federated-token` で Workload Identity 利用
   - `kubectl apply -k infra/flux/authentication-service/overlays/<env>`
@@ -303,6 +331,7 @@ flux bootstrap github \
   - `mvn -pl projects/01-authentication-service verify` を最低限実行
 
 ### 3.5 監視・ロギング
+
 - Azure Monitor + Container Insights を有効化
 - Entra ID サインインログとアプリログを Log Analytics に転送。Keycloak 運用時は現行ダッシュボードを維持し、切替時に比較可能なメトリクスを追加
 - メトリクス: `auth.session.create.latency`, `auth.oauth.retry.count`, `auth.jwks.fetch.failure_count`（`provider` ラベル付き）
@@ -312,16 +341,19 @@ flux bootstrap github \
 ## Phase 4 — 連携サービス更新と総合検証
 
 ### ゴール
+
 - Downstream サービス（在庫など）が Entra ID トークンを正しく検証できるようにする
 - E2E シナリオで回帰テストを実施
 - 運用 Runbook とドキュメント更新
 
 ### 4.1 連携サービス設定
+
 - 在庫 / ユーザー管理サービスなどでも `AUTH_PROVIDER` を導入し、Keycloak を既定値とした上で Entra ID 切替に備える
 - API Management でスコープ割当を行う際は Feature Flag と連動できるようポリシーを段階的に適用（プレビュー用のルートを追加し、既存ルートは Keycloak のまま）
 - `Authorization` ヘッダに含まれる `roles`, `scp`, `tid` をプロバイダ別に検証する Spring Security 設定を見直す（Keycloak 用マッパーは維持）
 
 ### 4.2 テスト
+
 - 単体：`mvn -pl projects/* test`
 - 契約：OpenAPI / AsyncAPI の後方互換性検証
 - 統合：Entra ID から取得した PKCE コードを用いたセッション確立 (Postman/k6)
@@ -329,6 +361,7 @@ flux bootstrap github \
 - Chaos：Service Bus 遅延、Entra ID トークン発行失敗を Resilience4j のリトライで吸収できるか検証
 
 ### 4.3 ドキュメント更新
+
 - `README.md`、`docs/phase*-readiness-checklist` を両プロバイダ対応として改訂し、Feature Flag の切替手順とロールバック手順を明示
 - 新しい Runbook（トークン失効、MFA 障害時の対応）を追加。Keycloak へ切り戻す際のチェックリストを併記
 - サポートチーム向け FAQ：Entra ID 側アラート発生時と Keycloak 側アラート発生時の影響範囲を区別して記載
@@ -338,11 +371,13 @@ flux bootstrap github \
 ## Phase 5 — カットオーバー & 運用
 
 ### ゴール
+
 - 本番トラフィックを Keycloak から Entra ID へ切り替え
 - ロールバック戦略と監視体制を用意
 - Keycloak 関連リソースの廃止
 
 ### 5.1 カットオーバー手順
+
 1. STG 環境で `AUTH_PROVIDER=azureEntraID` を 1 週間以上安定稼働させ、Keycloak 経路は `AUTH_PROVIDER=keycloak` で並行稼働（データ整合性を比較）
 2. 本番で Feature Flag を段階的に切替：Blue/Green デプロイで新 Pod に `AUTH_PROVIDER=azureEntraID` を注入し、旧 Pod は Keycloak のまま
 3. API Management の認証ポリシーを Canary ルートで Entra ID に切替し、問題無ければ全量リリース
@@ -350,17 +385,20 @@ flux bootstrap github \
 5. 正常確認後、Keycloak 経路を段階的に無効化（Flag を戻せる状態で 24 時間待機）
 
 ### 5.2 ロールバック
+
 - Feature Flag を `AUTH_PROVIDER=keycloak` に戻し、Flux/CI で即時反映
 - API Management ポリシーを旧設定に戻し、Entra ID 用のルールは “disabled” のまま保持
 - Keycloak Realm / Docker Compose は常に最新状態を維持し、切り戻し時に追加オペレーションが不要なようバックアップを日次取得
 
 ### 5.3 Keycloak 廃止作業（任意）
+
 - Entra ID 運用が 90 日以上安定し、切り戻しリスクが許容可能になった段階で実施
 - Docker Compose / Terraform から Keycloak 関連定義を削除する場合は別ブランチでレビューを受け、Rollback 手順を明記
 - `docker/keycloak/realm-skishop.json` などは `archive/` へ移動し、いつでも復元できるよう Azure Blob 等に保存
 - 監査ログにカットオーバー記録 (`Audit.Security.EventLogged`) と Keycloak 廃止判断の根拠を残す
 
 ### 5.4 運用ポリシー
+
 - Entra ID 条件付きアクセスのレビュー (四半期)
 - App Secret ローテーション (180 日ポリシー、Managed Identity へ移行を促進)
 - 残存リスク（Entra ID 障害時のバックアップ戦略）を文書化し、再評価日を設定
@@ -383,6 +421,7 @@ flux bootstrap github \
 | `AUTH_PROVIDER` | 利用する認証プロバイダ（`keycloak` / `azureEntraID`） | Feature Flag / App Configuration |
 
 ### B. 検証チェックリスト
+
 - [ ] `mvn -pl projects/01-authentication-service verify` が成功
 - [ ] Flux が最新マニフェストを同期 (`flux reconcile kustomization authentication-service`)
 - [ ] AKS Pod が Managed Identity で Key Vault にアクセスできる

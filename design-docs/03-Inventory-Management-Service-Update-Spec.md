@@ -20,6 +20,7 @@ This specification must be treated as the single source of truth for implementat
 ## 2. Scope Definition
 
 ### 2.1 In Scope
+
 - Aligning Inventory service data model with product tables defined in `all.sql` (brands, categories, products, variants, images, tags, additional specs).
 - Liquibase migrations and data-loading workflows necessary for Inventory to host read-optimized copies of product entities.
 - Adjustments to Phase 4 messaging, application services, and repositories to consume the shared product-view safely.
@@ -27,6 +28,7 @@ This specification must be treated as the single source of truth for implementat
 - Observability, security, resilience, and testing updates necessitated by the new data flow.
 
 ### 2.2 Out of Scope
+
 - Changing ownership boundaries of the Product Catalog service (Inventory will maintain a projection, not become the canonical owner).
 - Mutating Catalog’s source-of-truth database schemas.
 - Building frontend UI components (Next.js) – separate ticket.
@@ -61,13 +63,16 @@ This specification must be treated as the single source of truth for implementat
 | `inventory_product.product_additional_spec` | `product_additional_specs` | Additional specs per product. |
 
 ### 4.2 Key Constraints & Indexes
+
 - UUID primary keys as per source schema (ULIDs allowed for new entries created via Inventory CRUD).
 - Unique constraints on business identifiers (`sku`, `name`, path) identical to `all.sql` plus cross-service correlation keys.
 - Composite indexes for frequent lookups: `(sku)`, `(category_id, publish_status, is_active)`, `(brand_id, is_active)`, plus a functional index on `lower(name)` to support case-insensitive sorting/filtering.
 - Partition consideration: none in initial release; revisit after usage metrics.
 
 ### 4.3 Metadata Columns
+
 Add the following columns to each table to support sync audits:
+
 - `source_system` (`VARCHAR(32)`): default `CATALOG`.
 - `source_event_id` (`VARCHAR(64)`): ID from Catalog event/outbox.
 - `ingested_at` (`TIMESTAMP WITH TIME ZONE`, default `NOW()`).
@@ -81,11 +86,13 @@ Liquibase change set `inventory/V0005__product_projection.yaml` must create sche
 ## 5. Phase 4 Change Specification (Safe Integration)
 
 ### 5.1 Objectives
+
 - Enable Inventory Phase 4 components (reservation handlers, fulfillment listeners, replenishment services) to enrich responses/events with full product metadata without regressing existing functionality.
 - Ensure Catalog → Inventory synchronization is idempotent, resilient, and observable.
 - Provide deterministic behavior when data is incomplete or stale (fail-safe default outputs with "verification needed" flags).
 
 ### 5.2 Incremental Migration Strategy
+
 1. **Create schema & tables** (`inventory_product`). No data mutation yet; run Liquibase changes in maintenance window.
 2. **Deploy read-model repositories** returning empty results until ingestion starts.
 3. **Feature flag gating**: Introduce `FEAT_INV_PRODUCT_PROJECTION`. Default OFF. When OFF (or when `inventory.product.module.enabled=false`), the service behaves as the current baseline and bypasses module wiring.
@@ -94,6 +101,7 @@ Liquibase change set `inventory/V0005__product_projection.yaml` must create sche
 6. **Cutover**: Once backfill & continuous sync validated in staging, enable feature flag in canary environment.
 
 ### 5.3 Database Changes
+
 - Liquibase change log `db/changelog/inventory/V0005__product_projection.yaml` includes:
   - `CREATE SCHEMA inventory_product`.
   - Table creations with columns from §4 plus metadata and audit triggers (`updated_at` auto-update).
@@ -103,6 +111,7 @@ Liquibase change set `inventory/V0005__product_projection.yaml` must create sche
   - `product_projection_audit` table capturing ingest failures (id ULID, payload JSONB, error_code, error_detail, occurred_at).
 
 ### 5.4 Application Layer Adjustments
+
 - **Module isolation**: Implement all product-related components under `com.skishop.platform.inventory.product.*` packages (sub-packages `domain`, `application`, `infrastructure`). Expose functionality through interfaces registered via Spring configuration classes to keep a clean dependency direction from existing inventory modules. Avoid cross-package `@ComponentScan` leakage; wire through explicit configuration beans.
 - **Repositories**: Implement Spring Data repositories under `com.skishop.platform.inventory.product.infrastructure.persistence` with query methods for SKU, category path, brand, publish status. Repositories must implement domain-facing ports to decouple persistence details.
 - **Services**:
@@ -115,6 +124,7 @@ Liquibase change set `inventory/V0005__product_projection.yaml` must create sche
 - **Existing Handlers**: Update `ReservationApplicationService`, `ReplenishmentSuggestionService`, and REST responses to fetch product name, category hierarchy, and brand for enriched payloads when flag ON via the `ProductReadFacade` interface. Provide fallback to basic SKU fields when data missing so removal of the embedded product module only requires swapping the facade implementation.
 
 ### 5.5 Resilience & Observability
+
 - **Resilience4j Config**: Introduce dedicated circuit breaker, bulkhead, and retry for Catalog REST fallback (`catalogProductClient`). Default values:
   - Circuit breaker failure rate threshold 20%, sliding window 20 calls.
   - Retries: max 3, exponential backoff 200ms → 1s with jitter.
@@ -129,6 +139,7 @@ Liquibase change set `inventory/V0005__product_projection.yaml` must create sche
 - **Dashboards**: Update Grafana with product sync panels; add alert when `sync.failure.count` increases consecutively beyond threshold or lag > 300s.
 
 ### 5.6 Testing & Validation
+
 - **Unit Tests**: Cover upsert merge logic, checksum comparisons, fallback resolution.
 - **Component Tests**: Use Testcontainers with ephemeral PostgreSQL to verify multi-table transactions (product + variants/images/tags/specs) succeed and rollback on failure.
 - **Contract Tests**: Validate compatibility with updated Catalog event schema via Pact. Ensure optional fields gracefully handled.
@@ -136,6 +147,7 @@ Liquibase change set `inventory/V0005__product_projection.yaml` must create sche
 - **Performance**: Run k6 scenario for 10 RPS ingestion while reservation endpoints maintain p95 < 400ms.
 
 ### 5.7 Deployment & Rollback
+
 - Deploy Liquibase changes first (empty tables). Use maintenance toggle if necessary.
 - Deploy application with feature flag OFF. Validate no regression.
 - Run backfill job with `FEAT_INV_PRODUCT_PROJECTION=on` in isolated worker. Monitor metrics.
@@ -147,12 +159,14 @@ Liquibase change set `inventory/V0005__product_projection.yaml` must create sche
 ## 6. New Product CRUD Feature Specification
 
 ### 6.1 Goals
+
 - Provide authenticated operations for managing product master data within Inventory, synchronizing changes back to Catalog via events while preserving Catalog authority.
 - Empower operations team to perform rapid corrections (pricing, media, categorization) when Catalog service is unavailable, with conflict resolution workflow.
 
 ### 6.2 Functional Requirements
 
 #### 6.2.1 APIs
+
 All endpoints versioned under `/api/v1/inventory/products` and adhere to REST + Problem+JSON error responses.
 
 | Method | Path | Description | Scopes |
@@ -175,12 +189,14 @@ All endpoints versioned under `/api/v1/inventory/products` and adhere to REST + 
 Additional endpoints may be added for bulk operations but must batch by 100 items max.
 
 #### 6.2.2 Request/Response Contracts
+
 - All request bodies validated using Jakarta Bean Validation. Provide OpenAPI documentation with schemas referencing enumerations for `material`, `ski_type`, `difficulty_level`, `flex`, `publish_status`.
 - Responses include metadata fields (`sourceSystem`, `catalogVersion`, `ingestedAt`, `checksum`) for traceability.
 - Pagination: use `limit` (<=100) + `cursor` per policy. Search endpoint accepts query parameters `brandId`, `categoryId`, `subcategoryId`, `publishStatus`, `q` (name/description contains), `priceMin`, `priceMax`, and `sort=price|name` with optional `direction=asc|desc` (defaults: sort by relevance, direction ascending when applicable).
 - Idempotency: Mutating endpoints require `Idempotency-Key` header stored in Redis for 30 minutes (reuse existing idempotency service).
 
 #### 6.2.3 Business Rules
+
 - `sku` unique across service (case-insensitive). Enforce via constraint and preflight check.
 - Category must exist and be active; use `inventory_product.category` lookups.
 - Brand must exist and active.
@@ -192,6 +208,7 @@ Additional endpoints may be added for bulk operations but must batch by 100 item
 - Primary image enforced: exactly one `is_primary=true` per product.
 
 ### 6.3 Architecture & Components
+
 - **Module boundaries**: Introduce a dedicated Spring `@Configuration` module (`ProductModuleConfiguration`) wiring controllers, services, and repositories via interfaces. All outbound dependencies (DB, Service Bus, Redis) must be accessed through adapter classes inside `product.infrastructure`, ensuring the rest of Inventory interacts only through `product.api` interfaces.
 - **Controllers** under `com.skishop.platform.inventory.product.api` for request mapping. Controllers call application services through interfaces to support future HTTP gateway delegation.
 - **Application Services** (`ProductCommandService`, `ProductQueryService`) orchestrating validation, transactions, and event emission. `ProductQueryService` must expose filter and sort capabilities for price, category/subcategory, and name, while delegating to repository specifications/criteria. Expose them via interfaces `ProductCommandPort` / `ProductQueryPort`.
@@ -202,6 +219,7 @@ Additional endpoints may be added for bulk operations but must batch by 100 item
 - **Caching**: clear `product:sku:{sku}` and `product:list:{cursor}` caches on mutation. Cache invalidation must be triggered through `ProductCachePort` to keep caching concerns replaceable.
 
 ### 6.4 Security & Compliance
+
 - Enforce OAuth scopes as per §6.2.1. Map Entra roles: `InventoryProductReader`, `InventoryProductWriter`, `InventoryProductAdmin`.
 - Audit log entries (`inventory_audit` table) capturing actor hash, action, resource id, before/after checksum, trace id.
 - Rate limiting: 100 writes/min per client for CRUD endpoints using API Gateway configuration (`Bucket4j`).
@@ -209,6 +227,7 @@ Additional endpoints may be added for bulk operations but must batch by 100 item
 - Secrets: use Key Vault references for Catalog command queue credentials.
 
 ### 6.5 Observability & Metrics
+
 - Micrometer timers: `inventory.product.api.latency{operation}`.
 - Counters: `inventory.product.api.error{operation,status}`.
 - Gauge: `inventory.product.shadow.count` (records not yet acknowledged by Catalog).
@@ -216,6 +235,7 @@ Additional endpoints may be added for bulk operations but must batch by 100 item
 - Logs: structured JSON with hashed actor id, `idempotencyKey`, `changeSet`. No raw PII.
 
 ### 6.6 Testing Strategy
+
 - **Unit Tests**: domain validators (price, publish transitions), service logic, mapper conversions.
 - **Component Tests**: Controller tests (WebMvcTest) verifying JSON contracts, Problem+JSON errors, and correct filtering/sorting semantics for price and name.
 - **Integration Tests**: Testcontainers verifying transaction atomicity across product + child tables; ensure outbox entry persisted with product changes.
@@ -224,6 +244,7 @@ Additional endpoints may be added for bulk operations but must batch by 100 item
 - **Chaos Tests**: simulate Catalog command queue outage → ensure DLQ + retry behavior documented.
 
 ### 6.7 Deployment Plan
+
 1. Deploy Phase 4 adjustments (with feature flag) first (§5).
 2. Roll out CRUD controllers with endpoints disabled via new feature flag `FEAT_INV_PRODUCT_CRUD`.
 3. Conduct staging validation, run backfill, confirm Catalog acknowledges Inventory-originated events.
@@ -231,6 +252,7 @@ Additional endpoints may be added for bulk operations but must batch by 100 item
 5. Update API documentation (`openapi/inventory-management-service.v1.yaml`) and share with downstream teams.
 
 ### 6.8 Runbooks & Documentation
+
 - Update `docs/phase4-readiness-checklist.md` with product sync validation steps.
 - Create new runbooks:
   - `runbooks/product-sync-recovery.md`

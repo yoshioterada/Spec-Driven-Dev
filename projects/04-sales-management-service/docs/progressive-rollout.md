@@ -9,6 +9,7 @@ This document outlines the strategy for safely rolling out the Sales Management 
 ### Deployment Approach: Canary with Feature Flags
 
 **Benefits:**
+
 - Gradual traffic increase with quick rollback
 - Feature flags provide fine-grained control
 - A/B testing capability
@@ -18,6 +19,7 @@ This document outlines the strategy for safely rolling out the Sales Management 
 1% → 5% → 10% → 25% → 50% → 100%
 
 **Duration:**
+
 - Each stage: Minimum 2 hours (monitor SLOs)
 - Total rollout: 1-2 days for cautious approach
 - Fast rollout: 6-12 hours if metrics perfect
@@ -94,6 +96,7 @@ CIRCUIT_INVENTORY_ENABLED: true         # Inventory service circuit breaker
 ### Flag Management
 
 **Enable a feature:**
+
 ```bash
 az appconfig kv set \
   --name sales-appconfig \
@@ -105,6 +108,7 @@ az appconfig kv set \
 ```
 
 **Emergency disable:**
+
 ```bash
 # Disable all writes (SEV1 incident)
 az appconfig kv set \
@@ -124,6 +128,7 @@ curl -X POST https://sales.skishop.com/api/v1/orders -i
 **Environment**: Staging/Pre-Production
 
 **Actions:**
+
 1. Deploy to staging environment
 2. Run full regression test suite
 3. Execute smoke tests
@@ -132,6 +137,7 @@ curl -X POST https://sales.skishop.com/api/v1/orders -i
 6. Test rollback procedure
 
 **Go/No-Go Criteria:**
+
 - [ ] All tests passing
 - [ ] Load test p95 < 1200ms
 - [ ] Error rate < 0.1%
@@ -147,6 +153,7 @@ curl -X POST https://sales.skishop.com/api/v1/orders -i
 **Traffic**: 1% of production traffic
 
 **Actions:**
+
 ```bash
 # Update traffic split
 az network traffic-manager endpoint update \
@@ -165,6 +172,7 @@ az network traffic-manager endpoint update \
 ```
 
 **Monitoring Focus:**
+
 - Error rate (target < 1%)
 - p95 latency (target < 1200ms)
 - Order creation success rate
@@ -172,6 +180,7 @@ az network traffic-manager endpoint update \
 - Circuit breaker state
 
 **Metrics to Watch:**
+
 ```promql
 # Error rate
 rate(http_server_requests_total{status=~"5.."}[5m]) / 
@@ -189,6 +198,7 @@ outbox_event_lag_seconds < 5
 ```
 
 **Success Criteria:**
+
 - [ ] Error rate < 1%
 - [ ] p95 latency within 10% of baseline
 - [ ] No circuit breakers open
@@ -198,6 +208,7 @@ outbox_event_lag_seconds < 5
 **Duration**: Minimum 2 hours
 
 **Rollback Trigger:**
+
 - Error rate > 2%
 - p95 latency > 1500ms
 - Circuit breaker opens
@@ -210,6 +221,7 @@ outbox_event_lag_seconds < 5
 **Traffic**: 5% of production traffic
 
 **Actions:**
+
 ```bash
 # Increase traffic to 5%
 az network traffic-manager endpoint update \
@@ -226,12 +238,14 @@ az network traffic-manager endpoint update \
 ```
 
 **Monitoring Focus:**
+
 - Same as Stage 1
 - Database connection pool usage
 - Memory/CPU utilization
 - Cache hit ratio
 
 **Success Criteria:**
+
 - [ ] Error rate < 1%
 - [ ] p95 latency < 1200ms
 - [ ] Resource utilization < 70%
@@ -247,6 +261,7 @@ az network traffic-manager endpoint update \
 **Traffic**: 10% of production traffic
 
 **Actions:**
+
 ```bash
 # Increase to 10%
 az network traffic-manager endpoint update \
@@ -263,12 +278,14 @@ az network traffic-manager endpoint update \
 ```
 
 **Monitoring Focus:**
+
 - All previous metrics
 - Payment service integration
 - Inventory service integration
 - Saga execution latency
 
 **Success Criteria:**
+
 - [ ] All Stage 2 criteria met
 - [ ] Payment authorization success rate > 98%
 - [ ] Inventory reservation success rate > 99%
@@ -283,6 +300,7 @@ az network traffic-manager endpoint update \
 **Traffic**: 25% of production traffic
 
 **Actions:**
+
 ```bash
 # Increase to 25%
 az network traffic-manager endpoint update \
@@ -299,12 +317,14 @@ az network traffic-manager endpoint update \
 ```
 
 **Monitoring Focus:**
+
 - Load on external dependencies
 - Service Bus throughput
 - Database query performance
 - Cross-service correlation
 
 **Success Criteria:**
+
 - [ ] All Stage 3 criteria met
 - [ ] Service Bus lag < 10 seconds
 - [ ] Database slow query count unchanged
@@ -319,6 +339,7 @@ az network traffic-manager endpoint update \
 **Traffic**: 50% of production traffic
 
 **Actions:**
+
 ```bash
 # Increase to 50%
 az network traffic-manager endpoint update \
@@ -335,12 +356,14 @@ az network traffic-manager endpoint update \
 ```
 
 **Monitoring Focus:**
+
 - Business metrics (conversion rate, revenue)
 - Customer support tickets
 - Full-scale performance
 - DR readiness
 
 **Success Criteria:**
+
 - [ ] All Stage 4 criteria met
 - [ ] Conversion rate unchanged
 - [ ] No increase in support tickets
@@ -356,6 +379,7 @@ az network traffic-manager endpoint update \
 **Traffic**: 100% of production traffic
 
 **Actions:**
+
 ```bash
 # Full rollout
 az network traffic-manager endpoint update \
@@ -373,11 +397,13 @@ az network traffic-manager endpoint update \
 ```
 
 **Monitoring Focus:**
+
 - Continuous monitoring for 24-48 hours
 - Business KPIs
 - Customer feedback
 
 **Success Criteria:**
+
 - [ ] All Stage 5 criteria met
 - [ ] 24 hours of stable operation
 - [ ] Business stakeholder sign-off
@@ -391,6 +417,7 @@ az network traffic-manager endpoint update \
 ### Immediate Rollback (< 5 minutes)
 
 **Trigger Conditions:**
+
 - Error rate > 5%
 - p95 latency > 3000ms
 - Data corruption detected
@@ -398,6 +425,7 @@ az network traffic-manager endpoint update \
 - SEV1 incident declared
 
 **Procedure:**
+
 ```bash
 # 1. Switch traffic back to stable version
 az network traffic-manager endpoint update \
@@ -428,6 +456,7 @@ watch -n 5 'curl -s https://sales.skishop.com/actuator/health | jq ".status"'
 ```
 
 **Verification:**
+
 - [ ] Error rate returns to baseline
 - [ ] Traffic serving from stable version
 - [ ] No ongoing customer impact
@@ -439,6 +468,7 @@ watch -n 5 'curl -s https://sales.skishop.com/actuator/health | jq ".status"'
 **Scenario**: Specific feature causing issues
 
 **Procedure:**
+
 ```bash
 # Disable problematic feature
 az appconfig kv set \
@@ -459,6 +489,7 @@ curl -s https://sales.skishop.com/actuator/configprops | \
 **Scenario**: Database migration needs rollback
 
 **Procedure:**
+
 ```bash
 # 1. Stop application
 kubectl scale deployment/sales-management-service --replicas=0
@@ -491,6 +522,7 @@ kubectl scale deployment/sales-management-service --replicas=3
 ### Internal Communication (Slack)
 
 **Before Rollout:**
+
 ```
 📢 **Sales Management Service Rollout Starting**
 
@@ -511,6 +543,7 @@ IC: @john-doe
 ```
 
 **During Rollout (hourly updates):**
+
 ```
 ✅ **Stage 2 Complete** (5% traffic)
 
@@ -523,6 +556,7 @@ Next stage (10%) at 13:00 UTC
 ```
 
 **Rollback Alert:**
+
 ```
 🚨 **ROLLBACK IN PROGRESS** 
 
@@ -535,6 +569,7 @@ Status: https://status.skishop.com
 ### External Communication (Status Page)
 
 **Planned Maintenance:**
+
 ```markdown
 **Scheduled Maintenance - Sales Management Service Upgrade**
 
@@ -546,6 +581,7 @@ We will monitor closely and may pause if any issues detected.
 ```
 
 **If Issues Occur:**
+
 ```markdown
 **Investigating - Elevated Error Rates**
 
@@ -558,6 +594,7 @@ Next update in 15 minutes.
 ### Stakeholder Communication
 
 **Email to Business Stakeholders:**
+
 ```
 Subject: Sales Management Service Rollout - Day 2, 50% Complete
 

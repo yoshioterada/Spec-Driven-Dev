@@ -18,6 +18,7 @@ Enable split shipments, partial fulfillment, procurement tasks, preorder release
 ## Key Activities Completed
 
 ### 1. Schema Extensions
+
 - [x] Added `order_shipment` table with Liquibase migration `003-add-shipment-and-procurement-tables.yaml`
   - Shipment tracking with carrier, tracking number, status
   - Warehouse association
@@ -38,6 +39,7 @@ Enable split shipments, partial fulfillment, procurement tasks, preorder release
   - Indexes for efficient queries
 
 ### 2. Domain Model Enhancements
+
 - [x] Created `OrderShipment` entity
   - ULID identifier
   - Shipment status lifecycle (PENDING, PROCESSING, SHIPPED, IN_TRANSIT, DELIVERED)
@@ -62,6 +64,7 @@ Enable split shipments, partial fulfillment, procurement tasks, preorder release
   - `ProcurementStatus` - 8 states
 
 ### 3. Application Services
+
 - [x] Implemented `ShipmentPlanningService`
   - `createShipment()` - Initialize shipment from Delivery event
   - `markShipmentShipped()` - Update with carrier and tracking
@@ -78,6 +81,7 @@ Enable split shipments, partial fulfillment, procurement tasks, preorder release
   - Full audit trail integration
 
 ### 4. Event Consumer Implementation
+
 - [x] `DeliveryEventConsumer`
   - Handles `Fulfillment.Shipment.Created` events
   - Creates OrderShipment with packages
@@ -92,11 +96,13 @@ Enable split shipments, partial fulfillment, procurement tasks, preorder release
   - Prepares for refund coordination
 
 ### 5. Event DTOs
+
 - [x] `ShipmentCreatedEvent` - Delivery shipment creation payload
 - [x] `ShipmentDeliveredEvent` - Delivery confirmation
 - [x] `RMACreatedEvent` - Return authorization from Support
 
 ### 6. REST API Extensions
+
 - [x] `ProcurementController` - Admin endpoints
   - `GET /api/v1/procurement-tasks` - List pending tasks
   - `GET /api/v1/procurement-tasks/order/{orderId}` - Get order tasks
@@ -107,6 +113,7 @@ Enable split shipments, partial fulfillment, procurement tasks, preorder release
   - `POST /api/v1/shipments/{shipmentId}/mark-shipped` - Mark shipped
 
 ### 7. Testing
+
 - [x] Created `ShipmentPlanningServiceTest` (3 tests)
   - Shipment creation
   - Mark shipped workflow
@@ -120,6 +127,7 @@ Enable split shipments, partial fulfillment, procurement tasks, preorder release
 ## Deliverables
 
 ### Functional Components
+
 - ✅ Shipment tracking and management
 - ✅ Procurement backorder workflows
 - ✅ Event consumers for Delivery and Support
@@ -127,11 +135,13 @@ Enable split shipments, partial fulfillment, procurement tasks, preorder release
 - ✅ Complete audit trail
 
 ### Event Processing
+
 - ✅ Delivery event integration
 - ✅ Support event integration
 - ✅ History recording for all state changes
 
 ### API Enhancements
+
 - ✅ Procurement task management endpoints
 - ✅ Shipment tracking endpoints
 - ✅ Timeline already available from Phase 2
@@ -139,6 +149,7 @@ Enable split shipments, partial fulfillment, procurement tasks, preorder release
 ## Implementation Details
 
 ### Shipment Workflow
+
 ```
 Delivery Service → Shipment.Created Event → DeliveryEventConsumer
                                                     ↓
@@ -150,6 +161,7 @@ Delivery Service → Shipment.Delivered → Update Timestamp → History
 ```
 
 ### Procurement Workflow
+
 ```
 Inventory Shortage → Create ProcurementTask → PENDING
                                     ↓
@@ -163,6 +175,7 @@ Inventory Shortage → Create ProcurementTask → PENDING
 ```
 
 ### Return Workflow
+
 ```
 Support Service → RMA.Created Event → SupportEventConsumer
                                               ↓
@@ -195,6 +208,7 @@ Support Service → RMA.Created Event → SupportEventConsumer
 ## Database Schema Summary
 
 Total tables: 8
+
 - `order_header` - Main order aggregate (Phase 1)
 - `order_line` - Line items (Phase 1)
 - `order_payment` - Payment tracking (Phase 1)
@@ -219,12 +233,14 @@ The following items are intentionally stubbed or prepared for future phases:
 ## API Endpoints Summary
 
 ### Customer-Facing
+
 - `POST /api/v1/orders` - Create order
 - `GET /api/v1/orders/{orderId}` - Get order details
 - `GET /api/v1/orders/{orderId}/timeline` - Order history
 - `GET /api/v1/shipments/order/{orderId}` - Track shipments
 
 ### Admin/Operations
+
 - `GET /api/v1/procurement-tasks` - Pending procurement tasks
 - `GET /api/v1/procurement-tasks/order/{orderId}` - Order procurement
 - `POST /api/v1/procurement-tasks/{taskId}/assign-vendor` - Vendor assignment
@@ -250,6 +266,7 @@ The following items are intentionally stubbed or prepared for future phases:
 ## Next Steps (Phase 4)
 
 Phase 4 will add:
+
 1. **Resilience Patterns**
    - Configure Resilience4j for external calls
    - Circuit breakers for Payment/Inventory
@@ -285,6 +302,7 @@ Phase 4 will add:
 **Status:** ✅ Phase 3 Complete - Ready for Phase 4
 
 Phase 3 objectives fully achieved:
+
 - Shipment and procurement workflows ✅
 - Delivery and Support event integration ✅
 - Admin endpoints operational ✅
@@ -292,6 +310,7 @@ Phase 3 objectives fully achieved:
 - Comprehensive test coverage ✅
 
 The service now supports:
+
 - Split shipment tracking
 - Partial fulfillment workflows
 - Procurement backorder management

@@ -50,8 +50,6 @@
 
 > OAuth scope `Auth.Manage` and token version 2 were already present; updates validated via `az ad app show` (no changes required).
 
-
-
 ### Known Issues (Phase 1)
 
 #### Issue1: `persistentBrowser.mode = "never"` を Graph API (beta) で設定できない
@@ -115,14 +113,13 @@ Azure AD の診断設定 (skishop-aad-logs) を有効化してから 15 分以�
 - データが取得できない状態が継続する場合は Azure サポートに問い合わせ。
 ```
 
-
 ### Remaining Task
+
 - `infra/bicep/phase1/main.bicep` などの IaC 整備（現在は手動構築のためコード化が必要）。
 - 条件付きアクセス ポリシーを `enabled` へ切り替える前の 48 時間レポート監視と承認取り付け。
 - 永続ブラウザ無効化 (`persistentBrowser.mode = "never"`) の適用方法確認（Azure Portal 操作または Microsoft サポート調査）。
 - BFF アプリ登録へのリダイレクト URI / 委任権限設定の確定と適用。
 - `SigninLogs` の伝搬確認 (再実行予定時刻 + テストサインイン実施) とダッシュボード要件の洗い出し。
-
 
 ## Phase 2 – コード & 設定変更 (2025-10-07)
 
@@ -133,6 +130,3 @@ Azure AD の診断設定 (skishop-aad-logs) を有効化してから 15 分以�
 | 2025-10-07T05:18:10Z | `printf 'AUTH_PROVIDER=KEYCLOAK\nAUTH_KEYCLOAK_ISSUER=https://keycloak.example.com/realms/ski-shop\nAUTH_KEYCLOAK_JWKS_URI=https://keycloak.example.com/realms/ski-shop/protocol/openid-connect/certs\nAUTH_DB_MI_ENABLED=false\nAUTH_DB_HOST=localhost\nAUTH_DB_PORT=5432\nAUTH_DB_NAME=auth_service\nAUTH_DB_USER=auth_user\nAUTH_DB_PASSWORD=ChangeMe123\nAUTH_DB_MI_CLIENT_ID=00000000-0000-0000-0000-000000000000\nAUTH_CACHE_REDIS_URI=redis://localhost:6379/0\nAUTH_LOG_LEVEL=INFO\n' > .env.auth.dummy` | Create dummy environment variable file recommended for local SkiShop Auth Service usage without embedding real secrets. | Success – `.env.auth.dummy` staged with sanitized defaults. |
 | 2025-10-07T05:18:18Z | `export $(grep -v '^#' .env.auth.dummy | xargs)` | Load the dummy environment variables into the shell session to emulate recommended configuration. | Success – environment variables exported for current session. |
 | 2025-10-07T05:18:25Z | `env | grep '^AUTH_'` | Verify that the dummy Auth Service environment variables are active. | Success – output shows the sanitized values plus existing Entra app metadata. |
-
-
-

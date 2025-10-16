@@ -20,11 +20,13 @@
 ## Phase A ― プロダクト投影基盤の実装
 
 ### 目的
+
 - `product` スキーマと関連テーブル/インデックスを Liquibase で作成。
 - プロダクトモジュール (`com.skishop.platform.product.*`) のパッケージ構造とポート/アダプタ骨格を構築。
 - Feature Flag (`FEAT_INV_PRODUCT_PROJECTION`) と設定トグル (`product.module.enabled`) を導入し、既存機能への影響を遮断。
 
 ### スコープ
+
 - `db/changelog/product/V0005__product_projection.yaml` の実装と前方互換性レビュー、バックアウト手順 ドキュメント化。
 - メタデータ列 (`source_system`,`source_event_id`,`ingested_at`,`last_synced_at`,`checksum`)・`lower(name)` ファンクショナルインデックス・監査トリガー・`product_projection_audit` / `sync_checkpoint` テーブルを確実に生成する Liquibase 定義を含める。
 - リポジトリ/サービスのインターフェース定義 (`ProductProjectionPort`, `ProductSyncInboundPort`) と Spring Configuration (Module wiring) の雛形構築。
@@ -33,6 +35,7 @@
 - Backfill 用 Spring Batch Job のスケルトンとチェックポイントテーブル (`product.sync_checkpoint`) 生成。
 
 ### 主タスク
+
 - Liquibase 変更セット作成 → Review → Local/Staging 適用検証 (メタデータ列・インデックス・トリガーの自動テスト含む)。
 - `product.infrastructure.persistence` にて空実装の Repository + エンティティマッピングを作成 (まだ DB アクセスしないガード付き)。
 - `product.application` レイヤーにサービスクラス雛形 (未実装メソッドは `UnsupportedOperationException`) + Bean 定義。
@@ -41,17 +44,20 @@
 - 将来抽出ガードレール (Spec §9) を JavaDoc/ADR テンプレートに明記し、コードレビューで確認する運用を整備。
 
 ### リスク緩和
+
 - Flag OFF 時は既存コードパスに影響しないことを Spring Slices で検証。
 - Liquibase を空環境でドライランし、Rollback 手順 (`DROP SCHEMA product CASCADE` は本番禁止 ※代替クリーニング手順を runbook 記載)。
 - BOM/依存関係変更が発生する場合は必ず中央 BOM で管理。
 
 ### 受け入れ基準
+
 - CI (Maven clean verify, Spotless, Checkstyle) が成功。
 - テーブル/インデックスが dev/staging に適用されたことを DBA が確認。
 - Feature Flag OFF 時に既存インテグレーションテストが全てパス。
 - ADR or テクノロジノートにモジュール分割方針を追記。
 
 ### ゲート (G1)
+
 - レビュー会で Liquibase/モジュール構造/フラグ設定の証跡を提示。
 - Security チームが新スキーマのアクセス制御 (ロール, Vault シークレット) を承認。
 
@@ -60,11 +66,13 @@
 ## Phase B ― カタログ同期と観測性/レジリエンス整備
 
 ### 目的
+
 - Catalog → Product 同期のイベント/REST 双方を実装し、プロダクト投影を最新化。
 - Resilience4j 設定、Micrometer 指標、構造化ログを整備し、Backfill + 運用監視体制を構築。
 - Backfill ジョブを本番相当データでリハーサルし、Canary rollout の準備を完了。
 
 ### スコープ
+
 - Service Bus Consumer (`Catalog.Product.Published`, `Catalog.Product.Updated`, `Catalog.Product.Unpublished`, `Catalog.Product.ImageChanged`, etc.) → `ProductSyncService` 経由で UPSERT。
 - Catalog REST fallback クライアント (`catalogProductClient`) と Resilience4j 設定 (CircuitBreaker/Bulkhead/Retry/Timeout) の実装。
 - `product.sync.*` 系メトリクス、OTel トレース属性 (`productSku`, `sourceEventId`, `syncMode`) を追加。
@@ -72,6 +80,7 @@
 - Grafana/Prometheus ダッシュボード更新、アラート閾値設定 (sync failure, lag > 300s etc.)。
 
 ### 主タスク
+
 - Event handler 実装 (idempotent upsert + checksum 比較)。
 - カタログ REST API への fallback (pageinated fetch, concurrency guard) と integration test (Testcontainers + WireMock) 作成。
 - Backfill job integration test (小規模サンプルデータ) ＆ staging dry-run。
@@ -85,18 +94,21 @@
 - k6 等で同期ジョブ 10 RPS 負荷試験を実施し、Reservation/API p95 < 400ms を検証。
 
 ### リスク緩和
+
 - Event スキーマ後方互換性を Pact/JSON Schema で検証 (optional fields gracefully handled)。
 - Catalog fallback の rate-limit/timeout 設定を CloudOps と合意。
 - Backfill job は Dry-run で READ ONLY モードをサポートし、最初の本番適用は OFF-Hours with Ops watch。
 - DLQ 発生時の Runbook (再試行 or 補償) を作成し、Ops トレーニングを実施。
 
 ### 受け入れ基準
+
 - Staging 環境で Backfill + 継続同期が成功し、Lag メトリクス < 60s を維持。
 - Chaos Drill (Catalog REST failure) で Resilience4j fallback が動作し、DLQ へ流さず graceful degrade。
 - Canaries (1% traffic) で `FEAT_INV_PRODUCT_PROJECTION` を ON にし、Reservation/Availability API の p95 < 400ms を確認 (回帰なし)。
 - Observability ダッシュボード/アラートが Ops レビューで承認。
 
 ### ゲート (G2)
+
 - Architecture Review で 同期設計 (idempotency, checksum) 承認。
 - Security Review で ログ/メトリクスの PII 制御 (hash 化, Vault 利用) 合格。
 - Operations sign-off: Backfill 実行 Runbook + 監視設定 + DLQ 対応確認。
@@ -106,11 +118,13 @@
 ## Phase C ― Product CRUD API と Catalog 差分連携のリリース
 
 ### 目的
+
 - `/api/v1/products` 配下の CRUD エンドポイント (検索/詳細/作成/更新/削除/子リソース) を実装し、Feature Flag 下で段階的に公開。
 - Inventory 由来変更の Outbox + Catalog Command Queue 連携を構築し、双方向整合性を維持。
 - 完全なリリース (Feature Flag rollout, Contract/Performance/Chaos テスト) を完了し、本番運用へ移行。
 
 ### スコープ
+
 - Controllers (`product.api`) / Application Services (`ProductCommandService`, `ProductQueryService`) / Domain Validators 実装。
 - Search 機能: brand/category/subcategory/publish status/price range/text search/ソート (price,name asc/desc) 対応。
 - Idempotency 対応 (Redis 連携), OAuth scope enforcement (`product.reader|writer|admin`).
@@ -120,6 +134,7 @@
 - Feature Flag `FEAT_INV_PRODUCT_CRUD` 導入 + Progressive rollout policy (1%→10%→25%→100%)。
 
 ### 主タスク
+
 - DTO / Request / Response モデルと Jakarta Validation ルール実装 (列挙型 `material` / `ski_type` / `difficulty_level` / `flex` / `publish_status` を OpenAPI に定義)。
 - Repository の検索クエリ (price range, case-insensitive sort `lower(name)`) + functional index活用 での性能検証。
 - ビジネスルール (SKU 一意性、ブランド/カテゴリの存在確認、価格制約、Publish 状態遷移、Variant 在庫初期値、Primary Image 一意性) を Domain Validator に実装し、ユニットテストでカバレッジ確保。
@@ -136,6 +151,7 @@
 - Micrometer タイマー/カウンタ/ゲージ (`product.api.latency{operation}` など) を実装し、Grafana パネルを更新。
 
 ### リスク緩和
+
 - Feature Flag により段階的公開。問題発生時は Flag OFF で即 Rollback。
 - Catalog との二重書き込み衝突時: `Product.Updated` イベントに `change_set` を含め、Catalog でコンフリクトポリシー実行。Residual Risk を記録。
 - Outbox & コマンドキューの再送ロジック: 5回失敗→DLQ→Ops Alert + Runbook。
@@ -143,6 +159,7 @@
 - Spec §9 の抽出ガードレール (スキーマ分離・APIインターフェース・メトリクス名前空間) をゲート審査項目に追加し、逸脱時は ADR と補正計画を提出。
 
 ### 受け入れ基準
+
 - CRUD 全エンドポイントのユニット/コンポーネント/統合テストがグリーン。
 - Performance & Chaos テスト結果が SLA (p95 < 350ms, DLQ recovery < 5min) を満たす。
 - Contract/Pact テスト (Catalog) & AsyncAPI バリデーションが合格。
@@ -150,18 +167,21 @@
 - Ops トレーニング: CRUD 導入後の運用ハンドブック, 監視, 障害対応手順を完了。
 
 ### ローンチ手順
+
 1. Canary 環境で `FEAT_INV_PRODUCT_CRUD` を 1% → 10% → 25% → 100%。
 2. 監視指標 (error率, レイテンシ, sync lag, DLQ サイズ) を 24h 監視。
 3. 問題があれば Flag OFF + Residual Risk 記録 + Postmortem。
 4. フルリリース後、次期計画 (プロダクトサービス抽出) の評価レポートを作成。
 
 ### ゲート (G3 / Launch)
+
 - Gate G3: QA & Security sign-off、Catalog チームによる契約確認。
 - Launch Gate: Ops/プロダクト/アーキテクト三者の最終承認 + Runbook & Training 完了。
 
 ---
 
 ## クロスフェーズ依存関係 & ガバナンス
+
 - **依存**: BOM / Maven parent 更新は Phase A で完了し、以降は drift 禁止。Infrastructure (Service Bus, Redis, Grafana) プロビジョンは Phase A/B の早期に対応。
 - **レビュー体制**: 各フェーズ終了時に Architecture + Security + Ops Review を開催し、ADR 更新と Residual Risk Log をメンテナンス。
 - **テスト戦略**: Unit → Component → Integration → Contract → Performance → Chaos のピラミッドを全フェーズで累積。特に idempotency / checksum / sort/filter のリグレッションテストは自動化し、CI で常時実行。
@@ -171,6 +191,7 @@
 ---
 
 ## 次アクション (Phase A 着手前)
+
 1. Tech Lead と DBA で Liquibase 変更セットの ER レビュー。
 2. Feature Flag 戦略を App Configuration / IaC リポジトリに反映。
 3. Dev 環境用 Backfill テストデータと Catalog Mock (WireMock) の準備。

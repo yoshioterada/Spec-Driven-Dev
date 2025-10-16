@@ -21,6 +21,7 @@
 | `.env.auth.dummy` & `tmp/auth-aks.env` | 環境変数の提供 | Bicep パラメーターファイルと Key Vault シークレットへ変換 |
 
 **解消すべき既知ギャップ:**
+
 - AAD アプリケーションオブジェクトは ARM/Bicep で直接管理できないため、Microsoft Graph 権限を付与したマネージド ID でデプロイスクリプトを活用する必要がある。
 - Redis は現在 Kubernetes マニフェストでデプロイしているため、GitOps モデルを維持するには Bicep から Flux もしくは Helm をブートストラップする必要がある。
 - クライアントシークレットや DB 資格情報などのシークレットは Key Vault に配置し、AKS アドオンまたはワークロード ID 経由で参照することでプレーンテキスト環境変数を避ける。

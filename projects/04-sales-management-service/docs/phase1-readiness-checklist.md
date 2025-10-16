@@ -17,6 +17,7 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
 ## Key Activities Completed
 
 ### 1. Project Scaffolding
+
 - [x] Created project structure with Maven module at `projects/04-sales-management-service`
 - [x] Configured `pom.xml` with Spring Boot 3.5.6, Java 21, and all required dependencies
 - [x] Updated root `pom.xml` to include new module
@@ -24,6 +25,7 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
 - [x] Created .dockerignore for build optimization
 
 ### 2. Database Setup
+
 - [x] Implemented Liquibase migration framework
 - [x] Created `001-create-order-tables.yaml` migration with:
   - `order_header` table with ULID id, customer_id, cart_id, status, money fields, timestamps, version
@@ -40,6 +42,7 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
 - [x] Database README with local setup instructions
 
 ### 3. Domain Model Implementation
+
 - [x] Created value object `Money` with currency and value validation
 - [x] Implemented aggregate root `Order` with:
   - ULID identifier generation
@@ -62,6 +65,7 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
 - [x] Created status enums: `OrderStatus`, `OrderLineStatus`, `PaymentStatus`, `OutboxStatus`
 
 ### 4. Persistence Layer
+
 - [x] Created `OrderRepository` extending JpaRepository
 - [x] Added `findByCartId` for idempotency checks
 - [x] Added `findByIdForUpdate` with pessimistic locking for saga coordination
@@ -69,6 +73,7 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
 - [x] Configured JPA auditing for automatic timestamp management
 
 ### 5. Application Layer
+
 - [x] Implemented `OrderService` with:
   - `createOrder` method handling idempotency via cart_id
   - Validation of checkout payloads
@@ -82,6 +87,7 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
   - `MoneyDto`, `OrderLineDto`, `OrderPaymentDto` for nested data
 
 ### 6. REST API
+
 - [x] Implemented `OrderController` at `/api/v1/orders`
 - [x] POST endpoint for order creation
 - [x] GET endpoint for order retrieval by ID
@@ -90,6 +96,7 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
 - [x] HTTP status code handling (201 Created, 200 OK, 404 Not Found)
 
 ### 7. Configuration
+
 - [x] Created `application.yaml` with:
   - PostgreSQL datasource configuration
   - JPA/Hibernate settings
@@ -101,6 +108,7 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
 - [x] Test profile configuration
 
 ### 8. Testing
+
 - [x] Created unit tests for `Money` value object:
   - Creation validation
   - Addition and subtraction operations
@@ -116,6 +124,7 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
 - [x] Test structure prepared for integration tests
 
 ### 9. Documentation
+
 - [x] Created comprehensive README.md covering:
   - Service overview
   - Architecture principles
@@ -132,6 +141,7 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
 ## Deliverables
 
 ### Source Repository
+
 - ✅ Project structure following platform patterns
 - ✅ Clean separation of concerns (domain, application, infrastructure)
 - ✅ All code compiles successfully
@@ -139,6 +149,7 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
 - ✅ Maven build succeeds
 
 ### Database Schema
+
 - ✅ Liquibase migrations in `db/changelog/`
 - ✅ Master changelog referencing versioned changesets
 - ✅ Tables with proper constraints and indexes
@@ -147,6 +158,7 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
 - ✅ Foreign key relationships with cascade
 
 ### API Contract
+
 - ✅ REST endpoints functional
 - ✅ Request/response DTOs defined
 - ✅ Validation rules enforced
@@ -154,11 +166,13 @@ Establish Spring Boot service skeleton aligned with Maven BOM, platform starters
 - ✅ Error handling structure (ready for Problem+JSON in Phase 2)
 
 ### Testing
+
 - ✅ Unit test coverage for domain logic
 - ✅ Test structure supporting future integration tests
 - ✅ All tests green
 
 ### Configuration & Infrastructure
+
 - ✅ Environment-based configuration
 - ✅ Docker support
 - ✅ Actuator endpoints for health checks

@@ -16,9 +16,9 @@ This checklist tracks progress against the implementation plan defined in `imple
 
 - [x] Implement Service Bus consumers for catalog events and REST fallback client with Resilience4j policies.
 - [x] Deliver Spring Batch backfill job, DLQ handling, and monitoring dashboards/metrics (`inventory.product.sync.*`).
-	- [x] Spring Batch backfill job implemented with chunked reader/writer and coordinating launcher.
-	- [x] Dead-letter handling and Micrometer counters/timers added to Service Bus listener.
-	- [x] Grafana dashboard (`ops/observability/grafana/inventory-product-sync-phaseb.json`) and Azure Monitor alerts (`ops/observability/azure-monitor-alerts.json`) checked in; DLQ replay runbook published in `docs/runbooks/product-sync-dlq-replay.md`.
+ 	- [x] Spring Batch backfill job implemented with chunked reader/writer and coordinating launcher.
+ 	- [x] Dead-letter handling and Micrometer counters/timers added to Service Bus listener.
+ 	- [x] Grafana dashboard (`ops/observability/grafana/inventory-product-sync-phaseb.json`) and Azure Monitor alerts (`ops/observability/azure-monitor-alerts.json`) checked in; DLQ replay runbook published in `docs/runbooks/product-sync-dlq-replay.md`.
 - [ ] Wire `ProductReadFacade` enrichment into existing services with feature flag-controlled rollout.
 - [ ] Document and automate chaos drills plus observability enhancements (logs, traces, dashboards).
 

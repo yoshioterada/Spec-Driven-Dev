@@ -3,6 +3,7 @@
 ## Overview
 
 The Sales Management Service orchestrates the full order lifecycle for the Ski Shop E-commerce Platform. It manages:
+
 - Order creation and tracking
 - Payment authorization coordination
 - Inventory reservation management
@@ -12,6 +13,7 @@ The Sales Management Service orchestrates the full order lifecycle for the Ski S
 ## Architecture
 
 This service follows Domain-Driven Design principles with:
+
 - **Domain Layer**: Core business entities (Order, OrderLine, OrderPayment)
 - **Application Layer**: Service orchestration and DTOs
 - **Infrastructure Layer**: Persistence, messaging, and REST endpoints
@@ -19,12 +21,14 @@ This service follows Domain-Driven Design principles with:
 ### Key Features
 
 ### Resilience
+
 - Circuit breakers for external dependencies (Payment, Inventory)
 - Automatic retry with exponential backoff
 - Bulkhead isolation for resource management
 - Timeout protection (3s payment, 2s inventory)
 
 ### Observability
+
 - Prometheus metrics export
 - Golden signal monitoring (latency, traffic, errors, saturation)
 - Grafana dashboard for order lifecycle
@@ -32,6 +36,7 @@ This service follows Domain-Driven Design principles with:
 - Distributed tracing support (OpenTelemetry)
 
 ### Operational Tooling
+
 - DLQ replay for failed events
 - Outbox management endpoints
 - Event status monitoring
@@ -54,6 +59,7 @@ This service follows Domain-Driven Design principles with:
 ## API Endpoints
 
 ### Create Order
+
 ```
 POST /api/v1/orders
 Headers:
@@ -76,6 +82,7 @@ Body:
 ```
 
 ### Get Order Timeline
+
 ```
 GET /api/v1/orders/{orderId}/timeline
 ```
@@ -83,6 +90,7 @@ GET /api/v1/orders/{orderId}/timeline
 Returns the complete audit history of order state transitions.
 
 ### Track Order Shipments
+
 ```
 GET /api/v1/shipments/order/{orderId}
 ```
@@ -90,6 +98,7 @@ GET /api/v1/shipments/order/{orderId}
 Returns all shipments for an order with tracking details.
 
 ### Get Procurement Tasks (Admin)
+
 ```
 GET /api/v1/procurement-tasks
 GET /api/v1/procurement-tasks/order/{orderId}
@@ -111,6 +120,7 @@ Returns pending procurement tasks or tasks for a specific order.
 ## Running Locally
 
 ### Prerequisites
+
 - Java 21
 - Docker & Docker Compose
 - Maven 3.9+
@@ -118,11 +128,13 @@ Returns pending procurement tasks or tasks for a specific order.
 ### Setup
 
 1. Start infrastructure:
+
 ```bash
 docker-compose up -d postgres redis
 ```
 
 2. Run the service:
+
 ```bash
 ../../mvnw spring-boot:run
 ```
@@ -130,6 +142,7 @@ docker-compose up -d postgres redis
 ### Testing
 
 Run tests:
+
 ```bash
 ../../mvnw test
 ```
@@ -137,6 +150,7 @@ Run tests:
 ## Configuration
 
 Key environment variables:
+
 - `SPRING_DATASOURCE_URL`: PostgreSQL connection URL
 - `SPRING_DATASOURCE_USERNAME`: Database username
 - `SPRING_DATASOURCE_PASSWORD`: Database password
@@ -194,6 +208,7 @@ Key environment variables:
 ✅ All 5 phases complete - **PRODUCTION READY** 🎉
 
 ### Production Deployment
+
 Service is ready for progressive rollout to production following the documented deployment strategy.
 
 ## Documentation

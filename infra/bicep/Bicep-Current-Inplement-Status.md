@@ -21,6 +21,7 @@
 | `.env.auth.dummy` & `tmp/auth-aks.env` | Provide environment variables | Convert to Bicep parameter files and key vault secrets |
 
 **Known Gaps to Resolve:**
+
 - AAD application objects are not directly manageable via ARM/Bicep; must leverage deployment scripts with managed identity granted Microsoft Graph permissions.
 - Redis currently deployed via Kubernetes manifests; Bicep must bootstrap Flux or Helm to maintain GitOps model.
 - Secrets (client secrets, DB credentials) should land in Key Vault and referenced via AKS add-on or workload identity rather than plain-text env.

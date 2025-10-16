@@ -69,11 +69,13 @@ Detailed evidence and timeline: `docs/evidence/phase5/dr-failover-drill-2025-09-
    - Adjust `USER_MANAGEMENT_PREFERENCE_RATE_LIMIT`, `USER_MANAGEMENT_PREFERENCE_RATE_WINDOW`, or `USER_MANAGEMENT_PREFERENCE_RATE_RETRY` for tuned behaviour (allow 5–10 minutes for refresh if using App Configuration watches).
 3. **Redis Counter Maintenance**
    - To flush counters for a specific profile, run:
+
      ```bash
      redis-cli -h ${USER_MANAGEMENT_REDIS_HOST} -p ${USER_MANAGEMENT_REDIS_PORT} \
        KEYS 'usermgmt:ratelimit:preference:${PROFILE_ID}:*' | \
        xargs redis-cli -h ${USER_MANAGEMENT_REDIS_HOST} -p ${USER_MANAGEMENT_REDIS_PORT} DEL
      ```
+
    - Use cautiously—wiping all keys (`usermgmt:ratelimit:preference:*`) should be coordinated with product teams to avoid abuse windows.
 4. **Abuse Investigation**
    - Capture the hashed user identifiers from logs and correlate with API Gateway rate-limit headers.
@@ -95,6 +97,7 @@ Detailed evidence and timeline: `docs/evidence/phase5/dr-failover-drill-2025-09-
    - Housekeeping script `ops/privacy/cleanup.sh` deletes rows where `expires_at < now()`. Run manually with `DATABASE_URL` or `USER_MANAGEMENT_DB_*` variables set, or schedule it as a Kubernetes CronJob. Example: `DATABASE_URL="postgres://user:pass@host:5432/user_management" ./ops/privacy/cleanup.sh`.
 5. **Manual Trigger**
    - Execute a one-off run (from the deployed container or Kubernetes pod):
+
      ```bash
      java -jar app.jar \
        --spring.profiles.active=prod \
@@ -102,6 +105,7 @@ Detailed evidence and timeline: `docs/evidence/phase5/dr-failover-drill-2025-09-
        --spring.batch.job.name=profileAnonymizationJob \
        --job.parameters.runId=$(uuidgen)
      ```
+
    - Monitor execution rows in `BATCH_JOB_EXECUTION` and logs for chunk retries (`Retrying chunk ... attempt <n>`).
 6. **Failure Handling**
    - If a chunk repeatedly fails, mark the offending `profile_deletion_request` rows with a diagnostic comment in `last_error` and escalate to data privacy.
@@ -135,6 +139,7 @@ Detailed evidence and timeline: `docs/evidence/phase5/dr-failover-drill-2025-09-
 3. **Service Bus Wiring Validation (when namespace is live)**
    - Confirm key ID & signature propagation:
      - Peek a message using Azure CLI:
+
        ```bash
        az servicebus topic subscription peek \
          --resource-group <rg> \
@@ -144,6 +149,7 @@ Detailed evidence and timeline: `docs/evidence/phase5/dr-failover-drill-2025-09-
          --max-message-count 1 \
          --query "[0].*"
        ```
+
      - Ensure application properties include `X-Event-Key-Id` that matches the active signing key in Key Vault and a populated `X-Event-Signature` (base64 HMAC-SHA256).
      - Verify signature using the shared secret (see security runbook). Reject unknown key IDs by toggling the consumer off until keys are rotated.
    - Validate network access: port 5671 (AMQP over TLS) must be reachable from the service subnet.
@@ -153,6 +159,7 @@ Detailed evidence and timeline: `docs/evidence/phase5/dr-failover-drill-2025-09-
    - Use `SELECT * FROM profile_contact WHERE verification_required = true AND verification_due_at < now()` to identify accounts needing outreach.
 5. **DLQ Recovery**
    - Messages abandoned more than 5 times flow to the DLQ. Replay after fixing the root cause:
+
      ```bash
      az servicebus topic subscription transfer-deadletter \
        --resource-group <rg> \
@@ -160,6 +167,7 @@ Detailed evidence and timeline: `docs/evidence/phase5/dr-failover-drill-2025-09-
        --topic-name notification.contact.v1 \
        --subscription-name user-management
      ```
+
    - Track replays in Grafana via the `user.contact.bounce.handled` counter rebound.
 
 ## Session Activity Consumer
@@ -229,22 +237,28 @@ Use the script `ops/messaging/replay-dlq.sh` for consistent DLQ inspection and r
       - Deploy ToxiProxy sidecar (`ghcr.io/shopify/toxiproxy:2.9.0`) in the staging namespace.
       - Route the User Management publisher through proxy `user-mgmt-sb-chaos` listening on `0.0.0.0:5671`.
    3. **Induce Outage**
+
       ```bash
       toxiproxy-cli toggle user-mgmt-sb-chaos --disable
       ```
+
        - Alternatively, inject downstream timeout:
+
           ```bash
           toxiproxy-cli toxic add user-mgmt-sb-chaos --name sb-timeout -t timeout -a timeout=1000 -d downstream
+
         ```
    4. **Success Criteria**
       - Circuit breaker `outbox-publish` opens within 3 retries.
       - `user.outbox.dispatch.failure` counter increments and Grafana alert `UM-Outbox-Failure` fires.
       - DLQ remains empty (events held in outbox table).
    5. **Recovery**
+
       ```bash
       toxiproxy-cli toggle user-mgmt-sb-chaos --enable
       toxiproxy-cli toxic remove user-mgmt-sb-chaos sb-timeout || true
       ```
+
       - Re-enable publisher via App Configuration if previously disabled.
       - Run `./ops/messaging/replay-dlq.sh --topic user.profile.v1 --subscription user-management-outbox --dry-run` to confirm zero backlog.
    6. **Documentation**
@@ -252,6 +266,7 @@ Use the script `ops/messaging/replay-dlq.sh` for consistent DLQ inspection and r
       - File follow-up issues for any manual steps or alert gaps.
 
 ## Incident Response
+
 - Capture the anonymisation backup retention audit trail and ensure expired entries are purged weekly (script in `ops/privacy/cleanup.sh`).
 
 - Follow platform SEV workflow (Section 13 of enterprise guardrails).

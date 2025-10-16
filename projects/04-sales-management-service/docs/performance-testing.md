@@ -7,17 +7,20 @@ This document outlines the performance testing strategy, test scenarios, and exp
 ## Performance Targets (SLOs)
 
 ### API Latency Targets
+
 - **Checkout (POST /api/v1/orders)**: p95 < 1200ms, p99 < 2000ms
 - **Get Order (GET /api/v1/orders/{id})**: p95 < 200ms, p99 < 500ms
 - **Timeline (GET /api/v1/orders/{id}/timeline)**: p95 < 300ms, p99 < 600ms
 - **Admin Operations**: p95 < 500ms, p99 < 1000ms
 
 ### Throughput Targets
+
 - **Peak Season (Nov-Feb)**: 500 orders/min sustained (8.3 orders/sec)
 - **Test Load (1.5× peak)**: 750 orders/min (12.5 orders/sec)
 - **Concurrent Users**: 1,000 active checkout sessions
 
 ### Resource Utilization Targets
+
 - **CPU**: < 70% average, < 85% p95
 - **Memory**: < 75% heap utilization
 - **Database Connections**: < 80% pool capacity
@@ -26,6 +29,7 @@ This document outlines the performance testing strategy, test scenarios, and exp
 ## Test Environment
 
 ### Infrastructure
+
 - **Compute**: 3× app instances (2 CPU, 4GB RAM each)
 - **Database**: PostgreSQL with 2 read replicas
 - **Cache**: Redis cluster (3 nodes)
@@ -347,6 +351,7 @@ jobs:
   - maxLifetime: 1800000ms (30 min)
 
 - [ ] **JVM Settings**
+
   ```bash
   -Xms2g -Xmx2g
   -XX:+UseG1GC
