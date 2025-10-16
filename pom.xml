@@ -18,6 +18,7 @@
         <module>projects/03-inventory-management-service</module>
         <module>projects/04-sales-management-service</module>
         <module>projects/05-payment-cart-service</module>
+        <module>projects/06-point-service</module>
     </modules>
 
     <properties>
