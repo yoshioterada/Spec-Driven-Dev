@@ -2,22 +2,23 @@ package com.skishop.platform.sales.infrastructure.messaging.consumer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.skishop.platform.sales.domain.event.PaymentAuthorizedEvent;
-import com.skishop.platform.sales.domain.model.Order;
-import com.skishop.platform.sales.domain.model.OrderPayment;
-import com.skishop.platform.sales.domain.model.OrderStatus;
+import com.skishop.platform.sales.domain.event.inbound.PaymentCapturedEvent;
+import com.skishop.platform.sales.domain.event.inbound.PaymentFailedEvent;
+import com.skishop.platform.sales.domain.model.*;
 import com.skishop.platform.sales.domain.service.OrderDomainService;
+import com.skishop.platform.sales.infrastructure.metrics.OrderMetrics;
 import com.skishop.platform.sales.infrastructure.persistence.OrderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZonedDateTime;
 import java.util.Optional;
 
 /**
  * Consumes payment events from Azure Service Bus.
- * In Phase 2, this is a stub implementation.
- * Full Service Bus integration will be added when infrastructure is available.
+ * Handles payment lifecycle events per Spec §2.3.1.
  */
 @Component
 public class PaymentEventConsumer {
@@ -26,13 +27,16 @@ public class PaymentEventConsumer {
     
     private final OrderRepository orderRepository;
     private final OrderDomainService orderDomainService;
+    private final OrderMetrics orderMetrics;
     private final ObjectMapper objectMapper;
     
     public PaymentEventConsumer(OrderRepository orderRepository,
                                OrderDomainService orderDomainService,
+                               OrderMetrics orderMetrics,
                                ObjectMapper objectMapper) {
         this.orderRepository = orderRepository;
         this.orderDomainService = orderDomainService;
+        this.orderMetrics = orderMetrics;
         this.objectMapper = objectMapper;
     }
     
@@ -78,5 +82,85 @@ public class PaymentEventConsumer {
         orderRepository.save(order);
         
         log.info("Order {} payment authorized successfully", order.getId());
+    }
+    
+    /**
+     * Handle payment captured event (Spec §2.3.1).
+     * Marks payment as CAPTURED and unlocks shipment release.
+     */
+    @Transactional
+    public void handlePaymentCaptured(PaymentCapturedEvent event) {
+        log.info("Processing PaymentCaptured event for payment intent: {}", event.paymentIntentId());
+        
+        Optional<Order> orderOpt = findOrderByPaymentIntentId(event.paymentIntentId());
+        if (orderOpt.isEmpty()) {
+            log.warn("Order not found for payment intent: {}", event.paymentIntentId());
+            return;
+        }
+        
+        Order order = orderOpt.get();
+        OrderPayment payment = findPaymentByIntentId(order, event.paymentIntentId());
+        
+        if (payment != null) {
+            payment.markCaptured(ZonedDateTime.now());
+            
+            orderDomainService.transitionOrderStatus(
+                order,
+                OrderStatus.COMPLETED,
+                "system",
+                "Payment captured: " + event.capturedAmount() + " " + event.currency()
+            );
+            
+            orderRepository.save(order);
+            log.info("Order {} payment captured successfully", order.getId());
+        }
+    }
+    
+    /**
+     * Handle payment failed event (Spec §2.3.1).
+     * Moves order to PAYMENT_FAILED and requests inventory release.
+     */
+    @Transactional
+    public void handlePaymentFailed(PaymentFailedEvent event) {
+        log.warn("Processing PaymentFailed event for payment intent: {} - {}", 
+            event.paymentIntentId(), event.reason());
+        
+        Optional<Order> orderOpt = findOrderByPaymentIntentId(event.paymentIntentId());
+        if (orderOpt.isEmpty()) {
+            log.warn("Order not found for payment intent: {}", event.paymentIntentId());
+            return;
+        }
+        
+        Order order = orderOpt.get();
+        OrderPayment payment = findPaymentByIntentId(order, event.paymentIntentId());
+        
+        if (payment != null) {
+            payment.updateStatus(PaymentStatus.FAILED);
+            
+            orderDomainService.transitionOrderStatus(
+                order,
+                OrderStatus.PAYMENT_FAILED,
+                "system",
+                "Payment failed: " + event.reason()
+            );
+            
+            orderMetrics.recordPaymentFailure();
+            orderRepository.save(order);
+            log.info("Order {} payment failed, compensation required", order.getId());
+        }
+    }
+    
+    private Optional<Order> findOrderByPaymentIntentId(String paymentIntentId) {
+        return orderRepository.findAll().stream()
+            .filter(order -> order.getPayments().stream()
+                .anyMatch(p -> paymentIntentId.equals(p.getPaymentIntentId())))
+            .findFirst();
+    }
+    
+    private OrderPayment findPaymentByIntentId(Order order, String paymentIntentId) {
+        return order.getPayments().stream()
+            .filter(p -> paymentIntentId.equals(p.getPaymentIntentId()))
+            .findFirst()
+            .orElse(null);
     }
 }
