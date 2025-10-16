@@ -10,10 +10,11 @@ import java.util.Map;
 
 /**
  * Admin endpoints for outbox management and operational tooling.
- * Requires admin role - RBAC enforcement to be added.
+ * Requires admin role - RBAC enforcement per Spec §7.
  */
 @RestController
 @RequestMapping("/api/v1/admin/outbox")
+@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('SCOPE_sales.admin')")
 public class OutboxAdminController {
     
     private final OutboxAdminService outboxAdminService;

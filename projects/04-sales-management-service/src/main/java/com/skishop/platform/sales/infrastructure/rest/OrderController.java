@@ -19,6 +19,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/orders")
+@org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
 public class OrderController {
     
     private final OrderService orderService;

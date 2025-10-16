@@ -214,15 +214,83 @@ GET /api/v1/orders/{orderId}/view
 - `compensateInventoryFailure()` - Voids payment when inventory unavailable
 - `compensateOrderCancellation()` - Full rollback for cancellations
 
+## Latest Implementations (2025-10-16 - Part 2)
+
+### 9. Domain Event Factory (Item #2 - Critical - Partial) ✅
+
+**Implementation:**
+- Created `DomainEventFactory` for building outbound events
+- Implements all order lifecycle events per Spec §2.3.2
+- Proper event envelope with metadata (id, type, correlation_id, trace_id)
+- Schema version management
+
+**Key Files:**
+- `domain/event/factory/DomainEventFactory.java`
+
+**Supported Events:**
+- `Order.Order.Created` - After order persisted
+- `Order.Order.PaymentPending` - Awaiting authorization
+- `Order.Order.PaymentAuthorized` - After payment success
+- `Order.Order.PaymentFailed` - On payment failure
+- `Order.Order.InventoryAllocated` - After reservations confirmed
+- `Order.Order.Completed` - After final delivery
+- `Order.Order.Canceled` - On cancellation
+
+### 10. Saga State Machine Configuration (Item #3 - Critical) ✅
+
+**Implementation:**
+- Created `OrderSagaStateMachineConfig` with Spring State Machine
+- Defined all states and transitions per Spec §3.1, §3.2
+- Implemented `OrderSagaOrchestrator` for saga coordination
+- State transition logging and monitoring
+
+**Key Files:**
+- `application/saga/config/OrderSagaStateMachineConfig.java`
+- `application/saga/OrderSagaOrchestrator.java`
+
+**States:**
+- INIT, WAITING_FOR_PAYMENT, WAITING_FOR_INVENTORY, FULFILLING, COMPLETED, CANCELLED, FAILED
+
+**Transitions:**
+- Checkout → Payment → Inventory → Fulfillment → Completed
+- Compensation on failures
+- Cancellation from any state
+
+### 11. Security/RBAC Enforcement (Item #8 - High Priority) ✅
+
+**Implementation:**
+- Created `SecurityConfig` with OAuth2 JWT validation
+- Azure Entra ID JWKS integration
+- Role and scope claim mapping (ROLE_*, SCOPE_*)
+- Method-level security with @PreAuthorize annotations
+- `HashingService` for PII masking in logs
+
+**Key Files:**
+- `infrastructure/security/SecurityConfig.java`
+- `infrastructure/security/HashingService.java`
+
+**Security Features:**
+- JWT validation with Azure Entra JWKS
+- Claims mapping: 'roles' → ROLE_*, 'scp' → SCOPE_*
+- Endpoint protection with @PreAuthorize
+- Admin endpoints require SCOPE_sales.admin
+- PII hashing with SHA-256 + salt
+
+**Protected Endpoints:**
+```java
+@PreAuthorize("isAuthenticated()")  // All authenticated users
+/api/v1/orders/**
+
+@PreAuthorize("hasAuthority('SCOPE_sales.admin')")  // Admin only
+/api/v1/admin/**
+/api/v1/procurement-tasks/**
+```
+
 ## Remaining Work
 
-### Critical Priority
-1. **Complete Outbound Event Emission** - Implement DomainEventFactory and emit all order lifecycle events
-2. **Saga State Machine Configuration** - Wire up full state machine with guards and actions
-
 ### High Priority
-3. **Additional REST Endpoints** - Add confirm-payment, cancel, split-shipment endpoints
-4. **Security/RBAC** - Implement JWT validation, @PreAuthorize annotations, PII masking
+1. **Additional REST Endpoints** - Add confirm-payment, cancel, split-shipment endpoints
+2. **Event Schema Documentation** - Create JSON schemas under /docs/events/
 
 ### Medium Priority
 7. **Feature Flag Integration** - Implement FeatureFlagService with Azure App Configuration
