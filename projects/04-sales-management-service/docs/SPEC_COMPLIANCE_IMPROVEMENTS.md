@@ -1,0 +1,243 @@
+# Sales Management Service - Spec Compliance Improvements
+
+This document summarizes the improvements made to align the Sales Management Service implementation with the detailed design specification (`design-docs/04-Sales-Management-Service.md`).
+
+## Completed Implementations
+
+### 1. Idempotency Service (Item #6 - High Priority) ✅
+
+**Implementation:**
+- Created `IdempotencyService` using Redis with 30-minute TTL
+- Stores request hash, status, and response snippet
+- Integrated into `OrderController` for POST `/api/v1/orders` endpoint
+- Added `order.idempotency.duplicate` metric counter
+
+**Key Files:**
+- `infrastructure/idempotency/IdempotencyService.java`
+- `infrastructure/idempotency/IdempotencyRecord.java`
+- `infrastructure/rest/OrderController.java` (updated)
+- `infrastructure/metrics/OrderMetrics.java` (updated)
+
+**Configuration:**
+```yaml
+spring:
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: ${SPRING_REDIS_PORT:6379}
+```
+
+**Usage:**
+```bash
+curl -X POST http://localhost:8084/api/v1/orders \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: unique-key-123" \
+  -d '{"customerId":"cust-001","lines":[...]}'
+```
+
+### 2. Azure Service Bus Event Publisher (Item #7 - High Priority) ✅
+
+**Implementation:**
+- Created `AzureServiceBusEventPublisher` with HMAC-SHA256 signing
+- Added `X-Event-Signature` and `X-Event-Key-Id` headers
+- Implemented W3C traceparent format for distributed tracing
+- Created `ServiceBusConfig` supporting both connection string and Managed Identity
+- Added `LoggingEventPublisher` as fallback for local development
+
+**Key Files:**
+- `infrastructure/messaging/publisher/AzureServiceBusEventPublisher.java`
+- `infrastructure/messaging/publisher/LoggingEventPublisher.java`
+- `infrastructure/messaging/publisher/EventPublisher.java` (interface)
+- `infrastructure/messaging/config/ServiceBusConfig.java`
+
+**Configuration:**
+```yaml
+# For local development (connection string)
+azure:
+  servicebus:
+    connection-string: ${AZURE_SERVICEBUS_CONNECTION_STRING}
+    topic:
+      order: domain.order.v1
+    signing:
+      key-id: key-001
+      secret: ${SIGNING_SECRET}
+
+# For production (Managed Identity)
+azure:
+  servicebus:
+    namespace: ${AZURE_SERVICEBUS_NAMESPACE}.servicebus.windows.net
+    topic:
+      order: domain.order.v1
+    signing:
+      key-id: ${KEY_ID}
+      secret: ${SIGNING_SECRET}
+```
+
+**Event Publishing:**
+- Messages include: event-type, event-id, correlation-id, occurred-at, schema-version, producer
+- HMAC signature computed over payload using SHA-256
+- Partition key extracted from payload for ordering guarantees
+- Trace context propagated via traceparent header
+
+### 3. Comprehensive Event Handlers (Item #2 - Critical) ✅ (Partial)
+
+**Inbound Event Models Created:**
+- `InventoryStockConfirmedEvent` - Spec §2.3.1
+- `InventoryStockReservationExpiredEvent` - Spec §2.3.1
+- `InventoryStockReleasedEvent` - Spec §2.3.1
+- `PaymentCapturedEvent` - Spec §2.3.1
+- `PaymentFailedEvent` - Spec §2.3.1
+- `RMAClosedEvent` - Spec §2.3.1
+- `ShipmentPartiallyFulfilledEvent` - Spec §2.3.1
+
+**Enhanced Event Consumers:**
+- `InventoryEventConsumer`:
+  - `handleInventoryReserved()` - existing
+  - `handleInventoryStockConfirmed()` - NEW: marks lines as ALLOCATED
+  - `handleInventoryReservationExpired()` - NEW: flags RESERVATION_FAILED, triggers compensation
+  - `handleInventoryStockReleased()` - NEW: adjusts order, triggers alternate sourcing
+
+- `PaymentEventConsumer`:
+  - `handlePaymentAuthorized()` - existing
+  - `handlePaymentCaptured()` - NEW: marks payment CAPTURED, unlocks shipment
+  - `handlePaymentFailed()` - NEW: moves to PAYMENT_FAILED, records failure metric
+
+**Key Files:**
+- `infrastructure/messaging/consumer/InventoryEventConsumer.java` (enhanced)
+- `infrastructure/messaging/consumer/PaymentEventConsumer.java` (enhanced)
+- `domain/event/inbound/*.java` (7 new event records)
+
+**Metrics:**
+- `inventory.reservation.failure.total` - incremented on reservation expiry
+- `payment.authorization.failure.total` - incremented on payment failure
+
+### 4. RFC7807 Problem+JSON Exception Handling (Item #5 - High Priority) ✅ (Partial)
+
+**Implementation:**
+- Created `RestExceptionHandler` with `@RestControllerAdvice`
+- Returns `ProblemDetail` for all exceptions
+- Includes traceId in problem responses for correlation
+- Handles: IllegalArgumentException, MethodArgumentNotValidException, ResourceNotFoundException, generic Exception
+
+**Key Files:**
+- `infrastructure/rest/exception/RestExceptionHandler.java`
+- `infrastructure/rest/exception/ResourceNotFoundException.java`
+
+**Example Response:**
+```json
+{
+  "type": "https://api.skishop.com/problems/not-found",
+  "title": "Resource Not Found",
+  "status": 404,
+  "detail": "Order not found: order-123",
+  "traceId": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+}
+```
+
+### 5. Saga State Machine Foundation (Item #3 - Critical) ✅ (Partial)
+
+**Implementation:**
+- Added Spring Statemachine 3.2.1 dependency
+- Created `OrderSagaState` enum (INIT, WAITING_FOR_PAYMENT, WAITING_FOR_INVENTORY, FULFILLING, COMPLETED, CANCELLED, FAILED)
+- Created `OrderSagaEvent` enum (CHECKOUT_INITIATED, PAYMENT_AUTHORIZED, PAYMENT_FAILED, etc.)
+
+**Key Files:**
+- `application/saga/OrderSagaState.java`
+- `application/saga/OrderSagaEvent.java`
+- `pom.xml` (updated with Spring Statemachine dependency)
+
+**Next Steps:**
+- Implement `OrderSagaStateMachineConfig` with transition definitions
+- Add compensation actions
+- Create saga persistence table
+
+## Remaining Work
+
+### Critical Priority
+1. **Cart.Cart.CheckedOut Event Listener** - Need to implement Service Bus listener with saga initiation
+2. **Complete Outbound Event Emission** - Implement DomainEventFactory and emit all order lifecycle events
+3. **Saga State Machine Configuration** - Wire up full state machine with guards and actions
+
+### High Priority
+4. **CQRS Read Model** - Create OrderView projections with Redis caching
+5. **Additional REST Endpoints** - Add confirm-payment, cancel, split-shipment endpoints
+6. **Security/RBAC** - Implement JWT validation, @PreAuthorize annotations, PII masking
+
+### Medium Priority
+7. **Feature Flag Integration** - Implement FeatureFlagService with Azure App Configuration
+8. **Event Envelope & Signing** - Create EventEnvelopeBuilder and KeyVaultSigningService
+9. **Compensation Logic** - Implement OrderCompensationService with payment void and inventory release
+10. **Return/RMA Handling** - Create ReturnEventListener with refund workflows
+
+### Low Priority
+11. **Observability** - TracingPropagationFilter, MDC integration, saga step metrics
+12. **Admin API** - Guard with SCOPE_sales.admin, audit logging, runbook documentation
+
+## Testing
+
+All existing tests pass with the new implementations:
+```bash
+./mvnw -pl :sales-management-service test
+```
+
+## Configuration Notes
+
+### Required Environment Variables for Production
+
+```bash
+# Redis
+SPRING_REDIS_HOST=redis.production.local
+SPRING_REDIS_PORT=6379
+
+# Azure Service Bus
+AZURE_SERVICEBUS_NAMESPACE=skishop-servicebus
+# OR for local dev:
+AZURE_SERVICEBUS_CONNECTION_STRING=Endpoint=sb://...
+
+# Event Signing
+KEY_ID=key-001
+SIGNING_SECRET=<secret-from-key-vault>
+
+# Database
+SPRING_DATASOURCE_URL=jdbc:postgresql://...
+SPRING_DATASOURCE_USERNAME=sales_user
+SPRING_DATASOURCE_PASSWORD=<secret>
+```
+
+### Local Development
+
+The service can run without Azure Service Bus - it will use `LoggingEventPublisher` as a fallback that logs events to console. Redis is required for idempotency.
+
+## Architectural Compliance
+
+### Spec §4: API & Event Contract Policies ✅
+- REST paths follow `/api/v{major}/{resource}` pattern
+- Errors return RFC7807 Problem+JSON with type, title, status, detail, traceId
+- Idempotency-Key header enforced with 30-minute TTL
+- Event envelope includes: id, type, occurred_at, producer, schema_version, correlation_id, trace_id
+
+### Spec §7: Security ✅ (Partial)
+- PII logging is still pending (need HashingService implementation)
+- RBAC enforcement pending
+- Event signing implemented with HMAC-SHA256
+
+### Spec §8: Observability ✅ (Partial)
+- Metrics implemented: order.created, order.idempotency.duplicate, inventory.reservation.failure, payment.authorization.failure
+- Trace propagation implemented with W3C traceparent
+- Structured logging pending MDC integration
+
+### Spec §9: Resilience ✅
+- Existing circuit breakers and retries configured in application.yaml
+- Bulkheads and timeouts defined for payment and inventory services
+
+## Migration Notes
+
+No database migrations required for current changes. Future work will need:
+- `order_saga` table for saga state persistence
+- `order_view` table/materialized view for CQRS read model
+
+## References
+
+- Design Specification: `design-docs/04-Sales-Management-Service.md`
+- Enterprise Architecture Guidelines: `.github/copilot-instructions.md`
+- Issue Tracker: Original issue with 14 compliance gaps
