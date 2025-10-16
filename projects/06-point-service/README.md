@@ -23,7 +23,8 @@ This service implements:
 ## Current Implementation Status
 
 **Phase 1: Platform Bootstrap & Minimal Ledger Skeleton** ✅ COMPLETE  
-**Phase 2: Accrual, Redemption Saga & Event Publication** ✅ CORE COMPLETE
+**Phase 2: Accrual, Redemption Saga & Event Publication** ✅ CORE COMPLETE  
+**Phase 3: Tier Management, Expiration & Customer Engagement** ✅ CORE COMPLETE
 
 ### Phase 1 (Complete)
 - Service scaffold with Spring Boot structure
@@ -40,7 +41,13 @@ This service implements:
 - Event publisher with HMAC signature generation
 - Event consumer stubs for Order and Payment events
 - Compensation path for payment failures
-- **11 tests passing** (all saga scenarios covered)
+
+### Phase 3 (Core Complete - Engagement Features Pending)
+- Tier management with automatic progression
+- Spend-based tier evaluation (Bronze/Silver/Gold/Platinum)
+- Point expiration scheduling and processing
+- Scheduled jobs for notifications and expiration
+- **18 tests passing** (all tier scenarios covered)
 
 **Note:** Full Phase 2 integration requires Azure Service Bus infrastructure provisioning.
 
@@ -54,6 +61,10 @@ This service implements:
 - `POST /api/v1/loyalty/customers/{customerId}/accruals` - Accrue points (admin)
 - `POST /api/v1/loyalty/customers/{customerId}/redemptions` - Reserve points for redemption
 - `DELETE /api/v1/loyalty/redemptions/{reservationId}` - Cancel reservation
+- `POST /api/v1/loyalty/customers/{customerId}/tiers/evaluate` - Force tier reevaluation (Phase 3)
+
+#### Tier Endpoints (Phase 3)
+- `GET /api/v1/loyalty/customers/{customerId}/tier` - Get tier progress and metrics
 
 #### Management Endpoints
 - `GET /actuator/health` - Health check
@@ -203,6 +214,12 @@ Immutable ledger of all point transactions (accruals, deductions, reversals).
 ### points_reservation (Phase 2)
 Tracks point reservations during checkout with expiration and status lifecycle.
 
+### tier_progress (Phase 3)
+Stores customer tier levels and spend metrics with annual tracking.
+
+### points_expiration (Phase 3)
+Schedules point expirations with notification and processing lifecycle.
+
 ### outbox_event
 Transactional outbox for publishing events to Azure Service Bus.
 
@@ -210,7 +227,7 @@ Transactional outbox for publishing events to Azure Service Bus.
 
 - ✅ **Phase 1**: Platform Bootstrap & Minimal Ledger Skeleton - COMPLETE
 - ✅ **Phase 2**: Accrual/Redemption Saga & Event Publication - CORE COMPLETE
-- ⏳ **Phase 3**: Tier Management, Expiration & Customer Engagement
+- ✅ **Phase 3**: Tier Management, Expiration & Customer Engagement - CORE COMPLETE
 - ⏳ **Phase 4**: Resilience, Observability & Chaos Engineering
 - ⏳ **Phase 5**: Production Hardening & Release Readiness
 
