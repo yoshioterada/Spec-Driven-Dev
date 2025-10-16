@@ -1,11 +1,10 @@
 package com.skishop.platform.point.controller;
 
 import com.skishop.platform.point.application.LedgerApplicationService;
+import com.skishop.platform.point.application.TierApplicationService;
 import com.skishop.platform.point.domain.model.PointsJournal;
-import com.skishop.platform.point.dto.AccrualRequest;
-import com.skishop.platform.point.dto.LoyaltyBalanceDto;
-import com.skishop.platform.point.dto.RedemptionRequest;
-import com.skishop.platform.point.dto.RedemptionTokenDto;
+import com.skishop.platform.point.domain.model.TierProgress;
+import com.skishop.platform.point.dto.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -21,9 +20,11 @@ import org.springframework.web.bind.annotation.*;
 public class LoyaltyQueryResource {
 
     private final LedgerApplicationService ledgerService;
+    private final TierApplicationService tierService;
 
-    public LoyaltyQueryResource(LedgerApplicationService ledgerService) {
+    public LoyaltyQueryResource(LedgerApplicationService ledgerService, TierApplicationService tierService) {
         this.ledgerService = ledgerService;
+        this.tierService = tierService;
     }
 
     @GetMapping("/customers/{customerId}/balance")
@@ -68,6 +69,30 @@ public class LoyaltyQueryResource {
             @PathVariable String reservationId,
             @RequestParam(required = false, defaultValue = "User cancelled") String reason) {
         ledgerService.releaseReservation(reservationId, reason);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).build();
+    }
+
+    @GetMapping("/customers/{customerId}/tier")
+    @Operation(summary = "Get customer tier information", description = "Retrieves tier progress and spend metrics")
+    public ResponseEntity<TierProgressDto> getTierProgress(@PathVariable String customerId) {
+        return tierService.getTierProgress(customerId)
+                .map(progress -> new TierProgressDto(
+                        progress.getCustomerId(),
+                        progress.getCurrentTier(),
+                        progress.getLifetimeSpend(),
+                        progress.getAnnualSpend(),
+                        progress.getPointsEarnedYtd(),
+                        progress.getTierSince(),
+                        progress.getLastTierEvaluation()
+                ))
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/customers/{customerId}/tiers/evaluate")
+    @Operation(summary = "Force tier reevaluation", description = "Manually trigger tier evaluation for a customer")
+    public ResponseEntity<Void> evaluateTier(@PathVariable String customerId) {
+        tierService.evaluateTier(customerId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).build();
     }
 }

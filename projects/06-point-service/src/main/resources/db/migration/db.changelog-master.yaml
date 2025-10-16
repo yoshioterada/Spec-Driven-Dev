@@ -245,3 +245,134 @@ databaseChangeLog:
             columns:
               - column:
                   name: expires_at
+
+  - changeSet:
+      id: 005-create-tier-progress-table
+      author: point-service
+      changes:
+        - createTable:
+            tableName: tier_progress
+            columns:
+              - column:
+                  name: customer_id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: current_tier
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+                  defaultValue: 'BRONZE'
+              - column:
+                  name: lifetime_spend
+                  type: DECIMAL(19,2)
+                  constraints:
+                    nullable: false
+                  defaultValueNumeric: 0
+              - column:
+                  name: annual_spend
+                  type: DECIMAL(19,2)
+                  constraints:
+                    nullable: false
+                  defaultValueNumeric: 0
+              - column:
+                  name: points_earned_ytd
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  defaultValueNumeric: 0
+              - column:
+                  name: last_tier_evaluation
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tier_since
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  defaultValueNumeric: 0
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 006-create-points-expiration-table
+      author: point-service
+      changes:
+        - createTable:
+            tableName: points_expiration
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: customer_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: journal_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: points
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+                  defaultValue: 'PENDING'
+              - column:
+                  name: notified_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: expired_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            indexName: idx_expiration_customer
+            tableName: points_expiration
+            columns:
+              - column:
+                  name: customer_id
+
+        - createIndex:
+            indexName: idx_expiration_date
+            tableName: points_expiration
+            columns:
+              - column:
+                  name: expires_at
+              - column:
+                  name: status

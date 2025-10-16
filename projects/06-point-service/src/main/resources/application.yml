@@ -96,3 +96,7 @@ loyalty:
     publisher-enabled: false
     signing-key: ${LOYALTY_EVENT_SIGNING_KEY:default-dev-key-change-in-production}
     key-id: ${LOYALTY_EVENT_KEY_ID:key-1}
+  expiration:
+    notification-cron: "0 0 9 * * ?"
+    processing-cron: "0 0 1 * * ?"
+    default-expiration-months: 12
