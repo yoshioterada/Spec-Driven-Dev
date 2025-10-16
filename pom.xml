@@ -16,6 +16,7 @@
         <module>projects/01-authentication-service</module>
         <module>projects/02-user-management-service</module>
         <module>projects/03-inventory-management-service</module>
+        <module>projects/04-sales-management-service</module>
         <module>projects/05-payment-cart-service</module>
     </modules>
 

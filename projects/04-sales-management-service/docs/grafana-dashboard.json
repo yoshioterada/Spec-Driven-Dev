@@ -1,0 +1,127 @@
+{
+  "dashboard": {
+    "title": "Sales Management Service - Order Lifecycle",
+    "tags": ["sales", "orders", "microservices"],
+    "timezone": "UTC",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Order Creation Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(order_created_total[5m])",
+            "legendFormat": "Orders/sec"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8}
+      },
+      {
+        "id": 2,
+        "title": "Checkout Latency (p95, p99)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(order_checkout_latency_bucket[5m]))",
+            "legendFormat": "p95"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(order_checkout_latency_bucket[5m]))",
+            "legendFormat": "p99"
+          }
+        ],
+        "yaxes": [
+          {"format": "ms"}
+        ],
+        "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8}
+      },
+      {
+        "id": 3,
+        "title": "Payment Authorization Failure Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(payment_authorization_failure_total[5m])",
+            "legendFormat": "Failures/sec"
+          }
+        ],
+        "alert": {
+          "name": "High Payment Failure Rate",
+          "conditions": [
+            {
+              "evaluator": {
+                "params": [0.02],
+                "type": "gt"
+              },
+              "query": {"params": ["A", "5m", "now"]},
+              "reducer": {"type": "avg"},
+              "type": "query"
+            }
+          ],
+          "executionErrorState": "alerting",
+          "for": "10m",
+          "frequency": "1m",
+          "message": "Payment authorization failure rate exceeds 2%",
+          "noDataState": "no_data"
+        },
+        "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8}
+      },
+      {
+        "id": 4,
+        "title": "Outbox Event Status",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "outbox_event_published_total",
+            "legendFormat": "Published"
+          },
+          {
+            "expr": "outbox_event_failed_total",
+            "legendFormat": "Failed"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8}
+      },
+      {
+        "id": 5,
+        "title": "Order Status Distribution",
+        "type": "piechart",
+        "targets": [
+          {
+            "expr": "order_created_total - order_completed_total - order_canceled_total",
+            "legendFormat": "In Progress"
+          },
+          {
+            "expr": "order_completed_total",
+            "legendFormat": "Completed"
+          },
+          {
+            "expr": "order_canceled_total",
+            "legendFormat": "Canceled"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 16, "w": 12, "h": 8}
+      },
+      {
+        "id": 6,
+        "title": "Saga Execution Latency",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(order_saga_execution_latency_bucket[5m]))",
+            "legendFormat": "p95"
+          }
+        ],
+        "yaxes": [
+          {"format": "ms"}
+        ],
+        "gridPos": {"x": 12, "y": 16, "w": 12, "h": 8}
+      }
+    ],
+    "refresh": "30s",
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    }
+  }
+}
