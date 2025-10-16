@@ -1,0 +1,170 @@
+# Payment Cart Service - Alerting Rules
+# Prometheus alerting rules for monitoring and incident response
+
+groups:
+  - name: payment_cart_service_alerts
+    interval: 30s
+    rules:
+      # Golden Signal: Latency
+      - alert: CheckoutLatencyHigh
+        expr: histogram_quantile(0.95, rate(cart_checkout_latency_seconds_bucket[5m])) > 1.2
+        for: 5m
+        labels:
+          severity: warning
+          service: payment-cart
+          signal: latency
+        annotations:
+          summary: "Checkout p95 latency exceeded SLO"
+          description: "Checkout p95 latency is {{ $value }}s, exceeding 1.2s threshold for 5 minutes"
+          runbook_url: "https://wiki.skishop.com/runbooks/cart-checkout-latency"
+
+      - alert: CheckoutLatencyCritical
+        expr: histogram_quantile(0.95, rate(cart_checkout_latency_seconds_bucket[5m])) > 2.0
+        for: 2m
+        labels:
+          severity: critical
+          service: payment-cart
+          signal: latency
+        annotations:
+          summary: "Checkout p95 latency critically high"
+          description: "Checkout p95 latency is {{ $value }}s, exceeding 2.0s critical threshold"
+          runbook_url: "https://wiki.skishop.com/runbooks/cart-checkout-latency"
+
+      # Golden Signal: Errors
+      - alert: PaymentAuthorizationFailureRateHigh
+        expr: |
+          (
+            rate(payment_authorization_failures_total[10m])
+            /
+            (rate(payment_authorization_successes_total[10m]) + rate(payment_authorization_failures_total[10m]))
+          ) > 0.02
+        for: 10m
+        labels:
+          severity: warning
+          service: payment-cart
+          signal: errors
+        annotations:
+          summary: "Payment authorization failure rate exceeded 2%"
+          description: "Payment authorization failure rate is {{ $value | humanizePercentage }}"
+          runbook_url: "https://wiki.skishop.com/runbooks/payment-authorization-failures"
+
+      - alert: SagaFailureRateHigh
+        expr: |
+          (
+            rate(cart_saga_failed_total[5m])
+            /
+            (rate(cart_saga_started_total[5m]))
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+          service: payment-cart
+          signal: errors
+        annotations:
+          summary: "Saga failure rate exceeded 1%"
+          description: "Checkout saga failure rate is {{ $value | humanizePercentage }}"
+          runbook_url: "https://wiki.skishop.com/runbooks/saga-failures"
+
+      # Golden Signal: Traffic
+      - alert: CheckoutTrafficDropped
+        expr: |
+          rate(cart_checkedout_total[5m]) < 0.5 * avg_over_time(rate(cart_checkedout_total[5m])[1h:5m])
+        for: 10m
+        labels:
+          severity: warning
+          service: payment-cart
+          signal: traffic
+        annotations:
+          summary: "Checkout traffic dropped significantly"
+          description: "Checkout rate dropped to {{ $value }} per second, 50% below normal"
+          runbook_url: "https://wiki.skishop.com/runbooks/traffic-drop"
+
+      # Golden Signal: Saturation
+      - alert: OutboxDispatchLagHigh
+        expr: cart_event_dispatch_lag_seconds > 5
+        for: 5m
+        labels:
+          severity: warning
+          service: payment-cart
+          signal: saturation
+        annotations:
+          summary: "Outbox dispatch lag exceeded 5 seconds"
+          description: "Outbox event dispatch lag is {{ $value }}s"
+          runbook_url: "https://wiki.skishop.com/runbooks/outbox-lag"
+
+      - alert: OutboxFailedEventsAccumulating
+        expr: rate(cart_event_failed_total[5m]) > 0
+        for: 15m
+        labels:
+          severity: warning
+          service: payment-cart
+          signal: saturation
+        annotations:
+          summary: "Outbox events failing continuously"
+          description: "Failed outbox events accumulating at {{ $value }} per second"
+          runbook_url: "https://wiki.skishop.com/runbooks/outbox-failures"
+
+      # Service Health
+      - alert: CartServiceDown
+        expr: up{job="payment-cart-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: payment-cart
+        annotations:
+          summary: "Payment Cart Service is down"
+          description: "Payment Cart Service has been down for 1 minute"
+          runbook_url: "https://wiki.skishop.com/runbooks/service-down"
+
+      - alert: DatabaseConnectionPoolExhausted
+        expr: hikaricp_connections_active{pool="CartServicePool"} / hikaricp_connections_max{pool="CartServicePool"} > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          service: payment-cart
+        annotations:
+          summary: "Database connection pool nearly exhausted"
+          description: "Connection pool utilization is {{ $value | humanizePercentage }}"
+          runbook_url: "https://wiki.skishop.com/runbooks/db-connection-pool"
+
+      # Business Metrics
+      - alert: AbandonedCartRateHigh
+        expr: |
+          (
+            rate(cart_abandoned_total[1h])
+            /
+            rate(cart_created_total[1h])
+          ) > 0.7
+        for: 1h
+        labels:
+          severity: warning
+          service: payment-cart
+          type: business
+        annotations:
+          summary: "Abandoned cart rate exceeded 70%"
+          description: "Cart abandonment rate is {{ $value | humanizePercentage }}"
+          runbook_url: "https://wiki.skishop.com/runbooks/high-abandonment"
+
+      # Resilience Patterns
+      - alert: CircuitBreakerOpen
+        expr: resilience4j_circuitbreaker_state{state="open"} == 1
+        for: 2m
+        labels:
+          severity: warning
+          service: payment-cart
+        annotations:
+          summary: "Circuit breaker opened for {{ $labels.name }}"
+          description: "Circuit breaker {{ $labels.name }} has been open for 2 minutes"
+          runbook_url: "https://wiki.skishop.com/runbooks/circuit-breaker-open"
+
+      # Chaos Engineering
+      - alert: ChaosEngineeringEnabledInProduction
+        expr: chaos_enabled{environment="production"} == 1
+        for: 1m
+        labels:
+          severity: critical
+          service: payment-cart
+        annotations:
+          summary: "Chaos engineering enabled in production!"
+          description: "Chaos engineering should never be enabled in production"
+          runbook_url: "https://wiki.skishop.com/runbooks/chaos-in-prod"

@@ -192,7 +192,17 @@ Key configuration properties in `application.yml`:
 - [x] Admin API endpoints with audit logging
 - [x] Cart metadata extensions (fraud score, express checkout flags)
 
-### Phase 4: Resilience, Observability & Chaos Readiness
+### Phase 4: Resilience, Observability & Chaos Readiness ✓
+- [x] Resilience4j patterns (circuit breaker, retry, bulkhead, time limiter)
+- [x] Custom metrics with Micrometer (25+ domain KPIs)
+- [x] Structured JSON logging with Logstash encoder
+- [x] Enhanced health indicators
+- [x] Grafana dashboard configuration
+- [x] Prometheus alerting rules (15+ alerts)
+- [x] Chaos engineering simulator and control API
+- [x] Observability configuration with OpenTelemetry
+
+### Phase 5: Production Hardening, Compliance & Release
 - [ ] Checkout application service
 - [ ] Integration with Pricing service
 - [ ] Integration with Coupon service
