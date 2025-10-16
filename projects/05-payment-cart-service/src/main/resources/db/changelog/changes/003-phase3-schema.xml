@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="010-create-payment-allocation-table" author="payment-cart-service">
+        <createTable tableName="payment_allocation">
+            <column name="id" type="VARCHAR(26)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="cart_id" type="VARCHAR(26)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="checkout_saga_id" type="VARCHAR(26)"/>
+            <column name="payment_method" type="VARCHAR(30)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="amount" type="DECIMAL(12, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="payment_token" type="VARCHAR(255)"/>
+            <column name="loyalty_transaction_id" type="VARCHAR(100)"/>
+            <column name="gift_card_number" type="VARCHAR(50)"/>
+            <column name="status" type="VARCHAR(30)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="authorization_code" type="VARCHAR(100)"/>
+            <column name="authorized_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createIndex indexName="idx_payment_allocation_cart" tableName="payment_allocation">
+            <column name="cart_id"/>
+        </createIndex>
+
+        <createIndex indexName="idx_payment_allocation_saga" tableName="payment_allocation">
+            <column name="checkout_saga_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="011-add-cart-metadata-columns" author="payment-cart-service">
+        <addColumn tableName="cart">
+            <column name="fraud_score" type="DECIMAL(3, 2)"/>
+            <column name="is_express_checkout" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="express_checkout_token" type="VARCHAR(100)"/>
+            <column name="abandoned_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="recovery_email_sent_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </addColumn>
+
+        <createIndex indexName="idx_cart_abandoned" tableName="cart">
+            <column name="abandoned_at"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

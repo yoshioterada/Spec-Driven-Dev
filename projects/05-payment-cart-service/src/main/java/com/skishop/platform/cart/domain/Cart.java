@@ -50,6 +50,21 @@ public class Cart {
     @Column(name = "payable_total", precision = 12, scale = 2, nullable = false)
     private BigDecimal payableTotal;
 
+    @Column(name = "fraud_score", precision = 3, scale = 2)
+    private BigDecimal fraudScore;
+
+    @Column(name = "is_express_checkout", nullable = false)
+    private Boolean isExpressCheckout = false;
+
+    @Column(name = "express_checkout_token", length = 100)
+    private String expressCheckoutToken;
+
+    @Column(name = "abandoned_at")
+    private OffsetDateTime abandonedAt;
+
+    @Column(name = "recovery_email_sent_at")
+    private OffsetDateTime recoveryEmailSentAt;
+
     @Version
     @Column(name = "version", nullable = false)
     private Integer version;
@@ -162,6 +177,46 @@ public class Cart {
 
     public List<CartPayment> getPayments() {
         return payments;
+    }
+
+    public BigDecimal getFraudScore() {
+        return fraudScore;
+    }
+
+    public void setFraudScore(BigDecimal fraudScore) {
+        this.fraudScore = fraudScore;
+    }
+
+    public Boolean getIsExpressCheckout() {
+        return isExpressCheckout;
+    }
+
+    public void setIsExpressCheckout(Boolean isExpressCheckout) {
+        this.isExpressCheckout = isExpressCheckout;
+    }
+
+    public String getExpressCheckoutToken() {
+        return expressCheckoutToken;
+    }
+
+    public void setExpressCheckoutToken(String expressCheckoutToken) {
+        this.expressCheckoutToken = expressCheckoutToken;
+    }
+
+    public OffsetDateTime getAbandonedAt() {
+        return abandonedAt;
+    }
+
+    public void setAbandonedAt(OffsetDateTime abandonedAt) {
+        this.abandonedAt = abandonedAt;
+    }
+
+    public OffsetDateTime getRecoveryEmailSentAt() {
+        return recoveryEmailSentAt;
+    }
+
+    public void setRecoveryEmailSentAt(OffsetDateTime recoveryEmailSentAt) {
+        this.recoveryEmailSentAt = recoveryEmailSentAt;
     }
 
     // Business methods

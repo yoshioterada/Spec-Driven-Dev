@@ -91,7 +91,14 @@ The service follows a layered architecture:
 - `DELETE /api/v1/carts/{cartId}/items/{itemId}` - Remove item from cart
 - `GET /api/v1/carts/{cartId}` - Get cart details
 - `GET /api/v1/carts?userId={userId}` - List user's carts
-- `POST /api/v1/carts/{cartId}/checkout` - **NEW** Initiate checkout
+- `POST /api/v1/carts/{cartId}/checkout` - **Phase 2** Initiate checkout
+
+### Admin Operations (Phase 3)
+
+- `POST /api/v1/admin/carts/{cartId}/recover` - **NEW** Recover abandoned cart
+- `POST /api/v1/admin/carts/checkout-saga/{sagaId}/restart` - **NEW** Restart failed checkout
+- `POST /api/v1/admin/carts/outbox/replay` - **NEW** Replay failed outbox events
+- `GET /api/v1/admin/carts/abandoned/stats` - **NEW** Get abandoned cart statistics
 
 ### Example: Create Cart
 
@@ -175,7 +182,17 @@ Key configuration properties in `application.yml`:
 - [x] Correlation ID tracking
 - [x] 20 unit tests passing (12 cart + 8 checkout)
 
-### Phase 3: Multi-Tender, Express Checkout & Recovery Tooling
+### Phase 3: Multi-Tender, Express Checkout & Recovery Tooling ✓
+- [x] Multi-tender payment allocation support
+- [x] Payment domain service for split payments
+- [x] Loyalty points, gift card, and credit card allocations
+- [x] Abandoned cart detection (scheduled job)
+- [x] Recovery email campaign triggers
+- [x] Admin operational tooling (cart recovery, saga replay, outbox retry)
+- [x] Admin API endpoints with audit logging
+- [x] Cart metadata extensions (fraud score, express checkout flags)
+
+### Phase 4: Resilience, Observability & Chaos Readiness
 - [ ] Checkout application service
 - [ ] Integration with Pricing service
 - [ ] Integration with Coupon service
