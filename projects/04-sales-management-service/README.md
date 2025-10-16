@@ -16,7 +16,26 @@ This service follows Domain-Driven Design principles with:
 - **Application Layer**: Service orchestration and DTOs
 - **Infrastructure Layer**: Persistence, messaging, and REST endpoints
 
-### Key Components
+### Key Features
+
+### Resilience
+- Circuit breakers for external dependencies (Payment, Inventory)
+- Automatic retry with exponential backoff
+- Bulkhead isolation for resource management
+- Timeout protection (3s payment, 2s inventory)
+
+### Observability
+- Prometheus metrics export
+- Golden signal monitoring (latency, traffic, errors, saturation)
+- Grafana dashboard for order lifecycle
+- Health checks via Spring Actuator
+- Distributed tracing support (OpenTelemetry)
+
+### Operational Tooling
+- DLQ replay for failed events
+- Outbox management endpoints
+- Event status monitoring
+- Operations runbook for incident response
 
 - **Order Aggregate**: Manages order lifecycle with lines, payments, and shipments
 - **Transactional Outbox**: Ensures reliable event publishing
@@ -154,12 +173,21 @@ Key environment variables:
 ✅ Complete order lifecycle tracking
 ✅ 24+ tests all passing
 
-### Next Steps (Phase 4)
-- [ ] Resilience4j patterns (circuit breaker, retry, bulkhead)
-- [ ] Observability (metrics, tracing, dashboards)
-- [ ] Operational tooling (DLQ replay, saga restart)
-- [ ] Feature flags for split shipment
-- [ ] Chaos testing scenarios
+## Phase 4 Implementation Status
+
+✅ Resilience4j patterns (circuit breaker, retry, bulkhead, time limiter)
+✅ Metrics instrumentation with Micrometer (golden signals + domain KPIs)
+✅ Grafana dashboard for order lifecycle monitoring
+✅ Operational tooling (DLQ replay, outbox management)
+✅ Health checks and actuator endpoints
+✅ Operations runbook with incident response procedures
+✅ Comprehensive observability configuration
+
+### Next Steps (Phase 5)
+- [ ] Production hardening (load testing, security)
+- [ ] Compliance (data retention, privacy, audit)
+- [ ] Release readiness (progressive rollout, training)
+- [ ] DR procedures and backup/restore testing
 
 ## Documentation
 

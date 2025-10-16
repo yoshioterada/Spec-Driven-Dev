@@ -4,8 +4,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.skishop.platform.sales.application.dto.*;
 import com.skishop.platform.sales.domain.model.*;
+import com.skishop.platform.sales.infrastructure.metrics.OrderMetrics;
 import com.skishop.platform.sales.infrastructure.persistence.OrderRepository;
 import com.skishop.platform.sales.infrastructure.persistence.OutboxEventRepository;
+import io.micrometer.core.instrument.Timer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -23,18 +25,24 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
+    private final OrderMetrics orderMetrics;
     
     public OrderService(OrderRepository orderRepository, 
                        OutboxEventRepository outboxEventRepository,
-                       ObjectMapper objectMapper) {
+                       ObjectMapper objectMapper,
+                       OrderMetrics orderMetrics) {
         this.orderRepository = orderRepository;
         this.outboxEventRepository = outboxEventRepository;
         this.objectMapper = objectMapper;
+        this.orderMetrics = orderMetrics;
     }
     
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request, String idempotencyKey) {
-        log.info("Creating order with idempotency key: {}", idempotencyKey);
+        Timer.Sample sample = orderMetrics.startCheckoutTimer();
+        
+        try {
+            log.info("Creating order with idempotency key: {}", idempotencyKey);
         
         // Check for existing order with same cart ID for idempotency
         if (request.cartId() != null) {
@@ -75,8 +83,14 @@ public class OrderService {
         // Publish domain event via outbox
         publishOrderCreatedEvent(savedOrder);
         
+        // Record metrics
+        orderMetrics.recordOrderCreated();
+        
         log.info("Order created successfully: {}", savedOrder.getId());
         return mapToResponse(savedOrder);
+        } finally {
+            orderMetrics.recordCheckoutLatency(sample);
+        }
     }
     
     @Transactional(readOnly = true)

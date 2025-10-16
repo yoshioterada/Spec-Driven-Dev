@@ -2,6 +2,7 @@ package com.skishop.platform.sales.infrastructure.messaging.publisher;
 
 import com.skishop.platform.sales.domain.model.OutboxEvent;
 import com.skishop.platform.sales.domain.model.OutboxStatus;
+import com.skishop.platform.sales.infrastructure.metrics.OrderMetrics;
 import com.skishop.platform.sales.infrastructure.persistence.OutboxEventRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,10 +20,14 @@ public class OutboxDispatcher {
     
     private final OutboxEventRepository outboxEventRepository;
     private final EventPublisher eventPublisher;
+    private final OrderMetrics orderMetrics;
     
-    public OutboxDispatcher(OutboxEventRepository outboxEventRepository, EventPublisher eventPublisher) {
+    public OutboxDispatcher(OutboxEventRepository outboxEventRepository, 
+                           EventPublisher eventPublisher,
+                           OrderMetrics orderMetrics) {
         this.outboxEventRepository = outboxEventRepository;
         this.eventPublisher = eventPublisher;
+        this.orderMetrics = orderMetrics;
     }
     
     @Scheduled(fixedDelay = 5000) // Run every 5 seconds
@@ -41,6 +46,7 @@ public class OutboxDispatcher {
                 if (event.getRetryCount() >= MAX_RETRY_COUNT) {
                     event.markFailed();
                     outboxEventRepository.save(event);
+                    orderMetrics.recordOutboxEventFailed(event.getType());
                     log.error("Event {} exceeded max retries, marking as failed", event.getId());
                     continue;
                 }
@@ -51,6 +57,7 @@ public class OutboxDispatcher {
                 // Mark as published
                 event.markPublished();
                 outboxEventRepository.save(event);
+                orderMetrics.recordOutboxEventPublished(event.getType());
                 
                 log.debug("Successfully published event: {} of type: {}", event.getId(), event.getType());
                 
@@ -58,6 +65,7 @@ public class OutboxDispatcher {
                 log.error("Failed to publish event: {}", event.getId(), e);
                 event.markFailed();
                 outboxEventRepository.save(event);
+                orderMetrics.recordOutboxEventFailed(event.getType());
             }
         }
     }
