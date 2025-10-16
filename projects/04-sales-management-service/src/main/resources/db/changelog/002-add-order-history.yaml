@@ -1,0 +1,63 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-add-order-history
+      author: system
+      changes:
+        - createTable:
+            tableName: order_history
+            columns:
+              - column:
+                  name: id
+                  type: varchar(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: order_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_type
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: from_status
+                  type: varchar(50)
+              - column:
+                  name: to_status
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: actor
+                  type: varchar(100)
+              - column:
+                  name: reason
+                  type: text
+              - column:
+                  name: metadata
+                  type: jsonb
+              - column:
+                  name: occurred_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        
+        - addForeignKeyConstraint:
+            baseTableName: order_history
+            baseColumnNames: order_id
+            constraintName: fk_order_history_order
+            referencedTableName: order_header
+            referencedColumnNames: id
+            onDelete: CASCADE
+        
+        - createIndex:
+            tableName: order_history
+            indexName: idx_order_history_order_id
+            columns:
+              - column:
+                  name: order_id
+              - column:
+                  name: occurred_at

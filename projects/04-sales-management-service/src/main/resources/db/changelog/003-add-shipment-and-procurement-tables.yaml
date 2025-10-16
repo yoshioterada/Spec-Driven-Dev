@@ -1,0 +1,200 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-add-shipment-and-procurement-tables
+      author: system
+      changes:
+        # Order Shipment table
+        - createTable:
+            tableName: order_shipment
+            columns:
+              - column:
+                  name: id
+                  type: varchar(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: order_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: shipment_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: warehouse_id
+                  type: varchar(26)
+              - column:
+                  name: carrier
+                  type: varchar(100)
+              - column:
+                  name: tracking_number
+                  type: varchar(100)
+              - column:
+                  name: status
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: shipped_at
+                  type: timestamp with time zone
+              - column:
+                  name: delivered_at
+                  type: timestamp with time zone
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        
+        - addForeignKeyConstraint:
+            baseTableName: order_shipment
+            baseColumnNames: order_id
+            constraintName: fk_order_shipment_order
+            referencedTableName: order_header
+            referencedColumnNames: id
+            onDelete: CASCADE
+        
+        - createIndex:
+            tableName: order_shipment
+            indexName: idx_order_shipment_order_id
+            columns:
+              - column:
+                  name: order_id
+        
+        - createIndex:
+            tableName: order_shipment
+            indexName: idx_order_shipment_shipment_id
+            unique: true
+            columns:
+              - column:
+                  name: shipment_id
+        
+        # Shipment Package table (items in each shipment)
+        - createTable:
+            tableName: shipment_package
+            columns:
+              - column:
+                  name: id
+                  type: varchar(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: shipment_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: order_line_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: package_number
+                  type: varchar(50)
+        
+        - addForeignKeyConstraint:
+            baseTableName: shipment_package
+            baseColumnNames: shipment_id
+            constraintName: fk_shipment_package_shipment
+            referencedTableName: order_shipment
+            referencedColumnNames: id
+            onDelete: CASCADE
+        
+        - addForeignKeyConstraint:
+            baseTableName: shipment_package
+            baseColumnNames: order_line_id
+            constraintName: fk_shipment_package_order_line
+            referencedTableName: order_line
+            referencedColumnNames: id
+            onDelete: CASCADE
+        
+        # Procurement Task table
+        - createTable:
+            tableName: procurement_task
+            columns:
+              - column:
+                  name: id
+                  type: varchar(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: order_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: order_line_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sku
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity_needed
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: vendor_id
+                  type: varchar(26)
+              - column:
+                  name: status
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expected_ship_date
+                  type: timestamp with time zone
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: completed_at
+                  type: timestamp with time zone
+        
+        - addForeignKeyConstraint:
+            baseTableName: procurement_task
+            baseColumnNames: order_id
+            constraintName: fk_procurement_task_order
+            referencedTableName: order_header
+            referencedColumnNames: id
+            onDelete: CASCADE
+        
+        - addForeignKeyConstraint:
+            baseTableName: procurement_task
+            baseColumnNames: order_line_id
+            constraintName: fk_procurement_task_order_line
+            referencedTableName: order_line
+            referencedColumnNames: id
+            onDelete: CASCADE
+        
+        - createIndex:
+            tableName: procurement_task
+            indexName: idx_procurement_task_order_id
+            columns:
+              - column:
+                  name: order_id
+        
+        - createIndex:
+            tableName: procurement_task
+            indexName: idx_procurement_task_status
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: created_at
