@@ -116,4 +116,12 @@ public class OrderMetrics {
                 .register(registry)
                 .increment();
     }
+    
+    public void recordIdempotencyDuplicate() {
+        Counter.builder("order.idempotency.duplicate.total")
+                .description("Total number of duplicate order creation requests detected via idempotency")
+                .tag("service", "sales-management")
+                .register(registry)
+                .increment();
+    }
 }
