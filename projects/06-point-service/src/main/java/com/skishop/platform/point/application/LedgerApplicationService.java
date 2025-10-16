@@ -11,6 +11,7 @@ import com.skishop.platform.point.dto.AccrualRequest;
 import com.skishop.platform.point.dto.LoyaltyBalanceDto;
 import com.skishop.platform.point.dto.RedemptionRequest;
 import com.skishop.platform.point.dto.RedemptionTokenDto;
+import com.skishop.platform.point.observability.MetricsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -33,18 +34,21 @@ public class LedgerApplicationService {
     private final OutboxEventRepository outboxRepository;
     private final PointsReservationRepository reservationRepository;
     private final ObjectMapper objectMapper;
+    private final MetricsService metricsService;
 
     public LedgerApplicationService(
             PointsBalanceRepository balanceRepository,
             PointsJournalRepository journalRepository,
             OutboxEventRepository outboxRepository,
             PointsReservationRepository reservationRepository,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            MetricsService metricsService) {
         this.balanceRepository = balanceRepository;
         this.journalRepository = journalRepository;
         this.outboxRepository = outboxRepository;
         this.reservationRepository = reservationRepository;
         this.objectMapper = objectMapper;
+        this.metricsService = metricsService;
     }
 
     @Transactional

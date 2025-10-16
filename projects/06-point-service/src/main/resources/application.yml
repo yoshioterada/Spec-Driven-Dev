@@ -65,14 +65,29 @@ management:
         include: health,info,metrics,prometheus
   endpoint:
     health:
-      show-details: always
+      show-details: when-authorized
+      probes:
+        enabled: true
   metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${SPRING_PROFILES_ACTIVE:local}
     export:
       prometheus:
         enabled: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 100ms,200ms,500ms,1s,2s
   tracing:
     sampling:
       probability: 0.1
+  health:
+    circuitbreakers:
+      enabled: true
+    ratelimiters:
+      enabled: true
 
 springdoc:
   api-docs:
@@ -100,3 +115,65 @@ loyalty:
     notification-cron: "0 0 9 * * ?"
     processing-cron: "0 0 1 * * ?"
     default-expiration-months: 12
+
+# Resilience4j Configuration
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 100
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 60s
+        permitted-number-of-calls-in-half-open-state: 10
+        minimum-number-of-calls: 10
+        automatic-transition-from-open-to-half-open-enabled: true
+    instances:
+      notificationService:
+        base-config: default
+        failure-rate-threshold: 30
+      externalPayment:
+        base-config: default
+        wait-duration-in-open-state: 30s
+  
+  retry:
+    configs:
+      default:
+        max-attempts: 3
+        wait-duration: 500ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+    instances:
+      eventPublisher:
+        base-config: default
+        max-attempts: 5
+      tierEvaluation:
+        base-config: default
+        max-attempts: 2
+  
+  bulkhead:
+    configs:
+      default:
+        max-concurrent-calls: 25
+        max-wait-duration: 0
+    instances:
+      eventPublishing:
+        base-config: default
+        max-concurrent-calls: 50
+      expirationProcessing:
+        base-config: default
+        max-concurrent-calls: 10
+  
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 3s
+    instances:
+      notificationService:
+        timeout-duration: 2s
+      tierEvaluation:
+        timeout-duration: 1s
+
+
