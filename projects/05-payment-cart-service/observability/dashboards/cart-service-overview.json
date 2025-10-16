@@ -1,0 +1,200 @@
+{
+  "dashboard": {
+    "title": "Payment Cart Service - Overview",
+    "tags": ["payment-cart", "microservice", "ecommerce"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Cart Operations Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(cart_created_total[5m])",
+            "legendFormat": "Created"
+          },
+          {
+            "expr": "rate(cart_checkedout_total[5m])",
+            "legendFormat": "Checked Out"
+          },
+          {
+            "expr": "rate(cart_abandoned_total[5m])",
+            "legendFormat": "Abandoned"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}
+      },
+      {
+        "id": 2,
+        "title": "Checkout Latency (p95)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(cart_checkout_latency_seconds_bucket[5m]))",
+            "legendFormat": "p95"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(cart_checkout_latency_seconds_bucket[5m]))",
+            "legendFormat": "p99"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+        "alert": {
+          "name": "Checkout Latency High",
+          "conditions": [
+            {
+              "evaluator": {"params": [1.2], "type": "gt"},
+              "operator": {"type": "and"},
+              "query": {"params": ["A", "5m", "now"]},
+              "reducer": {"params": [], "type": "avg"},
+              "type": "query"
+            }
+          ],
+          "frequency": "1m",
+          "handler": 1,
+          "message": "Checkout p95 latency exceeded 1.2 seconds",
+          "name": "Checkout Latency Alert"
+        }
+      },
+      {
+        "id": 3,
+        "title": "Payment Authorization Success Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(payment_authorization_successes_total[5m]) / (rate(payment_authorization_successes_total[5m]) + rate(payment_authorization_failures_total[5m]))",
+            "legendFormat": "Success Rate"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "alert": {
+          "name": "Payment Authorization Failures",
+          "conditions": [
+            {
+              "evaluator": {"params": [0.98], "type": "lt"},
+              "operator": {"type": "and"},
+              "query": {"params": ["A", "10m", "now"]},
+              "reducer": {"params": [], "type": "avg"},
+              "type": "query"
+            }
+          ],
+          "frequency": "1m",
+          "handler": 1,
+          "message": "Payment authorization success rate dropped below 98%",
+          "name": "Payment Failure Alert"
+        }
+      },
+      {
+        "id": 4,
+        "title": "Active Checkout Sagas",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "cart_saga_active",
+            "legendFormat": "Active Sagas"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}
+      },
+      {
+        "id": 5,
+        "title": "Saga Completion Status",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(cart_saga_completed_total[5m])",
+            "legendFormat": "Completed"
+          },
+          {
+            "expr": "rate(cart_saga_failed_total[5m])",
+            "legendFormat": "Failed"
+          },
+          {
+            "expr": "rate(cart_saga_compensated_total[5m])",
+            "legendFormat": "Compensated"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16}
+      },
+      {
+        "id": 6,
+        "title": "Outbox Event Status",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(cart_event_published_total[5m])",
+            "legendFormat": "Published"
+          },
+          {
+            "expr": "rate(cart_event_failed_total[5m])",
+            "legendFormat": "Failed"
+          },
+          {
+            "expr": "cart_event_dispatch_lag_seconds",
+            "legendFormat": "Dispatch Lag"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+        "alert": {
+          "name": "Outbox Dispatch Lag High",
+          "conditions": [
+            {
+              "evaluator": {"params": [5], "type": "gt"},
+              "operator": {"type": "and"},
+              "query": {"params": ["C", "5m", "now"]},
+              "reducer": {"params": [], "type": "avg"},
+              "type": "query"
+            }
+          ],
+          "frequency": "1m",
+          "handler": 1,
+          "message": "Outbox dispatch lag exceeded 5 seconds",
+          "name": "Outbox Lag Alert"
+        }
+      },
+      {
+        "id": 7,
+        "title": "Multi-Tender Checkout Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(cart_checkout_multitender_total[5m])",
+            "legendFormat": "Multi-Tender"
+          },
+          {
+            "expr": "rate(cart_payment_loyalty_used_total[5m])",
+            "legendFormat": "Loyalty Points"
+          },
+          {
+            "expr": "rate(cart_payment_giftcard_used_total[5m])",
+            "legendFormat": "Gift Cards"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24}
+      },
+      {
+        "id": 8,
+        "title": "Cart Recovery Metrics",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(cart_recovery_attempts_total[5m])",
+            "legendFormat": "Attempts"
+          },
+          {
+            "expr": "rate(cart_recovery_successes_total[5m])",
+            "legendFormat": "Successes"
+          },
+          {
+            "expr": "rate(cart_recovery_emails_sent_total[5m])",
+            "legendFormat": "Emails Sent"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 24}
+      }
+    ],
+    "refresh": "30s",
+    "schemaVersion": 16,
+    "version": 1
+  }
+}
