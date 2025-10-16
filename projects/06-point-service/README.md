@@ -22,15 +22,27 @@ This service implements:
 
 ## Current Implementation Status
 
-**Phase 1: Platform Bootstrap & Minimal Ledger Skeleton** ✅ (In Progress)
+**Phase 1: Platform Bootstrap & Minimal Ledger Skeleton** ✅ COMPLETE  
+**Phase 2: Accrual, Redemption Saga & Event Publication** ✅ CORE COMPLETE
 
-This is the initial phase focusing on:
+### Phase 1 (Complete)
 - Service scaffold with Spring Boot structure
 - Core domain entities (PointsBalance, PointsJournal, OutboxEvent)
 - Basic REST APIs for balance query and manual accrual
 - Database schema with Liquibase migrations
 - ULID identifier generation
 - Optimistic locking for concurrency control
+
+### Phase 2 (Core Complete - Integration Pending)
+- Points reservation entity and lifecycle management
+- Redemption saga (reserve → finalize/release)
+- Outbox dispatcher for event publishing
+- Event publisher with HMAC signature generation
+- Event consumer stubs for Order and Payment events
+- Compensation path for payment failures
+- **11 tests passing** (all saga scenarios covered)
+
+**Note:** Full Phase 2 integration requires Azure Service Bus infrastructure provisioning.
 
 ### Available Endpoints
 
@@ -40,6 +52,8 @@ This is the initial phase focusing on:
 
 #### Command Endpoints
 - `POST /api/v1/loyalty/customers/{customerId}/accruals` - Accrue points (admin)
+- `POST /api/v1/loyalty/customers/{customerId}/redemptions` - Reserve points for redemption
+- `DELETE /api/v1/loyalty/redemptions/{reservationId}` - Cancel reservation
 
 #### Management Endpoints
 - `GET /actuator/health` - Health check
@@ -150,6 +164,34 @@ curl -X POST http://localhost:8086/api/v1/loyalty/customers/01H3K4N5M6P7Q8R9S0T1
 curl "http://localhost:8086/api/v1/loyalty/customers/01H3K4N5M6P7Q8R9S0T1U2V3W4/journal?page=0&size=20"
 ```
 
+### Reserve Points for Redemption (Phase 2)
+
+```bash
+curl -X POST http://localhost:8086/api/v1/loyalty/customers/01H3K4N5M6P7Q8R9S0T1U2V3W4/redemptions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "points": 300,
+    "cartId": "CART-789",
+    "ttlSeconds": 1800
+  }'
+```
+
+Response:
+```json
+{
+  "reservationId": "01h3k4n5m6p7q8r9s0t1u2v3w5",
+  "customerId": "01H3K4N5M6P7Q8R9S0T1U2V3W4",
+  "points": 300,
+  "expiresAt": "2025-10-16T14:30:00Z"
+}
+```
+
+### Cancel Reservation (Phase 2)
+
+```bash
+curl -X DELETE "http://localhost:8086/api/v1/loyalty/redemptions/01h3k4n5m6p7q8r9s0t1u2v3w5?reason=User%20cancelled"
+```
+
 ## Database Schema
 
 ### points_balance
@@ -158,15 +200,19 @@ Stores current point balance and tier for each customer with optimistic locking.
 ### points_journal
 Immutable ledger of all point transactions (accruals, deductions, reversals).
 
+### points_reservation (Phase 2)
+Tracks point reservations during checkout with expiration and status lifecycle.
+
 ### outbox_event
 Transactional outbox for publishing events to Azure Service Bus.
 
-## Future Phases
+## Implementation Phases
 
-- **Phase 2**: Accrual/Redemption Saga & Event Publication
-- **Phase 3**: Tier Management, Expiration & Customer Engagement
-- **Phase 4**: Resilience, Observability & Chaos Engineering
-- **Phase 5**: Production Hardening & Release Readiness
+- ✅ **Phase 1**: Platform Bootstrap & Minimal Ledger Skeleton - COMPLETE
+- ✅ **Phase 2**: Accrual/Redemption Saga & Event Publication - CORE COMPLETE
+- ⏳ **Phase 3**: Tier Management, Expiration & Customer Engagement
+- ⏳ **Phase 4**: Resilience, Observability & Chaos Engineering
+- ⏳ **Phase 5**: Production Hardening & Release Readiness
 
 See [06-Point-Service-PLAN.md](../../imple-plan/06-Point-Service-PLAN.md) for the complete implementation roadmap.
 
