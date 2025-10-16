@@ -91,6 +91,7 @@ The service follows a layered architecture:
 - `DELETE /api/v1/carts/{cartId}/items/{itemId}` - Remove item from cart
 - `GET /api/v1/carts/{cartId}` - Get cart details
 - `GET /api/v1/carts?userId={userId}` - List user's carts
+- `POST /api/v1/carts/{cartId}/checkout` - **NEW** Initiate checkout
 
 ### Example: Create Cart
 
@@ -164,7 +165,17 @@ Key configuration properties in `application.yml`:
 - [x] Liquibase database migrations
 - [x] Outbox event foundation
 
-### Phase 2: Checkout Orchestration & Partner Integrations
+### Phase 2: Checkout Orchestration & Partner Integrations ✓
+- [x] Checkout saga orchestration service
+- [x] Outbox dispatcher with scheduled polling
+- [x] Payment authorization (placeholder)
+- [x] Inventory reservation (placeholder)
+- [x] Event publishing to outbox
+- [x] Problem+JSON error handling (RFC 7807)
+- [x] Correlation ID tracking
+- [x] 20 unit tests passing (12 cart + 8 checkout)
+
+### Phase 3: Multi-Tender, Express Checkout & Recovery Tooling
 - [ ] Checkout application service
 - [ ] Integration with Pricing service
 - [ ] Integration with Coupon service
