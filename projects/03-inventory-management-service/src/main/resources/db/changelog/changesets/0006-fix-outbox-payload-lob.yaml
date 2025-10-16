@@ -1,0 +1,15 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0006-fix-outbox-payload-lob
+      author: copilot
+      changes:
+        - sql:
+            comment: Migrate payload column to PostgreSQL large object and convert existing text values
+            splitStatements: false
+            sql: |
+              ALTER TABLE inventory.outbox_event
+              ALTER COLUMN payload TYPE oid
+              USING CASE
+                      WHEN pg_typeof(payload) = 'oid'::regtype THEN payload
+                      ELSE lo_from_bytea(0, convert_to(payload::text, 'UTF8'))
+                    END;

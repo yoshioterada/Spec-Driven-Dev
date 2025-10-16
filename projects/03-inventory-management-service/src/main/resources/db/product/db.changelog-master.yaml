@@ -1,0 +1,8 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0000-create-product-schema
+      author: copilot
+      changes:
+        - sql: "CREATE SCHEMA IF NOT EXISTS product"
+  - include:
+      file: db/product/changesets/V0001__product_projection.yaml

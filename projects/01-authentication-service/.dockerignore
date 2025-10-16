@@ -1,0 +1,5 @@
+# Keep build context minimal while allowing packaged JAR
+**
+!Dockerfile
+!target/
+!target/*.jar

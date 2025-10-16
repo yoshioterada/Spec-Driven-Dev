@@ -1,0 +1,79 @@
+services:
+  user-management-postgres:
+    image: postgres:16-alpine
+    container_name: usermgmt-postgres
+    environment:
+      POSTGRES_DB: user_management
+      POSTGRES_USER: usermgmt
+      POSTGRES_PASSWORD: password
+    ports:
+      - '5433:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U usermgmt']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - usermgmt_postgres_data:/var/lib/postgresql/data
+
+  user-management-redis:
+    image: redis:7.2-alpine
+    container_name: usermgmt-redis
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '6380:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - usermgmt_redis_data:/data
+
+  user-management-servicebus-sql:
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    container_name: usermgmt-servicebus-sql
+    environment:
+      ACCEPT_EULA: Y
+      MSSQL_SA_PASSWORD: 'P@ssw0rd12345!'
+    ports:
+      - '1435:1433'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          '/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" >/dev/null'
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      default:
+        aliases:
+          - sql_container_alias
+    volumes:
+      - usermgmt_servicebus_sql_data:/var/opt/mssql
+
+  user-management-servicebus:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    container_name: usermgmt-servicebus
+    depends_on:
+      - user-management-servicebus-sql
+    ports:
+      - '5673:5672'
+      - '9451:9450'
+    environment:
+      ACCEPT_EULA: Y
+      MSSQL_SA_PASSWORD: 'P@ssw0rd12345!'
+      SERVICEBUS_EMULATOR__TRANSPORTTYPE: amqp
+      SERVICEBUS_EMULATOR__LISTENADDRESS: 0.0.0.0
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:9450/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  usermgmt_postgres_data:
+  usermgmt_redis_data:
+  usermgmt_servicebus_sql_data:

@@ -1,0 +1,201 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0002-create-reservation-ledger
+      author: copilot
+      changes:
+        - createTable:
+            tableName: reservation
+            schemaName: inventory
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: order_id
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sku
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: warehouse_id
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: requested_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reserved_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: confirmed_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: released_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ttl_seconds
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: safety_stock_snapshot
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: correlation_id
+                  type: VARCHAR(64)
+              - column:
+                  name: trace_id
+                  type: VARCHAR(64)
+              - column:
+                  name: idempotency_key
+                  type: VARCHAR(64)
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: reservation
+            schemaName: inventory
+            columnNames: order_id, sku, warehouse_id, status
+            constraintName: uk_reservation_order_sku_wh_status
+        - createIndex:
+            indexName: idx_reservation_status_expiry
+            schemaName: inventory
+            tableName: reservation
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: expires_at
+        - createIndex:
+            indexName: idx_reservation_order
+            schemaName: inventory
+            tableName: reservation
+            columns:
+              - column:
+                  name: order_id
+        - createTable:
+            tableName: reservation_history
+            schemaName: inventory
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: reservation_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reason
+                  type: VARCHAR(255)
+              - column:
+                  name: actor_hash
+                  type: VARCHAR(128)
+              - column:
+                  name: occurred_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            constraintName: fk_reservation_history_reservation
+            baseTableName: reservation_history
+            baseColumnNames: reservation_id
+            referencedTableName: reservation
+            referencedColumnNames: id
+            baseTableSchemaName: inventory
+            referencedTableSchemaName: inventory
+            onDelete: CASCADE
+        - createIndex:
+            indexName: idx_reservation_history_reservation
+            schemaName: inventory
+            tableName: reservation_history
+            columns:
+              - column:
+                  name: reservation_id
+  - changeSet:
+      id: 0003-enhance-outbox-metadata
+      author: copilot
+      changes:
+        - addColumn:
+            tableName: outbox_event
+            schemaName: inventory
+            columns:
+              - column:
+                  name: correlation_id
+                  type: VARCHAR(64)
+              - column:
+                  name: trace_id
+                  type: VARCHAR(64)
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+              - column:
+                  name: dispatched_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: last_error
+                  type: VARCHAR(512)
+        - addNotNullConstraint:
+            tableName: outbox_event
+            schemaName: inventory
+            columnName: updated_at
+            columnDataType: TIMESTAMP WITH TIME ZONE

@@ -1,0 +1,150 @@
+{
+  "uid": "usermgmt-phase4",
+  "title": "User Management Golden Signals",
+  "timezone": "utc",
+  "schemaVersion": 38,
+  "version": 1,
+  "editable": true,
+  "tags": ["user-management", "golden-signal", "phase4"],
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Profile API Latency (p95)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-primary"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 900 },
+              { "color": "red", "value": 1200 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "show": true },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{app=\"user-management-service\",uri=~\"/api/v1/users.*\",status!~\"5..\"}[5m])) by (le)) * 1000",
+          "legendFormat": "p95 latency"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Error & Circuit Breaker Rate",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-primary"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 0.02 },
+              { "color": "red", "value": 0.05 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "show": true },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count{app=\"user-management-service\",status=~\"5..\"}[5m])) / sum(rate(http_server_requests_seconds_count{app=\"user-management-service\"}[5m]))",
+          "legendFormat": "HTTP 5xx %"
+        },
+        {
+          "expr": "avg(resilience4j_circuitbreaker_state{application=\"user-management-service\",name=\"outbox-publish\",state=\"OPEN\"})",
+          "legendFormat": "Outbox CB open"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Cache Fallbacks & DLQ Size",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-primary"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 10 },
+              { "color": "red", "value": 50 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "show": true },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(user_profile_cache_events_total{application=\"user-management-service\",event=\"fallback\"}[5m]))",
+          "legendFormat": "Cache fallbacks/min"
+        },
+        {
+          "expr": "azure_servicebus_subscription_deadletter_message_count{resource_group=\"ski-shop-stg\",topic=\"user.profile.v1\",subscription=\"user-management-outbox\"}",
+          "legendFormat": "DLQ size"
+        }
+      ]
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus-primary"
+        },
+        "query": "label_values(http_server_requests_seconds_count, environment)",
+        "current": {
+          "selected": true,
+          "text": "stg",
+          "value": "stg"
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "type": "dashboard",
+        "name": "Manual annotations",
+        "hide": false
+      }
+    ]
+  }
+}

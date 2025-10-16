@@ -1,0 +1,183 @@
+{
+  "uid": "inventory-sync-phaseb",
+  "title": "Inventory Product Sync Observability",
+  "timezone": "utc",
+  "schemaVersion": 38,
+  "version": 1,
+  "editable": true,
+  "tags": ["inventory", "product-sync", "phase-b"],
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Catalog Event Throughput",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-primary"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 20 },
+              { "color": "red", "value": 50 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "show": true },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(inventory_product_sync_events_success_count[5m]))",
+          "legendFormat": "Success events/min"
+        },
+        {
+          "expr": "sum(rate(inventory_product_sync_events_failure_count[5m]))",
+          "legendFormat": "Failure events/min"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Sync Duration (avg p50/p95)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-primary"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 700 },
+              { "color": "red", "value": 1200 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "show": true },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "(sum(rate(inventory_product_sync_duration_seconds_sum[5m])) / sum(rate(inventory_product_sync_duration_seconds_count[5m]))) * 1000",
+          "legendFormat": "Average duration"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Projection Lag (avg)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-primary"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 120 },
+              { "color": "red", "value": 300 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "show": true },
+        "tooltip": { "mode": "single" }
+      },
+      "targets": [
+        {
+          "expr": "(sum(rate(inventory_product_projection_lag_seconds_sum[5m])) / sum(rate(inventory_product_projection_lag_seconds_count[5m])))",
+          "legendFormat": "Average lag"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Service Bus DLQ & Dead-letter Rate",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-primary"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 10 },
+              { "color": "red", "value": 50 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "show": true },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "azure_servicebus_subscription_deadletter_message_count{topic=\"inventory.catalog.v1\",subscription=\"inventory-product-sync\"}",
+          "legendFormat": "DLQ depth"
+        },
+        {
+          "expr": "sum(rate(inventory_product_sync_events_dlq_count[5m]))",
+          "legendFormat": "Dead-lettered/min"
+        }
+      ]
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus-primary"
+        },
+  "query": "label_values(up{app=\"inventory-management-service\"}, environment)",
+        "current": {
+          "selected": true,
+          "text": "stg",
+          "value": "stg"
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "type": "dashboard",
+        "name": "Manual annotations",
+        "hide": false
+      }
+    ]
+  }
+}

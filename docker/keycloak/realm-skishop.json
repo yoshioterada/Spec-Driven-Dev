@@ -1,0 +1,142 @@
+{
+  "realm": "skishop",
+  "enabled": true,
+  "sslRequired": "NONE",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "verifyEmail": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": false,
+  "internationalizationEnabled": false,
+  "attributes": {
+    "kc.action.token.generated.by.admin-lifespan": "300",
+    "kc.action.token.lifespan": "300",
+  "frontendUrl": "http://auth-keycloak:8085"
+  },
+  "displayName": "SkiShop Realm",
+  "displayNameHtml": "<strong>SkiShop Realm</strong>",
+  "defaultRoles": [
+    "offline_access",
+    "uma_authorization",
+    "customer"
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "customer",
+        "description": "Default customer access role",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "staff",
+        "description": "Internal staff role",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "admin",
+        "description": "Administrative role",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "uma_authorization",
+        "description": "",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "offline_access",
+        "description": "Offline access",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "skishop-auth-service",
+      "name": "SkiShop Authentication Service",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "auth-service-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "authorizationServicesEnabled": false,
+      "redirectUris": [
+        "http://localhost:8080/*"
+      ],
+      "webOrigins": ["+"],
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "roles",
+        "web-origins"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone"
+      ],
+      "attributes": {
+        "access.token.lifespan": "900",
+        "refresh.token.lifespan": "3600"
+      }
+    },
+    {
+      "clientId": "skishop-public-client",
+      "name": "SkiShop Public SPA",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": ["+"],
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "roles",
+        "web-origins"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "demo-user",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "demo-user@example.com",
+      "firstName": "Demo",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "customer",
+        "offline_access",
+        "uma_authorization"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+grafana_url            = "https://grafana.example.com"
+grafana_api_token      = "${GRAFANA_API_TOKEN}"
+grafana_folder         = "Inventory"
+
+azure_subscription_id  = "00000000-0000-0000-0000-000000000000"
+azure_tenant_id        = "00000000-0000-0000-0000-000000000000"
+azure_resource_group   = "rg-ski-shop-stg"
+application_insights_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ski-shop-stg/providers/Microsoft.Insights/components/inventory-management-appinsights"
+servicebus_topic_name      = "inventory.catalog.v1"
+servicebus_subscription_name = "inventory-product-sync"
+name_prefix                = "INVSTG"
+
+create_action_group      = false
+existing_action_group_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-observability/providers/Microsoft.Insights/actionGroups/sre-inventory"

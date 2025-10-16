@@ -1,0 +1,14 @@
+I plan to build the “Ski Shop E-Commerce Platform” system based on the contents described in the attached JSON file (requirment-def.json). 
+Using that specification, I want to design and implement the overall system as a set of multiple microservices.
+
+The frontend will be implemented in TypeScript. The backend will be implemented with Java 21 and Spring Boot 3.5.6. 
+For the local development environment I will use Docker and Docker Compose. 
+Production deployment is assumed to run on Azure Kubernetes Service (AKS). 
+I want the implementation to follow Azure best practices as well as enterprise architecture best practices. 
+Please think carefully and produce a modern, robust microservices specification.
+
+The template for the overall architecture / system design document is provided in spec-template.md. 
+For every section in that template, write a clear explanation of approximately 500–800 characters, 
+and then provide any necessary summarizing notes for the section.
+
+The final comprehensive system specification must fully cover every item in the template and be output as a Markdown file named ski-shop-spec.md on the design-docs directory.

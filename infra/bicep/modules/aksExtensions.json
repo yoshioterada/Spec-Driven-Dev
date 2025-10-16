@@ -1,0 +1,256 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.33.27573",
+      "templateHash": "3929703566140128535"
+    }
+  },
+  "parameters": {
+    "aksClusterName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the existing AKS managed cluster in the current resource group."
+      }
+    },
+    "enableAzureMonitor": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Flag to enable the Azure Monitor Container Insights extension for the cluster."
+      }
+    },
+    "logAnalyticsWorkspaceResourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource ID of the Log Analytics workspace that stores Container Insights data."
+      }
+    },
+    "monitorAutoUpgradeMinorVersion": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Determines whether the azuremonitor-containers extension should auto-upgrade to the latest minor version."
+      }
+    },
+    "monitorReleaseTrain": {
+      "type": "string",
+      "defaultValue": "Stable",
+      "allowedValues": [
+        "Stable",
+        "Preview"
+      ],
+      "metadata": {
+        "description": "Release train for the azuremonitor-containers extension (Stable, Preview)."
+      }
+    },
+    "monitorExtensionVersion": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional version pin for the azuremonitor-containers extension. Leave empty to use the latest."
+      }
+    },
+    "monitorAdditionalConfigurationSettings": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Custom configuration settings for the azuremonitor-containers extension."
+      }
+    },
+    "monitorProtectedSettings": {
+      "type": "secureObject",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Custom protected settings for the azuremonitor-containers extension (values remain encrypted in deployment history)."
+      }
+    },
+    "enableFlux": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable GitOps Flux configuration on the cluster."
+      }
+    },
+    "fluxConfigurationName": {
+      "type": "string",
+      "defaultValue": "auth-service",
+      "metadata": {
+        "description": "Name of the Flux configuration resource."
+      }
+    },
+    "fluxNamespace": {
+      "type": "string",
+      "defaultValue": "authentication-service",
+      "metadata": {
+        "description": "Namespace where the Flux configuration applies the manifests. Set to an empty string for cluster-scoped configuration."
+      }
+    },
+    "fluxScope": {
+      "type": "string",
+      "defaultValue": "namespace",
+      "allowedValues": [
+        "namespace",
+        "cluster"
+      ],
+      "metadata": {
+        "description": "Flux configuration scope. Use \"namespace\" for namespace-scoped resources or \"cluster\" for cluster-wide reconciliation."
+      }
+    },
+    "fluxGitRepositoryUrl": {
+      "type": "string",
+      "metadata": {
+        "description": "Git repository URL that contains the Flux manifests."
+      }
+    },
+    "fluxGitBranch": {
+      "type": "string",
+      "defaultValue": "main",
+      "metadata": {
+        "description": "Git branch to reconcile. Defaults to main."
+      }
+    },
+    "fluxKustomizationPath": {
+      "type": "string",
+      "metadata": {
+        "description": "Path within the Git repository that contains the Kustomization root."
+      }
+    },
+    "fluxSyncIntervalInSeconds": {
+      "type": "int",
+      "defaultValue": 300,
+      "metadata": {
+        "description": "Sync interval (seconds) for the Git repository reconciliation."
+      }
+    },
+    "fluxGitTimeoutInSeconds": {
+      "type": "int",
+      "defaultValue": 90,
+      "metadata": {
+        "description": "Timeout (seconds) for Git operations during reconciliation."
+      }
+    },
+    "fluxAdditionalKustomizations": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Optional map of additional Flux kustomizations keyed by name."
+      }
+    },
+    "fluxPrimaryKustomizationOverrides": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Optional map of additional values to merge into the primary Flux kustomization specification."
+      }
+    },
+    "fluxSuspend": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Whether to suspend reconciliation. Set to true for one-off bootstraps."
+      }
+    },
+    "fluxInstallImageControllers": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Enable deployment of image automation controllers for Flux (image-automation, image-reflector)."
+      }
+    },
+    "fluxExtensionConfigurationSettings": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Custom configuration settings for the Flux extension installation."
+      }
+    },
+    "fluxExtensionProtectedSettings": {
+      "type": "secureObject",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Protected settings for the Flux extension (for example, Git tokens)."
+      }
+    }
+  },
+  "variables": {
+    "monitorConfigurationSettingsFinal": "[union(createObject('logAnalyticsWorkspaceResourceID', parameters('logAnalyticsWorkspaceResourceId'), 'amalogs.useAADAuth', 'true'), parameters('monitorAdditionalConfigurationSettings'))]",
+    "fluxPrimaryKustomization": {
+      "name": "primary",
+      "path": "[parameters('fluxKustomizationPath')]",
+      "prune": true,
+      "retryIntervalInSeconds": 30,
+      "syncIntervalInSeconds": "[parameters('fluxSyncIntervalInSeconds')]",
+      "timeoutInSeconds": "[parameters('fluxGitTimeoutInSeconds')]"
+    }
+  },
+  "resources": [
+    {
+      "condition": "[parameters('enableAzureMonitor')]",
+      "type": "Microsoft.KubernetesConfiguration/extensions",
+      "apiVersion": "2023-05-01",
+      "scope": "[format('Microsoft.ContainerService/managedClusters/{0}', parameters('aksClusterName'))]",
+      "name": "azuremonitor-containers",
+      "properties": {
+        "extensionType": "microsoft.azuremonitor.containers",
+        "autoUpgradeMinorVersion": "[parameters('monitorAutoUpgradeMinorVersion')]",
+        "releaseTrain": "[parameters('monitorReleaseTrain')]",
+        "version": "[if(empty(parameters('monitorExtensionVersion')), null(), parameters('monitorExtensionVersion'))]",
+        "configurationSettings": "[variables('monitorConfigurationSettingsFinal')]",
+        "configurationProtectedSettings": "[parameters('monitorProtectedSettings')]"
+      }
+    },
+    {
+      "condition": "[parameters('enableFlux')]",
+      "type": "Microsoft.KubernetesConfiguration/extensions",
+      "apiVersion": "2023-05-01",
+      "scope": "[format('Microsoft.ContainerService/managedClusters/{0}', parameters('aksClusterName'))]",
+      "name": "microsoft.flux",
+      "properties": {
+        "extensionType": "microsoft.flux",
+        "autoUpgradeMinorVersion": true,
+        "releaseTrain": "Stable",
+        "version": null,
+        "configurationSettings": "[union(createObject('microsoft.flux.installationMode', 'managed', 'microsoft.flux.enableHelmController', 'true', 'microsoft.flux.enableImageAutomationController', if(parameters('fluxInstallImageControllers'), 'true', 'false')), parameters('fluxExtensionConfigurationSettings'))]",
+        "configurationProtectedSettings": "[parameters('fluxExtensionProtectedSettings')]"
+      }
+    },
+    {
+      "condition": "[parameters('enableFlux')]",
+      "type": "Microsoft.KubernetesConfiguration/fluxConfigurations",
+      "apiVersion": "2023-05-01",
+      "scope": "[format('Microsoft.ContainerService/managedClusters/{0}', parameters('aksClusterName'))]",
+      "name": "[parameters('fluxConfigurationName')]",
+      "properties": {
+        "namespace": "[if(equals(parameters('fluxScope'), 'namespace'), parameters('fluxNamespace'), null())]",
+        "scope": "[parameters('fluxScope')]",
+        "sourceKind": "GitRepository",
+        "suspend": "[parameters('fluxSuspend')]",
+        "gitRepository": {
+          "url": "[parameters('fluxGitRepositoryUrl')]",
+          "repositoryRef": {
+            "branch": "[parameters('fluxGitBranch')]"
+          },
+          "syncIntervalInSeconds": "[parameters('fluxSyncIntervalInSeconds')]",
+          "timeoutInSeconds": "[parameters('fluxGitTimeoutInSeconds')]"
+        },
+        "kustomizations": "[union(createObject('primary', union(variables('fluxPrimaryKustomization'), parameters('fluxPrimaryKustomizationOverrides'))), parameters('fluxAdditionalKustomizations'))]"
+      },
+      "dependsOn": [
+        "[extensionResourceId(resourceId('Microsoft.ContainerService/managedClusters', parameters('aksClusterName')), 'Microsoft.KubernetesConfiguration/extensions', 'microsoft.flux')]"
+      ]
+    }
+  ],
+  "outputs": {
+    "azureMonitorExtensionName": {
+      "type": "string",
+      "value": "[if(parameters('enableAzureMonitor'), 'azuremonitor-containers', '')]"
+    },
+    "fluxConfigurationResourceId": {
+      "type": "string",
+      "value": "[if(parameters('enableFlux'), extensionResourceId(resourceId('Microsoft.ContainerService/managedClusters', parameters('aksClusterName')), 'Microsoft.KubernetesConfiguration/fluxConfigurations', parameters('fluxConfigurationName')), '')]"
+    }
+  }
+}

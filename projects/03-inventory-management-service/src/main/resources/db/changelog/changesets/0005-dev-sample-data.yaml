@@ -1,0 +1,111 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0005-dev-sample-data
+      author: copilot
+      context: dev,local
+      labels: sample-data
+      preConditions:
+        - onFail: MARK_RAN
+        - tableIsEmpty:
+            schemaName: inventory
+            tableName: stock_item
+      changes:
+        - sql:
+            comment: Seed sample stock items for local development
+            splitStatements: true
+            sql: |
+              INSERT INTO inventory.stock_item (
+                id, sku, product_name, warehouse_id, channel, total_quantity,
+                available_quantity, reserved_quantity, safety_stock, damaged_quantity,
+                discontinued, created_at, updated_at, version
+              ) VALUES
+              ('01JK0F4CXA0VZ0M3Q6WJ8M5Z33', 'ROX-EXP86-BAS', 'Rossignol Experience 86 Basalt', 'WH-SEA-01', 'ECOM', 120,
+               100, 12, 15, 2, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+              ('01JK0F4CXA0VZ0M3Q6WJ8M5Z34', 'SAL-QST106', 'Salomon QST 106', 'WH-DNV-02', 'RETAIL', 60,
+               48, 6, 10, 1, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+              ON CONFLICT DO NOTHING;
+
+              INSERT INTO inventory.stock_snapshot (
+                id, sku, channel, warehouse_id, available_quantity,
+                reserved_quantity, snapshot_time, created_at
+              ) VALUES
+              ('01JK0F4CXA0VZ0M3Q6WJ8NF001', 'ROX-EXP86-BAS', 'ECOM', 'WH-SEA-01', 100, 12,
+               CURRENT_TIMESTAMP - INTERVAL '5 minutes', CURRENT_TIMESTAMP),
+              ('01JK0F4CXA0VZ0M3Q6WJ8NF002', 'SAL-QST106', 'RETAIL', 'WH-DNV-02', 48, 6,
+               CURRENT_TIMESTAMP - INTERVAL '5 minutes', CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+              INSERT INTO inventory.bundle (
+                id, bundle_sku, display_name, active, created_at, updated_at
+              ) VALUES
+              ('01JK0F4CXA0VZ0M3Q6WJ8PK001', 'BND-SKI-ALLMNT', 'All-Mountain Starter Kit', TRUE,
+               CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+              INSERT INTO inventory.bundle_component (
+                id, bundle_id, component_sku, quantity, created_at, updated_at
+              ) VALUES
+              ('01JK0F4CXA0VZ0M3Q6WJ8QC001', '01JK0F4CXA0VZ0M3Q6WJ8PK001', 'ROX-EXP86-BAS', 1,
+               CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              ('01JK0F4CXA0VZ0M3Q6WJ8QC002', '01JK0F4CXA0VZ0M3Q6WJ8PK001', 'SAL-QST106', 1,
+               CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+              INSERT INTO inventory.reservation (
+                id, order_id, sku, warehouse_id, requested_quantity, reserved_quantity,
+                confirmed_quantity, released_quantity, status, expires_at, ttl_seconds,
+                safety_stock_snapshot, correlation_id, trace_id, idempotency_key,
+                created_at, updated_at, version
+              ) VALUES
+              ('01JK0F4CXA0VZ0M3Q6WJ8RS001', 'ORD-100001', 'ROX-EXP86-BAS', 'WH-SEA-01', 2, 2,
+               0, 0, 'PENDING_CONFIRMATION', CURRENT_TIMESTAMP + INTERVAL '30 minutes', 1800,
+               15, 'corr-ORD-100001', 'trace-ORD-100001', 'idem-ORD-100001', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0),
+              ('01JK0F4CXA0VZ0M3Q6WJ8RS002', 'ORD-100002', 'SAL-QST106', 'WH-DNV-02', 1, 1,
+               1, 0, 'CONFIRMED', CURRENT_TIMESTAMP + INTERVAL '15 minutes', 900,
+               10, 'corr-ORD-100002', 'trace-ORD-100002', 'idem-ORD-100002', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0)
+              ON CONFLICT DO NOTHING;
+
+              INSERT INTO inventory.reservation_history (
+                id, reservation_id, status, quantity, reason, actor_hash,
+                occurred_at, created_at
+              ) VALUES
+              ('01JK0F4CXA0VZ0M3Q6WJ8RH001', '01JK0F4CXA0VZ0M3Q6WJ8RS001', 'PENDING_CONFIRMATION', 2,
+               'Initial reservation requested', 'actor-ORD-100001', CURRENT_TIMESTAMP - INTERVAL '1 minutes', CURRENT_TIMESTAMP),
+              ('01JK0F4CXA0VZ0M3Q6WJ8RH002', '01JK0F4CXA0VZ0M3Q6WJ8RS002', 'CONFIRMED', 1,
+               'Order confirmed', 'actor-ORD-100002', CURRENT_TIMESTAMP - INTERVAL '2 minutes', CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+              INSERT INTO inventory.stock_adjustment (
+                id, stock_item_id, sku, warehouse_id, channel, delta_quantity,
+                adjustment_type, reason, actor_hash, correlation_id, trace_id, created_at
+              ) VALUES
+              ('01JK0F4CXA0VZ0M3Q6WJ8AD001', '01JK0F4CXA0VZ0M3Q6WJ8M5Z33', 'ROX-EXP86-BAS', 'WH-SEA-01', 'ECOM', 5,
+               'CYCLE_COUNT', 'Quarterly count true-up', 'actor-cycle', 'corr-cycle', 'trace-cycle', CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+              INSERT INTO inventory.replenishment_suggestion (
+                id, sku, warehouse_id, channel, suggested_quantity, safety_stock,
+                available_quantity, status, reason, lead_time_days, correlation_id,
+                trace_id, acknowledged_at, created_at, updated_at
+              ) VALUES
+              ('01JK0F4CXA0VZ0M3Q6WJ8RP001', 'SAL-QST106', 'WH-DNV-02', 'RETAIL', 30, 10,
+               48, 'OPEN', 'Seasonal demand spike', 14, 'corr-replenish', 'trace-replenish', NULL,
+               CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+              INSERT INTO inventory.return_hold (
+                id, rma_id, reservation_id, sku, warehouse_id, quantity, restock_eligible,
+                status, reason, created_at, updated_at
+              ) VALUES
+              ('01JK0F4CXA0VZ0M3Q6WJ8RH003', 'RMA-50001', '01JK0F4CXA0VZ0M3Q6WJ8RS002', 'SAL-QST106', 'WH-DNV-02', 1,
+               TRUE, 'AWAITING_INSPECTION', 'Customer return in progress', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+              INSERT INTO inventory.outbox_event (
+                id, aggregate_type, aggregate_id, event_type, payload, status,
+                retry_count, available_at, created_at, correlation_id, trace_id, updated_at
+              ) VALUES
+              ('01JK0F4CXA0VZ0M3Q6WJ8OB001', 'Reservation', '01JK0F4CXA0VZ0M3Q6WJ8RS001', 'Inventory.Stock.Reserved',
+               lo_from_bytea(0, convert_to('{"reservationId":"01JK0F4CXA0VZ0M3Q6WJ8RS001","sku":"ROX-EXP86-BAS","quantity":2}', 'UTF8')),
+               'READY', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'corr-ORD-100001', 'trace-ORD-100001', CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;

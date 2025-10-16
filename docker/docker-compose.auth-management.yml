@@ -1,0 +1,156 @@
+
+version: '3.9'
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: auth-postgres
+    environment:
+      POSTGRES_DB: auth_service
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_password
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth_user"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - auth_postgres_data:/var/lib/postgresql/data
+    networks:
+      - shared-infra
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: auth-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - auth_redis_data:/data
+    networks:
+      - shared-infra
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:25.0.4
+    container_name: auth-keycloak
+    command: ["start-dev", "--http-port=8085", "--import-realm"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: "true"
+      KC_FEATURES: hostname:v1
+      KC_HOSTNAME: auth-keycloak
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+    ports:
+      - "8085:8085"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8085 --realm master --user admin --password admin >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+    volumes:
+      - auth_keycloak_data:/opt/keycloak/data
+      - ./keycloak/realm-skishop.json:/opt/keycloak/data/import/realm-skishop.json:ro
+    networks:
+      - shared-infra
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    container_name: auth-azurite
+    command: ["azurite", "--queueHost", "0.0.0.0", "--queuePort", "10001", "--blobHost", "0.0.0.0", "--blobPort", "10000", "--tableHost", "0.0.0.0", "--tablePort", "10002"]
+    ports:
+      - "10000:10000"
+      - "10001:10001"
+      - "10002:10002"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:10000/devstoreaccount1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - auth_azurite_data:/data
+    networks:
+      - shared-infra
+
+  servicebus:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    container_name: auth-servicebus
+    ports:
+      - "5672:5672"
+      - "9450:9450"
+    environment:
+      SERVICEBUS_EMULATOR__TRANSPORTTYPE: amqp
+      SERVICEBUS_EMULATOR__LISTENADDRESS: 0.0.0.0
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9450/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shared-infra
+
+  auth-service:
+    image: eclipse-temurin:21-jdk
+    container_name: auth-service
+    working_dir: /workspace
+    command: ["./mvnw", "-pl", "projects/01-authentication-service", "spring-boot:run"]
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_HOST: auth-postgres
+      DB_PORT: 5432
+      DB_NAME: auth_service
+      DB_USER: auth_user
+      DB_PASSWORD: auth_password
+      REDIS_HOST: auth-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+      SPRING_REDIS_HOST: auth-redis
+      SPRING_REDIS_PORT: 6379
+      SPRING_REDIS_PASSWORD: ""
+      SPRING_DATA_REDIS_HOST: auth-redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ""
+      AUTH_ISSUER_URI: http://auth-keycloak:8085/realms/skishop
+      AUTH_JWK_SET_URI: http://auth-keycloak:8085/realms/skishop/protocol/openid-connect/certs
+      AUTH_TOKEN_ENDPOINT: http://auth-keycloak:8085/realms/skishop/protocol/openid-connect/token
+      AUTH_CLIENT_ID: skishop-auth-service
+      AUTH_CLIENT_SECRET: auth-service-secret
+      AUTH_SCOPE: "openid profile email roles"
+      AUTH_AUDIENCE: ""
+      AUTH_OUTBOX_SERVICE_BUS_ENABLED: "false"
+      AUTH_OUTBOX_SERVICE_BUS_MI_ENABLED: "false"
+      AUTH_OUTBOX_SERVICE_BUS_CONNECTION_STRING: "Endpoint=sb://localhost/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=local"
+      SAFE_AUTH_ENFORCEMENT: "false"
+    volumes:
+      - ..:/workspace
+      - m2-cache:/root/.m2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      - shared-infra
+
+volumes:
+  auth_postgres_data:
+  auth_redis_data:
+  auth_azurite_data:
+  auth_keycloak_data:
+  m2-cache:
+
+networks:
+  shared-infra:
+    name: skishop-shared-net

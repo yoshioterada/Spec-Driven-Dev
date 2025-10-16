@@ -1,0 +1,12 @@
+package com.skishop.platform.usermanagement.domain.model;
+
+public enum ProfileAuditAction {
+    PROFILE_CREATED,
+    PROFILE_UPDATED,
+    PROFILE_DELETION_REQUESTED,
+    PROFILE_ANONYMIZED,
+    PROFILE_PREFERENCE_UPDATED,
+    PROFILE_CONSENT_GRANTED,
+    PROFILE_CONSENT_REVOKED,
+    PROFILE_CONTACT_BOUNCED
+}

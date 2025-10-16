@@ -1,0 +1,184 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20251002-00-bootstrap-schema
+      author: github-copilot
+      changes:
+        - sqlFile:
+            path: sql/20251002-00-bootstrap-schema.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: true
+            encoding: UTF-8
+
+  - changeSet:
+      id: 20251002-01-spring-batch-metadata
+      author: github-copilot
+      preConditions:
+        onError: HALT
+        onFail: MARK_RAN
+        not:
+          tableExists:
+            tableName: batch_job_instance
+      changes:
+        - sqlFile:
+            path: scripts/20251002-create-spring-batch-metadata.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: true
+            encoding: UTF-8
+
+  - changeSet:
+      id: 20251002-14-align-spring-batch-params
+      author: github-copilot
+      preConditions:
+        onError: HALT
+        onFail: MARK_RAN
+        not:
+          columnExists:
+            tableName: batch_job_execution_params
+            columnName: parameter_name
+      changes:
+        - addColumn:
+            tableName: batch_job_execution_params
+            columns:
+              - column:
+                  name: parameter_name
+                  type: varchar(100)
+              - column:
+                  name: parameter_type
+                  type: varchar(100)
+              - column:
+                  name: parameter_value
+                  type: varchar(2500)
+        - sql:
+            stripComments: true
+            splitStatements: false
+            sql: |
+              UPDATE batch_job_execution_params
+              SET parameter_name = key_name,
+                  parameter_type = type_cd,
+                  parameter_value = CASE
+                      WHEN string_val IS NOT NULL THEN string_val
+                      WHEN long_val IS NOT NULL THEN long_val::text
+                      WHEN double_val IS NOT NULL THEN double_val::text
+                      WHEN date_val IS NOT NULL THEN to_char(date_val, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+                      ELSE NULL
+                  END;
+        - addNotNullConstraint:
+            tableName: batch_job_execution_params
+            columnName: parameter_name
+        - addNotNullConstraint:
+            tableName: batch_job_execution_params
+            columnName: parameter_type
+        - dropColumn:
+            tableName: batch_job_execution_params
+            columnName: key_name
+        - dropColumn:
+            tableName: batch_job_execution_params
+            columnName: type_cd
+        - dropColumn:
+            tableName: batch_job_execution_params
+            columnName: string_val
+        - dropColumn:
+            tableName: batch_job_execution_params
+            columnName: date_val
+        - dropColumn:
+            tableName: batch_job_execution_params
+            columnName: long_val
+        - dropColumn:
+            tableName: batch_job_execution_params
+            columnName: double_val
+
+  - changeSet:
+      id: 20251002-15-add-step-execution-create-time
+      author: github-copilot
+      preConditions:
+        onError: HALT
+        onFail: MARK_RAN
+        not:
+          columnExists:
+            tableName: batch_step_execution
+            columnName: create_time
+      changes:
+        - addColumn:
+            tableName: batch_step_execution
+            columns:
+              - column:
+                  name: create_time
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+        - sql:
+            stripComments: true
+            splitStatements: false
+            sql: |
+              UPDATE batch_step_execution
+              SET create_time = COALESCE(start_time, CURRENT_TIMESTAMP)
+              WHERE create_time IS NULL;
+        - addNotNullConstraint:
+            tableName: batch_step_execution
+            columnName: create_time
+        - dropDefaultValue:
+            tableName: batch_step_execution
+            columnName: create_time
+            columnDataType: timestamp
+
+  - changeSet:
+      id: 20251002-16-allow-null-step-start-time
+      author: github-copilot
+      preConditions:
+        onError: HALT
+        onFail: MARK_RAN
+        columnExists:
+          tableName: batch_step_execution
+          columnName: start_time
+      changes:
+        - dropNotNullConstraint:
+            tableName: batch_step_execution
+            columnName: start_time
+            columnDataType: timestamp
+
+  - changeSet:
+      id: 20251002-17-create-profile-session-projection
+      author: github-copilot
+      preConditions:
+        onError: HALT
+        onFail: MARK_RAN
+        not:
+          tableExists:
+            tableName: profile_session_projection
+      changes:
+        - createTable:
+            tableName: profile_session_projection
+            columns:
+              - column:
+                  name: profile_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_authenticated_at
+                  type: "timestamp with time zone"
+              - column:
+                  name: last_failed_at
+                  type: "timestamp with time zone"
+              - column:
+                  name: updated_at
+                  type: "timestamp with time zone"
+                  defaultValueComputed: CURRENT_TIMESTAMP
+        - addPrimaryKey:
+            tableName: profile_session_projection
+            columnNames: profile_id
+            constraintName: pk_profile_session_projection
+        - addForeignKeyConstraint:
+            baseTableName: profile_session_projection
+            baseColumnNames: profile_id
+            referencedTableName: profile
+            referencedColumnNames: id
+            constraintName: fk_profile_session_projection_profile
+            onDelete: CASCADE
+        - createIndex:
+            tableName: profile_session_projection
+            indexName: idx_profile_session_last_auth
+            columns:
+              - column:
+                  name: last_authenticated_at

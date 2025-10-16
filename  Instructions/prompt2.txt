@@ -1,0 +1,5 @@
+An overall architecture specification document for building the ski shop e-commerce site has been created. 
+
+Please carefully verify that, as a comprehensive system design document, 
+there are no mistakes, no missing items, and no sections that require additional detail. 
+Update the document as needed. 

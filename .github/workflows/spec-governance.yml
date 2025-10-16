@@ -1,0 +1,111 @@
+name: Spec Governance
+
+on:
+  pull_request:
+    paths:
+      - 'design-docs/**'
+      - 'template/**'
+      - 'schemas/**'
+      - 'scripts/**'
+      - 'metrics/**'
+  push:
+    branches: [ main ]
+    paths:
+      - 'design-docs/**'
+      - 'template/**'
+      - 'schemas/**'
+      - 'scripts/**'
+      - 'metrics/**'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node (for tooling like ajv, spectral)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install tooling
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install ajv ajv-formats @stoplight/spectral-cli@6.x --no-save
+          sudo apt-get update && sudo apt-get install -y jq
+          curl -L https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64 -o yq && chmod +x yq && sudo mv yq /usr/local/bin/
+
+      - name: Validate metrics catalog
+        run: |
+          npx ajv compile -s schemas/metrics-catalog.schema.json
+          npx ajv validate -s schemas/metrics-catalog.schema.json -d metrics/metrics-catalog.json
+
+      - name: Validate event envelope & sample event schemas
+        run: |
+          npx ajv compile -s schemas/event-envelope.schema.json
+          npx ajv compile -s schemas/order.order.created.schema.json
+
+      - name: Merge OpenAPI specs (if any present)
+        run: |
+          chmod +x scripts/merge-openapi.sh || true
+          if ls **/openapi*.{yml,yaml,json} 1> /dev/null 2>&1; then
+            ./scripts/merge-openapi.sh || exit 1
+            test -f openapi-merged.json || (echo 'Merged spec missing' && exit 1)
+            npx spectral lint openapi-merged.json || true
+          else
+            echo 'No OpenAPI specs found to merge.'
+          fi
+
+      - name: Spec diff (report only on PR)
+        if: github.event_name == 'pull_request'
+        run: |
+          chmod +x scripts/diff-spec.sh || true
+          ./scripts/diff-spec.sh || true
+
+      - name: Fail if diff contains forbidden patterns
+        if: github.event_name == 'pull_request'
+        run: |
+          if grep -R "TBD" design-docs/ski-shop-spec.md >/dev/null 2>&1; then
+            echo 'Spec contains TBD placeholders.'
+            exit 1
+          fi
+
+  schema-compat:
+    if: github.event_name == 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Detect changed schemas
+        id: changes
+        run: |
+          CHANGED=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | grep 'schemas/.*schema.json' || true)
+          echo "changed=$CHANGED" >> $GITHUB_OUTPUT
+          if [ -z "$CHANGED" ]; then echo "No schema changes"; fi
+
+      - name: Install dependencies
+        if: steps.changes.outputs.changed != ''
+        run: |
+          npm init -y >/dev/null 2>&1
+          chmod +x scripts/schema-compat-check.js
+
+      - name: Run compatibility checks
+        if: steps.changes.outputs.changed != ''
+        run: |
+          set -e
+          for f in ${{ steps.changes.outputs.changed }}; do
+            echo "Checking $f"
+            # Retrieve base version to temp file
+            git show origin/${{ github.base_ref }}:$f > /tmp/base.json || { echo "Base version missing (new schema) - OK"; continue; }
+            node scripts/schema-compat-check.js /tmp/base.json $f || { echo "Breaking change in $f"; exit 1; }
+          done

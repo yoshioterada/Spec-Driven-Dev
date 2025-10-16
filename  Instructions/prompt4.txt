@@ -1,0 +1,22 @@
+We are building an e-commerce site for a Ski Shop as described in ski-shop-spec.md.
+To implement the microservice described in 01-Authentication-Service.md securely and reliably, 
+we will divide the implementation into five phases. 
+
+Each phase will incrementally build upon the previous one, starting with the minimum viable implementation. 
+The final fifth phase will ensure that all specifications outlined in the document are fully implemented and verified.
+Please create an implementation plan that outlines these five phases clearly, 
+ensuring a step-by-step approach toward completion. 
+
+Save this plan as 01-Authentication-Service-PLAN.md under the imple-plan directory.
+
+---------
+
+We are building the e-commerce site for the ski shop as described in ski-shop-spec.md.
+
+Currently, the functionality outlined in ./design-docs/******************** has not yet been implemented.
+
+To ensure safe and reliable development, each microservice must be implemented sequentially according 
+to the implementation plan described in ./impl-plan/$$$$$$$$$$$$$$.
+Please make sure to fully understand the specifications in ./design-docs/********************, 
+and follow the steps in the implementation plan to gradually, 
+safely, and reliably implement all required features.

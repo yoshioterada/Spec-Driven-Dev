@@ -1,0 +1,900 @@
+openapi: 3.1.0
+info:
+  title: Ski Shop User Management Service API
+  version: 1.0.0
+  description: |
+    Phase 1 contract for the User Management Service profile ledger endpoints.
+    The API follows the platform standards for idempotency (`Idempotency-Key`) and
+    optimistic concurrency control (`If-Match` with weak ETags). All error responses
+    conform to RFC 7807 Problem+JSON.
+servers:
+  - url: https://api.skishop.example.com
+    description: Production (placeholder)
+  - url: http://localhost:8080
+    description: Local development
+paths:
+  /api/v1/users:
+    post:
+      summary: Create a user profile
+      description: |
+        Creates a new user profile. Requests must supply an `Idempotency-Key` header.
+        Replays of the same key return the cached response with `200 OK` and
+        `Idempotency-Replayed: true`.
+      operationId: createUserProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserProfileRequest'
+            examples:
+              createProfile:
+                summary: Baseline create request
+                value:
+                  firstName: Mika
+                  lastName: Tanaka
+                  email: mika.tanaka@example.com
+                  locale: ja-JP
+                  marketingOptIn: true
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Profile created
+          headers:
+            Location:
+              description: Canonical URL of the created profile resource
+              schema:
+                type: string
+            ETag:
+              $ref: '#/components/headers/WeakEtag'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            X-Data-Stale:
+              $ref: '#/components/headers/DataStale'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '200':
+          description: Idempotent replay of a previously created profile
+          headers:
+            ETag:
+              $ref: '#/components/headers/WeakEtag'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            X-Data-Stale:
+              $ref: '#/components/headers/DataStale'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '400':
+          description: Validation error (missing idempotency key or body constraints)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '409':
+          description: Email already associated with an existing profile
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProfileConflictProblem'
+  /api/v1/users/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      summary: Retrieve a user profile
+      operationId: getUserProfile
+      responses:
+        '200':
+          description: Profile retrieved
+          headers:
+            ETag:
+              $ref: '#/components/headers/WeakEtag'
+            X-Data-Stale:
+              $ref: '#/components/headers/DataStale'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '404':
+          description: Profile not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProfileNotFoundProblem'
+    put:
+      summary: Update an existing profile
+      description: |
+        Updates mutable profile attributes. Clients must supply the last observed
+        weak ETag via the `If-Match` header. The service returns `428` if the header
+        is missing and `412` if the supplied version is stale.
+      operationId: updateUserProfile
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserProfileRequest'
+      responses:
+        '200':
+          description: Profile updated successfully
+          headers:
+            ETag:
+              $ref: '#/components/headers/WeakEtag'
+            X-Data-Stale:
+              $ref: '#/components/headers/DataStale'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '400':
+          description: Body validation failure
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Profile not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProfileNotFoundProblem'
+        '412':
+          description: ETag mismatch / optimistic concurrency failure
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PreconditionFailedProblem'
+        '428':
+          description: Missing If-Match header
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PreconditionRequiredProblem'
+    delete:
+      summary: Request profile deletion
+      description: Initiates the asynchronous profile deletion and anonymisation workflow. The request is idempotent and queues a deletion job if one is not already pending.
+      operationId: deleteUserProfile
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/TraceId'
+      responses:
+        '202':
+          description: Deletion request accepted for processing
+          headers:
+            Deletion-Request-Queued:
+              $ref: '#/components/headers/DeletionRequestQueued'
+            X-Data-Stale:
+              $ref: '#/components/headers/DataStale'
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Empty response body
+                additionalProperties: false
+        '400':
+          description: Missing idempotency header or invalid payload
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Profile not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProfileNotFoundProblem'
+  /api/v1/users/{userId}/roles:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      summary: Grant a role to a user
+      description: |
+  Grants a role assignment with idempotent semantics. Elevated roles (`ADMIN`, `SUPPORT`) may require dual approval when feature flag `FEAT_USER_DUAL_APPROVAL_ROLE_GRANT` is enabled. Clients can opt into the approval workflow per request by setting `forceApproval=true` in the payload (useful for audit rehearsals in lower environments).
+      operationId: grantUserRole
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleGrantRequest'
+      responses:
+        '201':
+          description: Role granted immediately
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            X-Role-Assignment-Id:
+              $ref: '#/components/headers/RoleAssignmentId'
+            X-Role-Approval-Required:
+              $ref: '#/components/headers/RoleApprovalRequired'
+            X-Role-Granted-At:
+              $ref: '#/components/headers/RoleGrantedAt'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleAssignmentResponse'
+        '202':
+          description: Role grant accepted and pending approval
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            X-Role-Assignment-Id:
+              $ref: '#/components/headers/RoleAssignmentId'
+            X-Role-Approval-Required:
+              $ref: '#/components/headers/RoleApprovalRequired'
+            X-Role-Approval-Expires-At:
+              $ref: '#/components/headers/RoleApprovalExpiresAt'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleAssignmentResponse'
+        '200':
+          description: Idempotent replay of a previous grant request
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            X-Role-Assignment-Id:
+              $ref: '#/components/headers/RoleAssignmentId'
+            X-Role-Approval-Required:
+              $ref: '#/components/headers/RoleApprovalRequired'
+            X-Role-Granted-At:
+              $ref: '#/components/headers/RoleGrantedAt'
+            X-Role-Approval-Expires-At:
+              $ref: '#/components/headers/RoleApprovalExpiresAt'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleAssignmentResponse'
+        '400':
+          description: Body validation failure or missing idempotency header
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Profile not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProfileNotFoundProblem'
+        '409':
+          description: Role assignment conflict (already active, pending, etc.)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RoleConflictProblem'
+  /api/v1/users/{userId}/roles/{role}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+  - $ref: '#/components/parameters/RoleType'
+    delete:
+      summary: Revoke a role from a user
+      description: |
+        Revokes a role assignment idempotently. Requests must include an `Idempotency-Key` header; replays return `200 OK` without additional side effects.
+      operationId: revokeUserRole
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleRevokeRequest'
+      responses:
+        '204':
+          description: Role revoked successfully
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            X-Role-Assignment-Id:
+              $ref: '#/components/headers/RoleAssignmentId'
+        '200':
+          description: Idempotent replay of a previous revoke request
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            X-Role-Assignment-Id:
+              $ref: '#/components/headers/RoleAssignmentId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleAssignmentResponse'
+        '400':
+          description: Body validation failure or missing idempotency header
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Role assignment or profile not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProfileNotFoundProblem'
+        '409':
+          description: Role assignment conflict (already pending approval, etc.)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RoleConflictProblem'
+    post:
+      summary: Approve a pending elevated role
+      description: |
+        Approves a pending elevated role assignment. Only roles configured for dual approval require this endpoint.
+      operationId: approveUserRole
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleApprovalRequest'
+      responses:
+        '204':
+          description: Role approved and activated
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            X-Role-Assignment-Id:
+              $ref: '#/components/headers/RoleAssignmentId'
+        '200':
+          description: Idempotent replay of a previous approval request
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+            X-Role-Assignment-Id:
+              $ref: '#/components/headers/RoleAssignmentId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleAssignmentResponse'
+        '400':
+          description: Body validation failure or missing idempotency header
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Role assignment or pending approval not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProfileNotFoundProblem'
+        '409':
+          description: Approval window expired or role already active/revoked
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/RoleConflictProblem'
+  /api/v1/users/{userId}/preferences:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      summary: List user communication preferences
+      description: |
+        Returns the effective communication preferences for the specified profile. The service decrypts stored values before returning them.
+      operationId: listUserPreferences
+      responses:
+        '200':
+          description: Preferences retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferenceListResponse'
+        '404':
+          description: Profile not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProfileNotFoundProblem'
+  /api/v1/users/{userId}/preferences/{key}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+      - $ref: '#/components/parameters/PreferenceKey'
+    put:
+      summary: Upsert a communication preference
+      description: |
+        Creates or updates a user preference idempotently. Requests must include an `Idempotency-Key` header; replays return the cached representation with `200 OK`.
+      operationId: upsertUserPreference
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPreferenceUpdateRequest'
+      responses:
+        '201':
+          description: Preference created
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferenceResponse'
+        '200':
+          description: Preference updated (idempotent replay)
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferenceResponse'
+        '400':
+          description: Validation failure (missing idempotency key or payload constraints)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Profile not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProfileNotFoundProblem'
+        '429':
+          description: Rate limit exceeded for preference writes
+          headers:
+            Retry-After:
+              description: Seconds until the next allowed write attempt
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+    delete:
+      summary: Delete a communication preference override
+      description: |
+        Deletes the specified preference override idempotently. Requests must include an `Idempotency-Key` header.
+      operationId: deleteUserPreference
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPreferenceDeleteRequest'
+      responses:
+        '204':
+          description: Preference deleted successfully
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+        '200':
+          description: Idempotent replay of a previous delete request
+          headers:
+            Idempotency-Key:
+              $ref: '#/components/headers/IdempotencyKeyEcho'
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+        '400':
+          description: Validation failure or missing idempotency header
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: Profile not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProfileNotFoundProblem'
+        '429':
+          description: Rate limit exceeded for preference writes
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+components:
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      description: ULID representing the profile identifier
+      schema:
+        type: string
+        pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique key per create request, retained server-side for at least 30 minutes
+      schema:
+        type: string
+        maxLength: 64
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: Weak ETag value corresponding to the last observed profile version
+      schema:
+        type: string
+        pattern: '^W/"\\d+"$'
+    RoleType:
+      name: role
+      in: path
+      required: true
+      description: Role identifier (case-insensitive)
+      schema:
+        $ref: '#/components/schemas/RoleType'
+    PreferenceKey:
+      name: key
+      in: path
+      required: true
+      description: Preference key identifier (case-insensitive)
+      schema:
+        $ref: '#/components/schemas/ProfilePreferenceKey'
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Optional correlation identifier propagated across services
+      schema:
+        type: string
+        maxLength: 64
+    TraceId:
+      name: X-Trace-Id
+      in: header
+      required: false
+      description: Optional distributed tracing identifier
+      schema:
+        type: string
+        maxLength: 128
+  headers:
+    WeakEtag:
+      description: Weak ETag derived from the numeric profile version
+      schema:
+        type: string
+        pattern: '^W/"\\d+"$'
+    IdempotencyReplayed:
+      description: Indicates whether the response was returned from the idempotency replay cache
+      schema:
+        type: string
+        enum: ['true', 'false']
+    DataStale:
+      description: Indicates whether the representation was served from a fallback cache and may be stale
+      schema:
+        type: string
+        enum: ['true', 'false']
+    IdempotencyKeyEcho:
+      description: Echo of the supplied Idempotency-Key header
+      schema:
+        type: string
+        maxLength: 64
+    DeletionRequestQueued:
+      description: Indicates that a deletion request has been accepted for asynchronous processing
+      schema:
+        type: string
+        enum: ['true']
+    RoleAssignmentId:
+      description: ULID of the role assignment resource
+      schema:
+        type: string
+        pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+    RoleApprovalRequired:
+      description: Indicates if the grant requires approval (`true`) or was immediately active (`false`)
+      schema:
+        type: string
+        enum: ['true', 'false']
+    RoleGrantedAt:
+      description: Timestamp when the role became active
+      schema:
+        type: string
+        format: date-time
+    RoleApprovalExpiresAt:
+      description: Timestamp when the pending approval expires (if applicable)
+      schema:
+        type: string
+        format: date-time
+  schemas:
+    UserProfileRequest:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - email
+        - locale
+        - marketingOptIn
+      properties:
+        firstName:
+          type: string
+          maxLength: 64
+        lastName:
+          type: string
+          maxLength: 64
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        locale:
+          type: string
+          pattern: '^[a-z]{2}-[A-Z]{2}$'
+        marketingOptIn:
+          type: boolean
+      additionalProperties: false
+    UserProfileResponse:
+      type: object
+      required:
+        - userId
+        - firstName
+        - lastName
+        - email
+        - locale
+        - marketingOptIn
+        - createdAt
+        - updatedAt
+        - version
+      properties:
+        userId:
+          type: string
+          description: ULID identifier for the profile
+          pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        locale:
+          type: string
+        marketingOptIn:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+        lastAuthenticatedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of the most recent successful authentication if available
+        fromCache:
+          type: boolean
+          description: Indicates whether the projection originated from cache rather than the primary data store
+      additionalProperties: false
+    ProblemDetail:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - detail
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        traceId:
+          type: string
+      additionalProperties: true
+    ProfileConflictProblem:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetail'
+        - type: object
+          properties:
+            profileId:
+              type: string
+              description: Existing profile identifier linked to the conflicting email
+              pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+    ProfileNotFoundProblem:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetail'
+    PreconditionFailedProblem:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetail'
+    RoleGrantRequest:
+      type: object
+      required:
+        - role
+        - requestedBy
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleType'
+        requestedBy:
+          type: string
+          maxLength: 64
+        requestedByRole:
+          type: string
+          maxLength: 64
+        comment:
+          type: string
+          maxLength: 512
+        approvalExpiresAt:
+          type: string
+          format: date-time
+        forceApproval:
+          type: boolean
+          description: >-
+            Force this request into the dual-approval workflow even when
+            `FEAT_USER_DUAL_APPROVAL_ROLE_GRANT` is disabled. Intended for
+            audit-driven approvals in lower environments.
+          default: false
+      additionalProperties: false
+    RoleApprovalRequest:
+      type: object
+      required:
+        - approverId
+      properties:
+        approverId:
+          type: string
+          maxLength: 64
+        approverRole:
+          type: string
+          maxLength: 64
+        approvalId:
+          type: string
+          maxLength: 64
+        approvedAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    RoleRevokeRequest:
+      type: object
+      required:
+        - actorId
+      properties:
+        actorId:
+          type: string
+          maxLength: 64
+        actorRole:
+          type: string
+          maxLength: 64
+        reason:
+          type: string
+          maxLength: 512
+        revokedAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    RoleType:
+      type: string
+      description: Supported RBAC roles
+      enum:
+        - CUSTOMER
+        - STAFF
+        - ADMIN
+        - SUPPORT
+    RoleAssignmentStatus:
+      type: string
+      description: Current state of the role assignment lifecycle
+      enum:
+        - PENDING_APPROVAL
+        - ACTIVE
+        - REVOKED
+        - EXPIRED
+        - CANCELLED
+    RoleAssignmentResponse:
+      type: object
+      required:
+        - assignmentId
+        - userId
+        - role
+        - status
+        - requestedBy
+        - requestedAt
+      properties:
+        assignmentId:
+          type: string
+          description: ULID of the role assignment resource
+          pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+        userId:
+          type: string
+          description: ULID of the associated profile
+          pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+        role:
+          $ref: '#/components/schemas/RoleType'
+        status:
+          $ref: '#/components/schemas/RoleAssignmentStatus'
+        requestedBy:
+          type: string
+          maxLength: 64
+        requestedByRole:
+          type: string
+          maxLength: 64
+        requestedAt:
+          type: string
+          format: date-time
+        comment:
+          type: string
+          maxLength: 512
+        approvalExpiresAt:
+          type: string
+          format: date-time
+        approvedBy:
+          type: string
+          maxLength: 64
+        approvedByRole:
+          type: string
+          maxLength: 64
+        approvedAt:
+          type: string
+          format: date-time
+        revokedBy:
+          type: string
+          maxLength: 64
+        revokedAt:
+          type: string
+          format: date-time
+        idempotencyKey:
+          type: string
+          maxLength: 64
+      additionalProperties: false
+    RoleConflictProblem:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetail'
+        - type: object
+          properties:
+            profileId:
+              type: string
+              pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+            role:
+              $ref: '#/components/schemas/RoleType'
+            reason:
+              type: string
+    RoleNotFoundProblem:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetail'
+        - type: object
+          properties:
+            profileId:
+              type: string
+              pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+            role:
+              $ref: '#/components/schemas/RoleType'
+    PreconditionRequiredProblem:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetail'

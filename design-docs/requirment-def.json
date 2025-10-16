@@ -1,0 +1,186 @@
+{
+  "arguments": {
+    "input_data": {
+      "system_name": "SkiShopEcommercePlatform",
+      "business_domain": "Ski / Snowboard Gear E-Commerce & Store-Integrated Sales / Service Platform",
+      "primary_functions": [
+        "User authentication & authorization (Azure Entra ID JWT / RBAC)",
+        "Product browsing with faceted search (category / usage / skill level)",
+        "Real-time inventory view, reservation (allocation), safety stock management",
+        "Pricing, promotions, coupons, membership tier points application",
+        "Shopping cart / checkout / split & multi-step payment orchestration",
+        "Order management (distributed transactions, partial shipment, pre-order, advance reservation)",
+        "Purchase (procurement) management, stock-out alerts, auto-replenishment signals",
+        "Delivery / in-store pickup / shipment tracking / multi-warehouse coordination",
+        "Returns, exchanges, size exchange, RMA management",
+        "Set & bundle composition (e.g., ski + binding + boots)",
+        "Rental / tuning / waxing and other service item attachments",
+        "AI advice (size/model recommendation, ski resort info, configuration suggestion)",
+        "Points management (tiers Basic/Bronze/Silver/Gold/Platinum)",
+        "Coupons / campaigns (period, time-of-day, combinability control)",
+        "Notifications & messaging (Email / Push / Webhook) for order / delivery / inventory events",
+        "Analytics, demand forecasting, pre-season reservation analysis, KPI dashboards",
+        "Access audit, security / compliance, centralized logging",
+        "Multi-season product master (model year differentiation, legacy inventory handling)",
+        "Future expansion: multi-brand / foreign currency / marketplace integration"
+      ],
+      "target_users": [
+        "Ski enthusiasts",
+        "Beginner users",
+        "Ski / snowboard competitors",
+        "Ski shop in-store staff",
+        "System administrators / operations personnel"
+      ],
+      "expected_users": "Peak season monthly active 50,000+ / Annual total users 120,000+",
+      "target_regions": "Primarily Japan (Future: APAC snow resort regions)",
+      "microservices": {
+        "Authentication Service": "Java 21, Spring Boot 3.5.6, Azure Entra ID JWT authN/authZ, token refresh, optional MFA",
+        "User Management Service": "Java 21, Spring Boot 3.5.6, user create/update/delete/disable, RBAC roles (customer/staff/admin/support), permission audit logging",
+        "Inventory Management Service": "Java 21, Spring Boot 3.5.6, JPA + PostgreSQL inventory: products (skis, snowboards, boots (ski/board), poles, goggles, gloves, wear (ski/board), helmets, protectors, bags, wax, tuning tools, bindings); target segments (racing / advanced / intermediate / beginner / kids / women); bundled products; inventory allocation/reservation; pricing/discount/tax calculation; seasonal/model year attributes",
+        "Sales Management Service": "Java 21, Spring Boot 3.5.6, order lifecycle (NEW / CONFIRMED / PAYMENT_PENDING / INVENTORY_ALLOCATED / FULFILLMENT_PREP / PARTIALLY_SHIPPED / SHIPPED / CLOSED / CANCELED), distributed transactions, procurement (purchase order) management, pre-order sales, advance order locking, event-driven updates",
+        "Payment Cart Service": "Java 21, Spring Boot 3.5.6, cart add/update/remove/clear, checkout, payment gateway integration (e.g., Stripe/Adyen), authorization/capture, points/coupon application calculation, multiple payment method combination (points + card)",
+        "Point Service": "Java 21, Spring Boot 3.5.6, tier thresholds (Basic, Bronze, Silver, Gold, Platinum), accrual via purchase/review/campaign, expiration jobs, point history API",
+        "Coupon Service": "Java 21, Spring Boot 3.5.6, time period/day/time-slot, category/brand conditions, stacking rules, max discount cap, issuance/usage history, targeted distribution, A/B testing",
+        "AI Advise Service": "Java 21, Spring Boot 3.5.6, LangChain4j + vector search (product attributes / user behavior), size/model recommendation, ski resort condition info, related accessory suggestions",
+        "Delivery Service": "Java 21, Spring Boot 3.5.6, shipment instruction, label generation, carrier integration (Yamato/Sagawa/etc.), tracking updates, in-store pickup workflow, multi-warehouse source selection",
+        "Support Service": "Java 21, Spring Boot 3.5.6, returns/exchanges/RMA/size exchange process, reason codes, restock qualification, AI support (FAQ, first triage), quality defect analysis",
+        "Frontend Service": "Next.js, React, TypeScript, Heroicons, Headless UI (customer/admin backoffice), responsive, accessibility, session integration",
+        "Search/Recommendation Service": "Java 21, Spring Boot 3.5.6, full-text/faceted search, SKU attribute filters (length/flex/size), popularity & behavior-based recommendations",
+        "Notification Service": "Java 21, Spring Boot 3.5.6, email/push/webhook sending, template management, retry/dead-letter handling, subscription settings",
+        "Analytics Service": "Java 21, Spring Boot 3.5.6, revenue/KPI/seasonal trends, demand & inventory turnover, coupon effectiveness, point consumption rate, customer LTV",
+        "Logging & Audit Service": "Java 21, Spring Boot 3.5.6, centralized log aggregation, audit trail, security events, change history tracking"
+      },
+      "data_storage_requirements": {
+        "primary": "PostgreSQL (orders / inventory / pricing / users / points)",
+        "cache": "Redis (session, cart, surplus inventory cache, rate limiting)",
+        "search": "Azure Cognitive Search or OpenSearch (product / content indexes)",
+        "timeseries": "Azure Data Explorer / InfluxDB (inventory / demand / access time series)",
+        "secure": "Azure Key Vault (secrets / certificates)",
+        "blob": "Azure Blob Storage (product images, pre/post tuning photos, attachments)",
+        "analytics_dw": "Azure Synapse / Delta Lake (BI / model training)"
+      },
+      "external_integrations": [
+        "Payment gateways (Stripe / Adyen / PayPay)",
+        "Logistics carrier APIs (Yamato Transport, Sagawa Express, Japan Post)",
+        "Tax rate / invoice API (Japan consumption tax)",
+        "Weather / snow & ski resort info APIs",
+        "Email / push notification (SendGrid, Azure Communication Services)",
+        "Recommendation / ML pipeline (future Azure ML)",
+        "Monitoring / logging (Azure Monitor / Application Insights)",
+        "FX rate API (future multi-currency support)",
+        "Customer chat / support (external helpdesk SaaS optional)"
+      ],
+      "security_requirements": [
+        "Personal data protection law (customer name/address/contact)",
+        "No direct credit card storage (tokenization) to minimize PCI DSS scope",
+        "RBAC + least privilege + audit logs (order/inventory/price changes)",
+        "Data at rest encryption (TDE) + in-transit TLS 1.2+",
+        "Rate limiting / bot mitigation / CSRF / XSS / SQL injection prevention",
+        "API key & secret management via Azure Key Vault",
+        "Integrity verification for order/payment events (hash signing)",
+        "Personal data deletion / anonymization (account withdrawal)",
+        "Operational access MFA"
+      ],
+      "non_functional_requirements": {
+        "response_time_p95": "< 800ms (product search / cart interaction)",
+        "checkout_response_time_p95": "< 1200ms (excluding external payment wait)",
+        "concurrent_users_peak": "20,000",
+        "throughput_orders_peak_per_min": "> 600",
+        "availability": "99.95% (SLO reinforced Nov-Feb peak season)",
+        "scalability": "3x horizontal scale during Black Friday / year-end sales",
+        "data_retention_orders": "7 years (legal + financial audit)",
+        "log_retention_audit": "1 year",
+        "backup_frequency": "Incremental hourly / Full daily",
+        "rpo": "< 15 minutes",
+        "rto": "< 60 minutes",
+        "observability": "Distributed tracing (OpenTelemetry) + metrics + structured logs across all services",
+        "i18n": "Initial: Japanese / Future: English, Chinese",
+        "privacy_by_design": true,
+        "circuit_breaker_policy": "External payment/shipping API failure rate >10% triggers 30s trip",
+        "retry_policy": "Idempotent commands with exponential backoff max 3 attempts",
+        "rate_limit_policy": "Public API 100 req/min/IP (configurable)",
+        "graceful_degradation": "If inventory detail fetch fails, show cached stock level + 'needs verification'",
+        "cache_invalidation_strategy": "Partial invalidation triggered by inventory allocation and price update events",
+        "performance_test": "Pre-peak sale Gatling/K6 load test at 1.5x target",
+        "failure_injection": "Monthly chaos experiments simulating inventory/payment latency and Service Bus delays",
+        "sla_internal_apis": "p99 < 1500ms / error rate <0.5%",
+        "message_processing_latency_slo": "Order event → inventory update < 5s p95",
+        "cold_start_limit": "Future serverless components cold start < 1.5s"
+      },
+      "deployment_preferences": {
+        "cloud_provider": "Microsoft Azure",
+        "container_platform": "Azure Kubernetes Service (some lightweight services on Azure Container Apps)",
+        "messaging": "Azure Service Bus (command/workflow) + Event Hub (analytics events)",
+        "stream_processing": "Azure Stream Analytics / Kafka-compatible (future)",
+        "ci_cd": "GitHub Actions + Azure Container Registry + progressive delivery",
+        "security": "Defender for Cloud + Azure Key Vault + Entra ID",
+        "api_gateway": "Azure API Management",
+        "cdn": "Azure Front Door / CDN",
+        "feature_flags": "Azure App Configuration"
+      },
+      "project_constraints": {
+        "languages_initial": "Japanese",
+        "currency_initial": "JPY",
+        "region_initial": "Japan East/West",
+        "compliance": "Act on Specified Commercial Transactions / Personal Information Protection Law / Electronic Book Preservation Act / Invoice system",
+        "data_residency": "Customer personal data retained in domestic regions",
+        "payment_data_policy": "No storage of credit card PAN; tokenization used",
+        "scaling_strategy": "Mandatory capacity rehearsal before peak sales (Nov/Dec/Jan)",
+        "future_expansion": "Multi-currency (USD/EUR), multi-brand, marketplace integration",
+        "data_classification": {
+          "PII": [
+            "Customer name",
+            "Address",
+            "Phone",
+            "Email",
+            "Shipping address"
+          ],
+          "SENSITIVE_ORDER": [
+            "Order payment token",
+            "Point transaction"
+          ],
+          "PUBLIC": [
+            "Product name",
+            "Description",
+            "Review (anonymized)"
+          ]
+        },
+        "governance": {
+          "architecture_review_cadence": "Quarterly",
+          "threat_model_update": "On major feature additions (STRIDE)",
+          "dependency_vulnerability_scan": "Weekly (GitHub Dependabot + SCA)",
+          "api_versioning": "SemVer / deprecated version parallel for 6 months",
+          "schema_evolution": "Backward compatible (Avro/JSON Schema) rules"
+        },
+        "event_model_standard": {
+          "envelope_fields": [
+            "id",
+            "type",
+            "occurred_at",
+            "correlation_id",
+            "trace_id",
+            "producer",
+            "schema_version"
+          ],
+          "idempotency": "Prevent duplicates via (id + type) pair",
+          "ordering": "Sequential key within same order ID",
+          "dead_letter_policy": "DLQ after 5 failures + alert"
+        },
+        "operational_runbook": {
+          "incident_severity_definition": "SEV1=Checkout total outage / SEV2=Partial inventory sync lag / SEV3=Notification delay",
+          "rollback_strategy": "Blue-Green + feature flag instant switch",
+          "oncall_escalation": "Primary (app) → Secondary (platform) → Security",
+          "kpi_monitoring_dashboard": [
+            "Revenue",
+            "Order failure rate",
+            "Inventory sync latency",
+            "Payment authorization failure rate",
+            "Return rate"
+          ]
+        }
+      }
+    },
+    "auto_fix_enabled": true,
+    "quality_threshold": 0.87
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.33.27573",
+      "templateHash": "5569300057070028029"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Location for the Key Vault."
+      }
+    },
+    "keyVaultName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Key Vault."
+      }
+    },
+    "tenantId": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure AD tenant ID associated with the Key Vault."
+      }
+    },
+    "skuName": {
+      "type": "string",
+      "defaultValue": "standard",
+      "allowedValues": [
+        "standard",
+        "premium"
+      ],
+      "metadata": {
+        "description": "Key Vault SKU name (standard or premium)."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Tags to apply to the Key Vault."
+      }
+    },
+    "enablePurgeProtection": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable purge protection (strongly recommended for production)."
+      }
+    },
+    "softDeleteRetentionDays": {
+      "type": "int",
+      "defaultValue": 90,
+      "minValue": 7,
+      "maxValue": 90,
+      "metadata": {
+        "description": "Soft-delete retention in days (7-90)."
+      }
+    },
+    "publicNetworkAccess": {
+      "type": "string",
+      "defaultValue": "Enabled",
+      "allowedValues": [
+        "Enabled",
+        "Disabled"
+      ],
+      "metadata": {
+        "description": "Public network access setting (Enabled or Disabled)."
+      }
+    },
+    "networkAclDefaultAction": {
+      "type": "string",
+      "defaultValue": "Allow",
+      "allowedValues": [
+        "Allow",
+        "Deny"
+      ],
+      "metadata": {
+        "description": "Network ACL default action (Allow or Deny)."
+      }
+    },
+    "networkAclIpRules": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Optional list of IPv4 ranges allowed via network ACLs."
+      }
+    },
+    "networkAclVirtualNetworkRules": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Optional list of virtual network subnet resource IDs allowed via network ACLs."
+      }
+    },
+    "accessPolicies": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Access policy definitions (objectId, optional applicationId, permissions)."
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.KeyVault/vaults",
+      "apiVersion": "2023-02-01",
+      "name": "[parameters('keyVaultName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "copy": [
+          {
+            "name": "accessPolicies",
+            "count": "[length(parameters('accessPolicies'))]",
+            "input": "[union(createObject('objectId', parameters('accessPolicies')[copyIndex('accessPolicies')].objectId, 'tenantId', parameters('tenantId'), 'permissions', createObject('keys', if(and(contains(parameters('accessPolicies')[copyIndex('accessPolicies')], 'permissions'), contains(parameters('accessPolicies')[copyIndex('accessPolicies')].permissions, 'keys')), parameters('accessPolicies')[copyIndex('accessPolicies')].permissions.keys, createArray()), 'secrets', if(and(contains(parameters('accessPolicies')[copyIndex('accessPolicies')], 'permissions'), contains(parameters('accessPolicies')[copyIndex('accessPolicies')].permissions, 'secrets')), parameters('accessPolicies')[copyIndex('accessPolicies')].permissions.secrets, createArray()), 'certificates', if(and(contains(parameters('accessPolicies')[copyIndex('accessPolicies')], 'permissions'), contains(parameters('accessPolicies')[copyIndex('accessPolicies')].permissions, 'certificates')), parameters('accessPolicies')[copyIndex('accessPolicies')].permissions.certificates, createArray()), 'storage', if(and(contains(parameters('accessPolicies')[copyIndex('accessPolicies')], 'permissions'), contains(parameters('accessPolicies')[copyIndex('accessPolicies')].permissions, 'storage')), parameters('accessPolicies')[copyIndex('accessPolicies')].permissions.storage, createArray()))), if(contains(parameters('accessPolicies')[copyIndex('accessPolicies')], 'applicationId'), createObject('applicationId', parameters('accessPolicies')[copyIndex('accessPolicies')].applicationId), createObject()))]"
+          }
+        ],
+        "tenantId": "[parameters('tenantId')]",
+        "sku": {
+          "family": "A",
+          "name": "[parameters('skuName')]"
+        },
+        "enablePurgeProtection": "[parameters('enablePurgeProtection')]",
+        "enabledForDeployment": false,
+        "enabledForDiskEncryption": false,
+        "enabledForTemplateDeployment": false,
+        "publicNetworkAccess": "[parameters('publicNetworkAccess')]",
+        "softDeleteRetentionInDays": "[parameters('softDeleteRetentionDays')]",
+        "networkAcls": {
+          "copy": [
+            {
+              "name": "ipRules",
+              "count": "[length(parameters('networkAclIpRules'))]",
+              "input": {
+                "value": "[string(parameters('networkAclIpRules')[copyIndex('ipRules')])]"
+              }
+            },
+            {
+              "name": "virtualNetworkRules",
+              "count": "[length(parameters('networkAclVirtualNetworkRules'))]",
+              "input": {
+                "id": "[string(parameters('networkAclVirtualNetworkRules')[copyIndex('virtualNetworkRules')])]"
+              }
+            }
+          ],
+          "defaultAction": "[parameters('networkAclDefaultAction')]",
+          "bypass": "AzureServices"
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "keyVaultId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+    },
+    "keyVaultUri": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName')), '2023-02-01').vaultUri]"
+    }
+  }
+}

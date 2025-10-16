@@ -1,0 +1,312 @@
+# Deprecated: product schema migrations moved to db/product/db.changelog-master.yaml. This file is retained only for historical reference.
+databaseChangeLog:
+  - changeSet:
+      id: V0005-01-create-inventory-product-schema
+      author: copilot
+      changes:
+        - sql:
+            comment: Ensure inventory_product schema exists
+            sql: |
+              CREATE SCHEMA IF NOT EXISTS inventory_product;
+  - changeSet:
+      id: V0005-02-create-touch-updated-at-function
+      author: copilot
+      runOnChange: true
+      changes:
+        - sql:
+            comment: Function to maintain updated_at timestamps
+            sql: |
+              CREATE OR REPLACE FUNCTION inventory_product.touch_updated_at()
+              RETURNS trigger
+              LANGUAGE plpgsql
+              AS '
+              BEGIN
+                NEW.updated_at := NOW();
+                RETURN NEW;
+              END;
+              ';
+  - changeSet:
+      id: V0005-03-create-brand-table
+      author: copilot
+      changes:
+        - sql:
+            comment: Create brand reference table aligned with catalog service definition
+            sql: |
+              CREATE TABLE IF NOT EXISTS inventory_product.brand (
+                id UUID PRIMARY KEY,
+                name VARCHAR(255) NOT NULL UNIQUE,
+                description VARCHAR(1000),
+                country VARCHAR(100),
+                logo_url VARCHAR(500),
+                website_url VARCHAR(500),
+                is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+                is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                source_system VARCHAR(32) NOT NULL DEFAULT 'CATALOG',
+                source_event_id VARCHAR(64),
+                catalog_version BIGINT,
+                checksum VARCHAR(128),
+                ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_synced_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_brand_active ON inventory_product.brand (is_active, is_featured);
+  - changeSet:
+      id: V0005-04-create-category-table
+      author: copilot
+      changes:
+        - sql:
+            comment: Create category hierarchy table with metadata columns
+            sql: |
+              CREATE TABLE IF NOT EXISTS inventory_product.category (
+                id UUID PRIMARY KEY,
+                name VARCHAR(255) NOT NULL,
+                description VARCHAR(1000),
+                parent_id UUID,
+                path VARCHAR(500) NOT NULL,
+                level INTEGER NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                image_url VARCHAR(500),
+                source_system VARCHAR(32) NOT NULL DEFAULT 'CATALOG',
+                source_event_id VARCHAR(64),
+                catalog_version BIGINT,
+                checksum VARCHAR(128),
+                ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_synced_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                CONSTRAINT fk_inventory_product_category__parent FOREIGN KEY (parent_id) REFERENCES inventory_product.category(id) ON DELETE SET NULL
+              );
+              CREATE UNIQUE INDEX IF NOT EXISTS uq_inventory_product_category_path ON inventory_product.category (path);
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_category_parent ON inventory_product.category (parent_id);
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_category_level ON inventory_product.category (level);
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_category_active ON inventory_product.category (is_active);
+  - changeSet:
+      id: V0005-05-create-product-table
+      author: copilot
+      changes:
+        - sql:
+            comment: Create product projection table with audit metadata
+            sql: |
+              CREATE TABLE IF NOT EXISTS inventory_product.product (
+                id UUID PRIMARY KEY,
+                sku VARCHAR(100) NOT NULL,
+                name VARCHAR(255) NOT NULL,
+                description TEXT,
+                short_description VARCHAR(500),
+                category_id UUID NOT NULL,
+                brand_id UUID NOT NULL,
+                material VARCHAR(50),
+                ski_type VARCHAR(50),
+                difficulty_level VARCHAR(50),
+                length VARCHAR(20),
+                width VARCHAR(20),
+                weight VARCHAR(20),
+                radius VARCHAR(20),
+                flex VARCHAR(20),
+                publish_status VARCHAR(50) NOT NULL DEFAULT 'DRAFT',
+                is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+                is_discontinued BOOLEAN NOT NULL DEFAULT FALSE,
+                is_shadow_copy BOOLEAN NOT NULL DEFAULT TRUE,
+                base_price DECIMAL(10,2) NOT NULL,
+                sale_price DECIMAL(10,2),
+                cost_price DECIMAL(10,2),
+                sales_count BIGINT NOT NULL DEFAULT 0,
+                view_count BIGINT NOT NULL DEFAULT 0,
+                catalog_version BIGINT,
+                source_system VARCHAR(32) NOT NULL DEFAULT 'CATALOG',
+                source_event_id VARCHAR(64),
+                source_trace_id VARCHAR(64),
+                checksum VARCHAR(128),
+                ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_synced_at TIMESTAMPTZ,
+                published_at TIMESTAMPTZ,
+                discontinued_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                version INTEGER NOT NULL DEFAULT 0,
+                CONSTRAINT fk_inventory_product_product_category FOREIGN KEY (category_id) REFERENCES inventory_product.category(id) ON DELETE RESTRICT,
+                CONSTRAINT fk_inventory_product_product_brand FOREIGN KEY (brand_id) REFERENCES inventory_product.brand(id) ON DELETE RESTRICT,
+                CONSTRAINT ck_inventory_product_price_valid CHECK (
+                  (sale_price IS NULL OR sale_price <= base_price) AND
+                  (cost_price IS NULL OR cost_price <= base_price)
+                )
+              );
+              CREATE UNIQUE INDEX IF NOT EXISTS uq_inventory_product_product_sku_lower ON inventory_product.product ((LOWER(sku)));
+              CREATE UNIQUE INDEX IF NOT EXISTS uq_inventory_product_product_name_per_brand ON inventory_product.product (brand_id, LOWER(name));
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_product_category_status ON inventory_product.product (category_id, publish_status, is_active);
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_product_brand_active ON inventory_product.product (brand_id, is_active);
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_product_name_lower ON inventory_product.product ((LOWER(name)));
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_product_featured ON inventory_product.product (is_featured, is_active);
+  - changeSet:
+      id: V0005-06-create-product-variant-table
+      author: copilot
+      changes:
+        - sql:
+            comment: Create product variant table with cascading deletes
+            sql: |
+              CREATE TABLE IF NOT EXISTS inventory_product.product_variant (
+                id UUID PRIMARY KEY,
+                product_id UUID NOT NULL,
+                variant_type VARCHAR(50) NOT NULL,
+                variant_value VARCHAR(100) NOT NULL,
+                sku VARCHAR(100),
+                additional_price DECIMAL(10,2) DEFAULT 0,
+                is_default BOOLEAN NOT NULL DEFAULT FALSE,
+                stock_quantity INTEGER DEFAULT 0,
+                source_system VARCHAR(32) NOT NULL DEFAULT 'CATALOG',
+                source_event_id VARCHAR(64),
+                checksum VARCHAR(128),
+                ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_synced_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                CONSTRAINT fk_inventory_product_variant_product FOREIGN KEY (product_id) REFERENCES inventory_product.product(id) ON DELETE CASCADE,
+                CONSTRAINT uq_inventory_product_variant UNIQUE (product_id, variant_type, variant_value)
+              );
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_variant_default ON inventory_product.product_variant (product_id, is_default);
+  - changeSet:
+      id: V0005-07-create-product-image-table
+      author: copilot
+      changes:
+        - sql:
+            comment: Create product image table with metadata for cache invalidation
+            sql: |
+              CREATE TABLE IF NOT EXISTS inventory_product.product_image (
+                id UUID PRIMARY KEY,
+                product_id UUID NOT NULL,
+                image_url VARCHAR(500) NOT NULL,
+                alt_text VARCHAR(255),
+                image_type VARCHAR(50),
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+                etag VARCHAR(128),
+                source_system VARCHAR(32) NOT NULL DEFAULT 'CATALOG',
+                source_event_id VARCHAR(64),
+                checksum VARCHAR(128),
+                ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_synced_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                CONSTRAINT fk_inventory_product_image_product FOREIGN KEY (product_id) REFERENCES inventory_product.product(id) ON DELETE CASCADE
+              );
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_image_primary ON inventory_product.product_image (product_id, is_primary);
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_image_sort ON inventory_product.product_image (product_id, sort_order);
+  - changeSet:
+      id: V0005-08-create-product-tag-table
+      author: copilot
+      changes:
+        - sql:
+            comment: Create product tag table enforcing uniqueness per tag
+            sql: |
+              CREATE TABLE IF NOT EXISTS inventory_product.product_tag (
+                product_id UUID NOT NULL,
+                tag VARCHAR(100) NOT NULL,
+                source_system VARCHAR(32) NOT NULL DEFAULT 'CATALOG',
+                source_event_id VARCHAR(64),
+                checksum VARCHAR(128),
+                ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_synced_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                PRIMARY KEY (product_id, tag),
+                CONSTRAINT fk_inventory_product_tag_product FOREIGN KEY (product_id) REFERENCES inventory_product.product(id) ON DELETE CASCADE
+              );
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_tag_tag ON inventory_product.product_tag (tag);
+  - changeSet:
+      id: V0005-09-create-product-additional-spec-table
+      author: copilot
+      changes:
+        - sql:
+            comment: Create product additional spec table for arbitrary key-value pairs
+            sql: |
+              CREATE TABLE IF NOT EXISTS inventory_product.product_additional_spec (
+                product_id UUID NOT NULL,
+                spec_key VARCHAR(100) NOT NULL,
+                spec_value VARCHAR(500),
+                source_system VARCHAR(32) NOT NULL DEFAULT 'CATALOG',
+                source_event_id VARCHAR(64),
+                checksum VARCHAR(128),
+                ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                last_synced_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                PRIMARY KEY (product_id, spec_key),
+                CONSTRAINT fk_inventory_product_additional_spec_product FOREIGN KEY (product_id) REFERENCES inventory_product.product(id) ON DELETE CASCADE
+              );
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_additional_spec_key ON inventory_product.product_additional_spec (spec_key);
+  - changeSet:
+      id: V0005-10-create-product-projection-audit-table
+      author: copilot
+      changes:
+        - sql:
+            comment: Create audit table for failed ingestion events
+            sql: |
+              CREATE TABLE IF NOT EXISTS inventory_product.product_projection_audit (
+                id VARCHAR(26) PRIMARY KEY,
+                source_event_id VARCHAR(64),
+                source_system VARCHAR(32) NOT NULL DEFAULT 'CATALOG',
+                payload JSONB,
+                error_code VARCHAR(64),
+                error_detail TEXT,
+                retryable BOOLEAN NOT NULL DEFAULT TRUE,
+                occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
+              CREATE INDEX IF NOT EXISTS idx_inventory_product_projection_audit_event ON inventory_product.product_projection_audit (source_event_id);
+  - changeSet:
+      id: V0005-11-create-sync-checkpoint-table
+      author: copilot
+      changes:
+        - sql:
+            comment: Create sync checkpoint table for batch backfills
+            sql: |
+              CREATE TABLE IF NOT EXISTS inventory_product.sync_checkpoint (
+                id VARCHAR(64) PRIMARY KEY,
+                last_processed_event_id VARCHAR(64),
+                last_payload_checksum VARCHAR(128),
+                last_processed_at TIMESTAMPTZ,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+              );
+  - changeSet:
+      id: V0005-12-register-update-triggers
+      author: copilot
+      changes:
+        - sql:
+            comment: Register updated_at triggers for mutable tables
+            sql: |
+              DROP TRIGGER IF EXISTS trg_inventory_product_brand_touch_updated_at ON inventory_product.brand;
+              CREATE TRIGGER trg_inventory_product_brand_touch_updated_at
+              BEFORE UPDATE ON inventory_product.brand
+              FOR EACH ROW EXECUTE FUNCTION inventory_product.touch_updated_at();
+
+              DROP TRIGGER IF EXISTS trg_inventory_product_category_touch_updated_at ON inventory_product.category;
+              CREATE TRIGGER trg_inventory_product_category_touch_updated_at
+              BEFORE UPDATE ON inventory_product.category
+              FOR EACH ROW EXECUTE FUNCTION inventory_product.touch_updated_at();
+
+              DROP TRIGGER IF EXISTS trg_inventory_product_product_touch_updated_at ON inventory_product.product;
+              CREATE TRIGGER trg_inventory_product_product_touch_updated_at
+              BEFORE UPDATE ON inventory_product.product
+              FOR EACH ROW EXECUTE FUNCTION inventory_product.touch_updated_at();
+
+              DROP TRIGGER IF EXISTS trg_inventory_product_variant_touch_updated_at ON inventory_product.product_variant;
+              CREATE TRIGGER trg_inventory_product_variant_touch_updated_at
+              BEFORE UPDATE ON inventory_product.product_variant
+              FOR EACH ROW EXECUTE FUNCTION inventory_product.touch_updated_at();
+
+              DROP TRIGGER IF EXISTS trg_inventory_product_image_touch_updated_at ON inventory_product.product_image;
+              CREATE TRIGGER trg_inventory_product_image_touch_updated_at
+              BEFORE UPDATE ON inventory_product.product_image
+              FOR EACH ROW EXECUTE FUNCTION inventory_product.touch_updated_at();
+
+              DROP TRIGGER IF EXISTS trg_inventory_product_tag_touch_updated_at ON inventory_product.product_tag;
+              CREATE TRIGGER trg_inventory_product_tag_touch_updated_at
+              BEFORE UPDATE ON inventory_product.product_tag
+              FOR EACH ROW EXECUTE FUNCTION inventory_product.touch_updated_at();
+
+              DROP TRIGGER IF EXISTS trg_inventory_product_additional_spec_touch_updated_at ON inventory_product.product_additional_spec;
+              CREATE TRIGGER trg_inventory_product_additional_spec_touch_updated_at
+              BEFORE UPDATE ON inventory_product.product_additional_spec
+              FOR EACH ROW EXECUTE FUNCTION inventory_product.touch_updated_at();

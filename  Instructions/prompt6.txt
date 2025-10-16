@@ -1,0 +1,93 @@
+Proceed to create 02-USER-MANAGEMENT spec (can scaffold with event catalog + RBAC/audit interactions).
+
+---
+
+Add mermaid class/sequence/ER diagrams
+Provide Flyway migration DDL draft
+Flesh anonymization batch workflow & runbook
+Add concrete metric name rationale & PromQL examples
+
+Please do all of the above.
+
+------------
+
+Please carefully verify that, as a comprehensive microservices design document, 
+there are no mistakes, no missing items, and no sections that require additional detail. 
+Update the document as needed. 
+
+-----------
+
+"""""A companion runbook for DLQ triage.
+Migration of these additions into a shared template for future services."""" 
+Please do the above?
+
+-----------
+
+Please carefully review the detailed design documents for microservices 01 through 13 and ensure that the following five components are properly included in each specification:
+
+* RESTful Endpoints
+  Presented as a Markdown table listing all provided endpoints.
+* Architecture Diagram
+  Described using Mermaid syntax to visualize the overall structure.
+* Class Diagram
+  Illustrated with Mermaid syntax to show the internal class relationships.
+* Sequence Diagram
+  Created using Mermaid syntax to represent the flow of interactions.
+* ER Diagram
+  Defined using Mermaid syntax to show the entity relationships in the data model.
+
+If any of these components are missing, please revise the documents to ensure all five are appropriately included in the correct sections.
+
+
+
+
+現在 Keycloak で実装している認証サービスですが、Azure の EntraID で
+認証ができるようにしたいと思います。
+Keycloak から EntraID にし、サービスは Azure Kubernetes Service に
+デプロイするために、現在の実装を詳しく調査し、既存の実装に対して
+具体的にどのような作業や修正が必要かを、できる限り詳しく、
+そして詳しい手順を update-entraid-k8s.md のドキュメントにまとめてください。
+手順は Phase 毎に分けて記述してください。
+
+ーーーーーーーーーーーーーーーーーーーーーーーーーーーーーーーーーーー
+あなたは DevOps エンジニアです。以下のリポジトリをチェックアウト済みとします。
+
+- リポジトリ: `Spec-Driven-Dev`
+- 手順書: `update-entraid-k8s.md`
+
+目的:
+1. Keycloak ベースの認証サービスを Azure Entra ID に移行する。
+2. 認証サービスを Azure Kubernetes Service (AKS) に展開する。
+3. 手順書に記載された Phase 0～5 を順番に完遂し、付録のチェックリストで完了判定する。
+
+作業手順:
+1. `update-entraid-k8s.md` を熟読し、Phase 0 から順に実施してください。  
+2. 各 Phase では以下を必ず報告してください。
+   - 目的と完了条件の再確認
+   - 実際に実行したコマンドや設定ファイルの変更（差分、パス付き）
+   - 検証方法とその結果（ログの抜粋、スクリーンショット等）
+   - 発生した問題と解決策
+   - 次の Phase へ進む前に必要な承認や残課題
+3. 付録 B のチェックリスト項目を満たしたら ✔ を付けてください。
+4. 各 Phase が完了したら、私のレビューを待ってから次へ進んでください。
+
+制約:
+- 安全な手順・ロールバック戦略を常に確認し、リスクがある手順は事前に報告すること。
+- 秘密情報は直接表示せず、Key Vault など安全な保管場所を使用すること。
+- コマンドは macOS (zsh) を前提に記述してください。
+- Azure CLI を実際に実行し、成功した結果だけを段階的に、 update-process-evidence.md に記述して、そのコマンドの実行の目的も記述することで、後から具体的にどのような作業を行なっているのかを参照できるようにしてください。
+- 検証ではリソース・グループとして rg-yoshio-skishop を作成し必要なリソースは全てのこのリソース・グループ配下に作成してください
+
+最初のタスク:
+- まずは Phase 0 を開始し、現状調査の結果を報告してください。
+
+
+########################################
+Azure 環境では Azure PostgreSQL Flexible Server をデプロイし、
+Azure 上の PostgreSQL Flexible Serverを参照するようにしてください。
+また、その際 Azure 環境では EntraID による System Managed Identity を
+利用してサービスから PostgreSQL Server にパスワードレスで接続できるよう
+環境構築とソースコードをパスワード・レス対応にしてください。
+Azure PostgreSQL Flexible Server は Azure CLIで構築し、
+AKS 上のサービスと正しく連携できるように Azure のベストプラクティスに基づいて
+構築してください。

@@ -1,0 +1,200 @@
+spring:
+  application:
+    name: user-management-service
+  datasource:
+    url: jdbc:postgresql://${USER_MANAGEMENT_DB_HOST:localhost}:${USER_MANAGEMENT_DB_PORT:5432}/user_management
+    username: ${USER_MANAGEMENT_DB_USERNAME:usermgmt}
+    password: ${USER_MANAGEMENT_DB_PASSWORD:password}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+  data:
+    redis:
+      host: ${USER_MANAGEMENT_REDIS_HOST:localhost}
+      port: ${USER_MANAGEMENT_REDIS_PORT:6379}
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: never
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+server:
+  port: 8081
+  servlet:
+    context-path: /
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  metrics:
+    tags:
+      service: user-management-service
+    export:
+      azuremonitor:
+        enabled: ${AZURE_MONITOR_METRICS_ENABLED:false}
+        instrumentation-key: ${AZURE_MONITOR_INSTRUMENTATION_KEY:}
+        step: PT1M
+  tracing:
+    enabled: ${USER_MANAGEMENT_TRACING_ENABLED:true}
+    sampling:
+      probability: ${USER_MANAGEMENT_TRACING_SAMPLING:1.0}
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4317}
+      protocol: grpc
+      timeout: PT5S
+    metrics:
+      enabled: false
+
+resilience4j:
+  retry:
+    instances:
+      profile-read:
+        max-attempts: ${RESILIENCE_PROFILE_READ_MAX_ATTEMPTS:3}
+        wait-duration: ${RESILIENCE_PROFILE_READ_WAIT:PT0.15S}
+      outbox-publish:
+        max-attempts: ${RESILIENCE_OUTBOX_PUBLISH_MAX_ATTEMPTS:4}
+        wait-duration: ${RESILIENCE_OUTBOX_PUBLISH_WAIT:PT0.25S}
+        retry-exceptions:
+          - org.springframework.dao.DataAccessException
+          - com.azure.messaging.servicebus.ServiceBusException
+          - com.azure.core.exception.AzureException
+      session-activity:
+        max-attempts: ${RESILIENCE_SESSION_ACTIVITY_MAX_ATTEMPTS:3}
+        wait-duration: ${RESILIENCE_SESSION_ACTIVITY_WAIT:PT0.2S}
+  circuitbreaker:
+    instances:
+      profile-read:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: ${RESILIENCE_PROFILE_READ_WINDOW_SIZE:20}
+        minimum-number-of-calls: ${RESILIENCE_PROFILE_READ_MIN_CALLS:5}
+        failure-rate-threshold: ${RESILIENCE_PROFILE_READ_FAILURE_THRESHOLD:50}
+        wait-duration-in-open-state: ${RESILIENCE_PROFILE_READ_OPEN_STATE:PT30S}
+        permitted-number-of-calls-in-half-open-state: ${RESILIENCE_PROFILE_READ_HALF_OPEN:3}
+        record-exceptions:
+          - org.springframework.dao.DataAccessException
+      outbox-publish:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: ${RESILIENCE_OUTBOX_PUBLISH_WINDOW_SIZE:20}
+        minimum-number-of-calls: ${RESILIENCE_OUTBOX_PUBLISH_MIN_CALLS:5}
+        failure-rate-threshold: ${RESILIENCE_OUTBOX_PUBLISH_FAILURE_THRESHOLD:40}
+        wait-duration-in-open-state: ${RESILIENCE_OUTBOX_PUBLISH_OPEN_STATE:PT20S}
+        permitted-number-of-calls-in-half-open-state: ${RESILIENCE_OUTBOX_PUBLISH_HALF_OPEN:2}
+        record-exceptions:
+          - com.azure.messaging.servicebus.ServiceBusException
+          - com.azure.core.exception.AzureException
+      session-activity:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: ${RESILIENCE_SESSION_ACTIVITY_WINDOW_SIZE:15}
+        minimum-number-of-calls: ${RESILIENCE_SESSION_ACTIVITY_MIN_CALLS:5}
+        failure-rate-threshold: ${RESILIENCE_SESSION_ACTIVITY_FAILURE_THRESHOLD:60}
+        wait-duration-in-open-state: ${RESILIENCE_SESSION_ACTIVITY_OPEN_STATE:PT15S}
+        permitted-number-of-calls-in-half-open-state: ${RESILIENCE_SESSION_ACTIVITY_HALF_OPEN:2}
+        record-exceptions:
+          - com.azure.messaging.servicebus.ServiceBusException
+  bulkhead:
+    instances:
+      profile-cache:
+        max-concurrent-calls: ${RESILIENCE_PROFILE_CACHE_MAX_CONCURRENCY:120}
+        max-wait-duration: ${RESILIENCE_PROFILE_CACHE_MAX_WAIT:PT0S}
+      outbox-publish:
+        max-concurrent-calls: ${RESILIENCE_OUTBOX_PUBLISH_MAX_CONCURRENCY:25}
+        max-wait-duration: ${RESILIENCE_OUTBOX_PUBLISH_MAX_WAIT:PT2S}
+
+logging:
+  level:
+    com.skishop.platform.usermanagement: INFO
+
+features:
+  FEAT_USER_PROFILE_PATCH: false
+  FEAT_USER_DUAL_APPROVAL_ROLE_GRANT: false
+
+security:
+  keys:
+    vault:
+      enabled: ${USER_MANAGEMENT_KEY_VAULT_ENABLED:false}
+      url: ${USER_MANAGEMENT_KEY_VAULT_URL:}
+    encryption:
+      active-key-id: ${USER_MANAGEMENT_PRIVACY_KEY_ID:local-aes-key}
+      local-keys:
+        local-aes-key: ${USER_MANAGEMENT_PRIVACY_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+    signing:
+      active-key-id: ${USER_MANAGEMENT_EVENT_SIGNING_KEY_ID:local-hmac-key}
+      local-keys:
+        local-hmac-key: ${USER_MANAGEMENT_EVENT_SIGNING_KEY:c2lnbmluZy1zZWNyZXQtMDEyMzQ1Njc4OWFiY2RlZg==}
+
+privacy:
+  batch:
+    enabled: ${USER_MANAGEMENT_PRIVACY_BATCH_ENABLED:true}
+    chunk-size: ${USER_MANAGEMENT_PRIVACY_CHUNK_SIZE:25}
+    max-retries: ${USER_MANAGEMENT_PRIVACY_MAX_RETRIES:3}
+    schedule-interval: ${USER_MANAGEMENT_PRIVACY_BATCH_INTERVAL:PT15M}
+    backup-retention: ${USER_MANAGEMENT_PRIVACY_BACKUP_RETENTION:PT720H}
+
+azure:
+  servicebus:
+    enabled: ${AZURE_SERVICEBUS_ENABLED:true}
+    connection-string: ${AZURE_SERVICEBUS_CONNECTION_STRING:Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;}
+    fully-qualified-namespace: ${AZURE_SERVICEBUS_FULLY_QUALIFIED_NAMESPACE:localhost}
+    session-activity:
+      enabled: ${AZURE_SERVICEBUS_SESSION_ACTIVITY_ENABLED:false}
+      topic: ${AZURE_SERVICEBUS_SESSION_ACTIVITY_TOPIC:identity.session.v1}
+      subscription: ${AZURE_SERVICEBUS_SESSION_ACTIVITY_SUBSCRIPTION:user-management}
+      max-concurrent-calls: ${AZURE_SERVICEBUS_SESSION_ACTIVITY_MAX_CONCURRENT:2}
+      prefetch-count: ${AZURE_SERVICEBUS_SESSION_ACTIVITY_PREFETCH:10}
+
+preferences:
+  rate-limiter:
+    enabled: ${USER_MANAGEMENT_PREFERENCE_RATE_LIMIT_ENABLED:true}
+    limit: ${USER_MANAGEMENT_PREFERENCE_RATE_LIMIT:20}
+    window: ${USER_MANAGEMENT_PREFERENCE_RATE_WINDOW:PT1M}
+    retry-after: ${USER_MANAGEMENT_PREFERENCE_RATE_RETRY:PT30S}
+
+notification:
+  contact-bounce:
+    reverify-delay: ${NOTIFICATION_CONTACT_BOUNCE_REVERIFY_DELAY:PT24H}
+    fully-qualified-namespace: ${AZURE_SERVICEBUS_NAMESPACE:}
+    connection-string: ${AZURE_SERVICEBUS_CONNECTION_STRING:}
+    topics:
+      profile: ${AZURE_SERVICEBUS_TOPIC_PROFILE:user.profile.v1}
+      role: ${AZURE_SERVICEBUS_TOPIC_ROLE:user.role.v1}
+    publisher:
+      enabled: ${AZURE_SERVICEBUS_PUBLISHER_ENABLED:true}
+      batch-size: ${AZURE_SERVICEBUS_PUBLISHER_BATCH_SIZE:50}
+      poll-interval: ${AZURE_SERVICEBUS_PUBLISHER_POLL_INTERVAL:PT5S}
+      max-retries: ${AZURE_SERVICEBUS_PUBLISHER_MAX_RETRIES:5}
+    retry:
+      max-attempts: ${AZURE_SERVICEBUS_PUBLISHER_MAX_ATTEMPTS:3}
+      initial-backoff: ${AZURE_SERVICEBUS_PUBLISHER_INITIAL_BACKOFF:PT0.1S}
+      max-backoff: ${AZURE_SERVICEBUS_PUBLISHER_MAX_BACKOFF:PT2S}
+    notification-bounce:
+      enabled: ${AZURE_SERVICEBUS_NOTIFICATION_BOUNCE_ENABLED:false}
+      topic: ${AZURE_SERVICEBUS_NOTIFICATION_BOUNCE_TOPIC:notification.contact.v1}
+      subscription: ${AZURE_SERVICEBUS_NOTIFICATION_BOUNCE_SUBSCRIPTION:user-management}
+      max-concurrent-calls: ${AZURE_SERVICEBUS_NOTIFICATION_BOUNCE_MAX_CONCURRENT:2}
+      prefetch-count: ${AZURE_SERVICEBUS_NOTIFICATION_BOUNCE_PREFETCH:10}
+
+user-management:
+  security:
+    enabled: ${USER_MANAGEMENT_SECURITY_ENABLED:true}
+    basic:
+      enabled: ${USER_MANAGEMENT_SECURITY_BASIC_ENABLED:true}
+      username: ${USER_MANAGEMENT_SECURITY_BASIC_USERNAME:admin}
+      password: ${USER_MANAGEMENT_SECURITY_BASIC_PASSWORD:{noop}admin123!}
+      roles: ${USER_MANAGEMENT_SECURITY_BASIC_ROLES:ADMIN}

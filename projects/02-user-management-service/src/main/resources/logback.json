@@ -1,0 +1,12 @@
+{
+  "info": "Placeholder for JSON logging configuration. Delete once service defines a concrete alternative.",
+  "logging": {
+    "level": "INFO",
+    "appender": {
+      "type": "console",
+      "encoder": {
+        "pattern": "%d{ISO8601_OFFSET_DATE_TIME} %-5level %logger{36} - %msg%n"
+      }
+    }
+  }
+}

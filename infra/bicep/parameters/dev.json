@@ -1,0 +1,152 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": {
+      "value": "japaneast"
+    },
+    "subscriptionId": {
+      "value": "acc75193-eb5a-48e1-b9a7-401e1a2bde7e"
+    },
+    "tenantId": {
+      "value": "387983da-7148-439a-8ff1-61869f94518d"
+    },
+    "tags": {
+      "value": {
+        "environment": "dev",
+        "system": "authentication-service7"
+      }
+    },
+    "vnetName": {
+      "value": "vnet-yoshio-ski-shop7"
+    },
+    "vnetAddressPrefix": {
+      "value": "10.90.0.0/16"
+    },
+    "aksSubnetName": {
+      "value": "subnet-yosshio-aks7"
+    },
+    "aksSubnetPrefix": {
+      "value": "10.90.0.0/20"
+    },
+    "dbSubnetName": {
+      "value": "subnet-yoshio-db7"
+    },
+    "dbSubnetPrefix": {
+      "value": "10.90.32.0/22"
+    },
+    "privateDnsLinkName": {
+      "value": "postgres-dns-link7"
+    },
+    "createGatewaySubnet": {
+      "value": true
+    },
+    "gatewaySubnetPrefix": {
+      "value": "10.90.48.0/24"
+    },
+    "managedIdentityName": {
+      "value": "mi-ski-shop-yoshio7"
+    },
+    "postgresServerName": {
+      "value": "pg-ski-shop-yoshio7"
+    },
+    "postgresSkuName": {
+      "value": "Standard_D2ds_v4"
+    },
+    "postgresTier": {
+      "value": "GeneralPurpose"
+    },
+    "postgresVersion": {
+      "value": "16"
+    },
+    "postgresStorageSizeGB": {
+      "value": 128
+    },
+    "postgresAdministratorLogin": {
+      "value": "authadmin"
+    },
+    "postgresAdministratorPassword": {
+      "value": "ChangeMe123!"
+    },
+    "aadAdministratorObjectId": {
+      "value": "26034655-f416-4b04-9421-5d247492f41d"
+    },
+    "aadAdministratorPrincipalName": {
+      "value": "tyoshio2002_yahoo.co.jp#EXT#@tyoshio2002yahooco.onmicrosoft.com"
+    },
+    "aadAdministratorPrincipalType": {
+      "value": "User"
+    },
+    "keyVaultName": {
+      "value": "kv-ski-shop-yoshio7a"
+    },
+    "createStorageAccount": {
+      "value": true
+    },
+    "storageAccountName": {
+      "value": "stauthskishopdev7"
+    },
+    "storageAccountSkuName": {
+      "value": "Standard_LRS"
+    },
+    "acrName": {
+      "value": "skishopacr7"
+    },
+    "aksClusterName": {
+      "value": "yoshio-aks-ski-shop7"
+    },
+    "aksDnsPrefix": {
+      "value": "yoshio-aks-ski-shop7"
+    },
+    "aksNodeCount": {
+      "value": 2
+    },
+    "aksNodeVmSize": {
+      "value": "Standard_D4s_v4"
+    },
+    "logAnalyticsWorkspaceName": {
+      "value": "log-aks-ski-shop7"
+    },
+    "fluxGitRepositoryUrl": {
+      "value": "https://github.com/yoterada/Spec-Driven-Dev.git"
+    },
+    "fluxKustomizationPath": {
+      "value": "infra/flux/authentication-service/overlays/dev"
+    },
+    "provisionRedisFlux": {
+      "value": true
+    },
+    "redisGitRepositoryUrl": {
+      "value": "https://github.com/yoterada/Spec-Driven-Dev.git"
+    },
+    "redisGitPath": {
+      "value": "infra/flux/authentication-service/base"
+    },
+    "deployVpnGateway": {
+      "value": false
+    },
+    "vpnGatewayName": {
+      "value": "yoshio-aks-ski-shop-p2s-gw7"
+    },
+    "vpnPublicIpName": {
+      "value": "yoshio-aks-ski-shop-vpn-pip7"
+    },
+    "vpnClientAddressPrefixes": {
+      "value": [
+        "172.16.10.0/24"
+      ]
+    },
+    "runDbInitScript": {
+      "value": false
+    },
+    "dbInitDatabaseName": {
+      "value": "auth_service7"
+    },
+    "dbInitSchemaName": {
+      "value": "auth"
+    },
+    "dbInitRolePrincipalName": {
+      "value": "mi-ski-shop-yoshio7"
+    }
+  }
+}

@@ -1,0 +1,179 @@
+spring:
+  config:
+    activate:
+      on-profile: local
+  application:
+    name: inventory-management-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:inventory}
+    username: ${DB_USER:inventory_user}
+    password: ${DB_PASSWORD:inventory_password}
+    hikari:
+      maximum-pool-size: ${DB_MAX_POOL_SIZE:10}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:30000}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: inventory
+      hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
+      hibernate.jdbc.time_zone: UTC
+      hibernate.jdbc.lob.non_contextual_creation: true
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    default-schema: inventory
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUTH_ISSUER_URI:http://auth-keycloak:8085/realms/skishop}
+          jwk-set-uri: ${AUTH_JWK_SET_URI:http://auth-keycloak:8085/realms/skishop/protocol/openid-connect/certs}
+inventory:
+  cache:
+    availability-ttl: ${INVENTORY_CACHE_AVAILABILITY_TTL:PT5M}
+    product-ttl: ${INVENTORY_CACHE_PRODUCT_TTL:PT15M}
+  feature-flags:
+    priority-rules-enabled: true
+    product-projection-enabled: true
+    product-crud-enabled: true
+    bundle-availability-inactive-block-enabled: false
+  product:
+    module:
+      enabled: true
+    sync:
+      chaos-drill-enabled: false
+  catalog:
+    base-url: ${CATALOG_API_BASE_URL:http://localhost:8083}
+    include: ${CATALOG_API_INCLUDE:variants,images,tags,specs}
+    backfill-page-size: ${CATALOG_API_PAGE_SIZE:100}
+    request-timeout: ${CATALOG_API_TIMEOUT:2s}
+    scheduler-pool-size: ${CATALOG_API_SCHEDULER_POOL_SIZE:4}
+  reservations:
+    default-ttl-seconds: ${INVENTORY_RESERVATION_TTL_SECONDS:900}
+    max-ttl-seconds: ${INVENTORY_RESERVATION_MAX_TTL_SECONDS:3600}
+    idempotency-ttl-seconds: ${INVENTORY_RESERVATION_IDEMPOTENCY_TTL_SECONDS:1800}
+    expiry-sweep-interval: ${INVENTORY_RESERVATION_EXPIRY_SWEEP_INTERVAL:PT1M}
+  messaging:
+    enabled: ${INVENTORY_MESSAGING_ENABLED:false}
+    topic-reservation: ${INVENTORY_SERVICE_BUS_TOPIC_RESERVATION:inventory.reservation.v1}
+    topic-stock: ${INVENTORY_SERVICE_BUS_TOPIC_STOCK:inventory.stock.v1}
+    topic-product: ${INVENTORY_SERVICE_BUS_TOPIC_PRODUCT:inventory.product.v1}
+    producer-namespace: ${INVENTORY_SERVICE_BUS_PRODUCER:inventory-management-service}
+    sender:
+      reservation: ${INVENTORY_SERVICE_BUS_SENDER_RESERVATION:}
+      stock: ${INVENTORY_SERVICE_BUS_SENDER_STOCK:}
+      product: ${INVENTORY_SERVICE_BUS_SENDER_PRODUCT:}
+    command:
+      catalog-queue: ${INVENTORY_SERVICE_BUS_CATALOG_COMMAND_QUEUE:catalog.product.command.v1}
+      sender: ${INVENTORY_SERVICE_BUS_CATALOG_COMMAND_SENDER:}
+    consumer:
+      catalog-topic: ${INVENTORY_CATALOG_TOPIC:catalog.product.v1}
+      catalog-subscription: ${INVENTORY_CATALOG_SUBSCRIPTION:inventory-service}
+      sales-topic: ${INVENTORY_SALES_TOPIC:sales.order.v1}
+      sales-subscription: ${INVENTORY_SALES_SUBSCRIPTION:inventory-service}
+      delivery-topic: ${INVENTORY_DELIVERY_TOPIC:delivery.shipment.v1}
+      delivery-subscription: ${INVENTORY_DELIVERY_SUBSCRIPTION:inventory-service}
+      returns-topic: ${INVENTORY_RETURNS_TOPIC:support.rma.v1}
+      returns-subscription: ${INVENTORY_RETURNS_SUBSCRIPTION:inventory-service}
+  replenishment:
+    enabled: ${INVENTORY_REPLENISHMENT_ENABLED:true}
+    default-lead-time-days: ${INVENTORY_REPLENISHMENT_LEAD_TIME_DAYS:5}
+    evaluation-interval: ${INVENTORY_REPLENISHMENT_EVAL_INTERVAL:PT10M}
+product:
+  datasource:
+    url: jdbc:postgresql://${PRODUCT_DB_HOST:localhost}:${PRODUCT_DB_PORT:5435}/${PRODUCT_DB_NAME:product}
+    username: ${PRODUCT_DB_USER:product_user}
+    password: ${PRODUCT_DB_PASSWORD:product_password}
+    hikari:
+      maximum-pool-size: ${PRODUCT_DB_MAX_POOL_SIZE:10}
+      connection-timeout: ${PRODUCT_DB_CONNECTION_TIMEOUT_MS:30000}
+  jpa:
+    properties:
+      hibernate.default_schema: product
+      hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
+      hibernate.jdbc.time_zone: UTC
+      hibernate.jdbc.lob.non_contextual_creation: true
+  liquibase:
+    change-log: classpath:db/product/db.changelog-master.yaml
+    default-schema: product
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6381}
+    password: ${REDIS_PASSWORD:}
+    timeout: ${REDIS_TIMEOUT:5000ms}
+    ssl: ${REDIS_SSL:false}
+  cache:
+    type: redis
+  batch:
+    job:
+      enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUTH_ISSUER_URI:http://auth-keycloak:8085/realms/skishop}
+          jwk-set-uri: ${AUTH_JWK_SET_URI:http://auth-keycloak:8085/realms/skishop/protocol/openid-connect/certs}
+
+server:
+  port: ${SERVER_PORT:8082}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      # show-details: when_authorized
+
+logging:
+  level:
+    root: INFO
+    com.skishop.platform.inventory: DEBUG
+  pattern:
+    console: "%d{ISO8601} %5p [%X{traceId:-}] [%t] %c - %m%n"
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+azure:
+  app-configuration:
+    endpoint: ${AZURE_APP_CONFIG_ENDPOINT:}
+  keyvault:
+    uri: ${AZURE_KEY_VAULT_URI:}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      catalogProductClient:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 20
+        failureRateThreshold: 20
+        waitDurationInOpenState: 30s
+        permittedNumberOfCallsInHalfOpenState: 3
+        minimumNumberOfCalls: 10
+  retry:
+    instances:
+      catalogProductClient:
+        maxAttempts: 3
+        waitDuration: 200ms
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+        randomizationFactor: 0.5
+  timelimiter:
+    instances:
+      catalogProductClient:
+        timeoutDuration: 2s
+  bulkhead:
+    instances:
+      catalogProductClient:
+        maxConcurrentCalls: 10
+        maxWaitDuration: 0
+

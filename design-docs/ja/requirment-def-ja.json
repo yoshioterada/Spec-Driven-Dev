@@ -1,0 +1,186 @@
+{
+  "arguments": {
+    "input_data": {
+      "system_name": "SkiShopEcommercePlatform",
+      "business_domain": "スキー／スノーボード用品のECおよび店舗連携型販売・サービスプラットフォーム",
+      "primary_functions": [
+        "ユーザー認証と認可（Azure Entra ID の JWT／RBAC）",
+        "カテゴリ／用途／技術レベルによるファセット検索を備えた商品閲覧",
+        "リアルタイム在庫表示、予約（アロケーション）、安全在庫管理",
+        "価格設定、プロモーション、クーポン、会員ランク別ポイント適用",
+        "ショッピングカート／チェックアウト／分割・多段階決済オーケストレーション",
+        "注文管理（分散トランザクション、部分出荷、予約注文、事前予約）",
+        "仕入管理、在庫欠品アラート、自動補充シグナル",
+        "配送／店舗受け取り／出荷追跡／複数倉庫連携",
+        "返品、交換、サイズ交換、RMA 管理",
+        "セット・バンドル構成（例：スキー＋ビンディング＋ブーツ）",
+        "レンタル／チューニング／ワックスなどのサービスアイテム付帯",
+        "AI アドバイス（サイズ／モデル推薦、スキー場情報、構成提案）",
+        "ポイント管理（Basic／Bronze／Silver／Gold／Platinum ランク）",
+        "クーポン／キャンペーン（期間、時間帯、併用制御）",
+        "注文／配送／在庫イベント向けのメール／プッシュ／Webhook 通知",
+        "分析、需要予測、プレシーズン予約分析、KPI ダッシュボード",
+        "アクセス監査、セキュリティ／コンプライアンス、集中ログ管理",
+        "シーズン別商品マスタ（モデルイヤー区別、旧在庫対応）",
+        "将来拡張：マルチブランド／外貨／マーケットプレイス連携"
+      ],
+      "target_users": [
+        "スキー愛好家",
+        "初心者ユーザー",
+        "スキー／スノーボード競技者",
+        "スキーショップ店頭スタッフ",
+        "システム管理者／運用担当者"
+      ],
+      "expected_users": "ピークシーズン月間アクティブ 50,000 人以上／年間総ユーザー 120,000 人以上",
+      "target_regions": "主に日本（将来：APAC のスキーリゾート地域）",
+      "microservices": {
+        "Authentication Service": "Java 21、Spring Boot 3.5.6、Azure Entra ID JWT 認証／認可、トークンリフレッシュ、オプションで MFA",
+        "User Management Service": "Java 21、Spring Boot 3.5.6、ユーザーの作成／更新／削除／無効化、RBAC ロール（customer／staff／admin／support）、権限操作の監査ログ",
+        "Inventory Management Service": "Java 21、Spring Boot 3.5.6、JPA＋PostgreSQL 在庫：商品（スキー、スノーボード、ブーツ（スキー／ボード）、ストック、ゴーグル、グローブ、ウェア（スキー／ボード）、ヘルメット、プロテクター、バッグ、ワックス、チューニングツール、ビンディング）；対象セグメント（レーシング／上級／中級／初級／キッズ／女性向け）；バンドル商品；在庫アロケーション／予約；価格／割引／税計算；シーズン／モデルイヤー属性",
+        "Sales Management Service": "Java 21、Spring Boot 3.5.6、注文ライフサイクル（NEW／CONFIRMED／PAYMENT_PENDING／INVENTORY_ALLOCATED／FULFILLMENT_PREP／PARTIALLY_SHIPPED／SHIPPED／CLOSED／CANCELED）、分散トランザクション、仕入（発注）管理、予約販売、事前注文ロック、イベント駆動更新",
+        "Payment Cart Service": "Java 21、Spring Boot 3.5.6、カート追加／更新／削除／クリア、チェックアウト、決済ゲートウェイ連携（例：Stripe／Adyen）、オーソリ／キャプチャ、ポイント／クーポン適用計算、複数決済手段の組み合わせ（ポイント＋カード）",
+        "Point Service": "Java 21、Spring Boot 3.5.6、ランク閾値（Basic、Bronze、Silver、Gold、Platinum）、購入／レビュー／キャンペーンによる付与、失効バッチ、ポイント履歴 API",
+        "Coupon Service": "Java 21、Spring Boot 3.5.6、期間／曜日／時間帯、カテゴリ／ブランド条件、併用ルール、最大割引上限、発行／利用履歴、ターゲット配布、A/B テスト",
+        "AI Advise Service": "Java 21、Spring Boot 3.5.6、LangChain4j＋ベクター検索（商品属性／ユーザー行動）、サイズ／モデル推薦、スキー場コンディション情報、関連アクセサリー提案",
+        "Delivery Service": "Java 21、Spring Boot 3.5.6、出荷指示、ラベル生成、キャリア連携（ヤマト／佐川など）、トラッキング更新、店舗受け取りワークフロー、複数倉庫のソース選択",
+        "Support Service": "Java 21、Spring Boot 3.5.6、返品／交換／RMA／サイズ交換プロセス、理由コード、再販可否判定、AI サポート（FAQ、一次トリアージ）、品質不具合分析",
+        "Frontend Service": "Next.js、React、TypeScript、Heroicons、Headless UI（顧客／管理バックオフィス）、レスポンシブ対応、アクセシビリティ、セッション連携",
+        "Search/Recommendation Service": "Java 21、Spring Boot 3.5.6、全文・ファセット検索、SKU 属性フィルタ（長さ／フレックス／サイズ）、人気度と行動に基づくレコメンド",
+        "Notification Service": "Java 21、Spring Boot 3.5.6、メール／プッシュ／Webhook 送信、テンプレート管理、再試行／デッドレター処理、購読設定",
+        "Analytics Service": "Java 21、Spring Boot 3.5.6、売上／KPI／季節トレンド、需要・在庫回転、クーポン効果、ポイント消費率、顧客 LTV",
+        "Logging & Audit Service": "Java 21、Spring Boot 3.5.6、集中ログ収集、監査証跡、セキュリティイベント、変更履歴追跡"
+      },
+      "data_storage_requirements": {
+        "primary": "PostgreSQL（注文／在庫／価格／ユーザー／ポイント）",
+        "cache": "Redis（セッション、カート、余剰在庫キャッシュ、レート制限）",
+        "search": "Azure Cognitive Search または OpenSearch（商品／コンテンツインデックス）",
+        "timeseries": "Azure Data Explorer／InfluxDB（在庫／需要／アクセス時系列）",
+        "secure": "Azure Key Vault（シークレット／証明書）",
+        "blob": "Azure Blob Storage（商品画像、チューニング前後の写真、添付ファイル）",
+        "analytics_dw": "Azure Synapse／Delta Lake（BI／モデル学習）"
+      },
+      "external_integrations": [
+        "決済ゲートウェイ（Stripe／Adyen／PayPay）",
+        "物流キャリア API（ヤマト運輸、佐川急便、日本郵便）",
+        "税率／インボイス API（日本の消費税）",
+        "天候／積雪・スキー場情報 API",
+        "メール／プッシュ通知（SendGrid、Azure Communication Services）",
+        "レコメンド／ML パイプライン（将来の Azure ML）",
+        "監視／ログ（Azure Monitor／Application Insights）",
+        "為替レート API（将来の多通貨対応）",
+        "カスタマーサポートチャット（外部ヘルプデスク SaaS 任意）"
+      ],
+      "security_requirements": [
+        "個人情報保護法への準拠（顧客氏名／住所／連絡先）",
+        "PCI DSS 対象範囲を最小化するためにクレジットカード情報を直接保存しない（トークナイゼーション）",
+        "RBAC＋最小権限＋監査ログ（注文／在庫／価格変更）",
+        "データの暗号化（TDE）および通信時の TLS 1.2 以上",
+        "レート制限／ボット対策／CSRF／XSS／SQL インジェクション防止",
+        "API キーとシークレット管理は Azure Key Vault で実施",
+        "注文／決済イベントの完全性検証（ハッシュ署名）",
+        "個人データ削除／匿名化（アカウント退会時）",
+        "運用アクセスには MFA を必須化"
+      ],
+      "non_functional_requirements": {
+        "response_time_p95": "< 800ms（商品検索／カート操作）",
+        "checkout_response_time_p95": "< 1200ms（外部決済待ちを除く）",
+        "concurrent_users_peak": "20,000",
+        "throughput_orders_peak_per_min": "> 600",
+        "availability": "99.95%（ピークシーズン 11〜2 月に強化された SLO）",
+        "scalability": "ブラックフライデー／年末年始セール時に水平 3 倍スケール",
+        "data_retention_orders": "7 年間（法令および財務監査）",
+        "log_retention_audit": "1 年",
+        "backup_frequency": "増分は毎時／フルは毎日",
+        "rpo": "< 15 分",
+        "rto": "< 60 分",
+        "observability": "全サービスで分散トレーシング（OpenTelemetry）、メトリクス、構造化ログを実装",
+        "i18n": "初期：日本語／将来：英語、中国語",
+        "privacy_by_design": true,
+        "circuit_breaker_policy": "外部決済／配送 API の失敗率が 10% を超えたら 30 秒間トリップ",
+        "retry_policy": "冪等コマンドを対象とした指数バックオフ最大 3 回",
+        "rate_limit_policy": "公開 API は 1 IP あたり 1 分間に 100 リクエスト（設定可能）",
+        "graceful_degradation": "在庫詳細の取得に失敗した場合、キャッシュした在庫数と『要確認』ラベルを表示",
+        "cache_invalidation_strategy": "在庫アロケーションと価格更新イベントを契機とした部分的無効化",
+        "performance_test": "ピークセール前にターゲットの 1.5 倍負荷で Gatling／K6 による負荷試験",
+        "failure_injection": "在庫／決済遅延および Service Bus 遅延を想定した月次カオス実験",
+        "sla_internal_apis": "p99 < 1500ms／エラーレート <0.5%",
+        "message_processing_latency_slo": "注文イベントから在庫更新まで p95 で 5 秒未満",
+        "cold_start_limit": "将来のサーバーレスコンポーネントはコールドスタート 1.5 秒未満"
+      },
+      "deployment_preferences": {
+        "cloud_provider": "Microsoft Azure",
+        "container_platform": "Azure Kubernetes Service（軽量サービスは Azure Container Apps を併用）",
+        "messaging": "Azure Service Bus（コマンド／ワークフロー）＋Event Hub（分析イベント）",
+        "stream_processing": "Azure Stream Analytics／Kafka 互換（将来）",
+        "ci_cd": "GitHub Actions＋Azure Container Registry＋段階的デリバリー",
+        "security": "Defender for Cloud＋Azure Key Vault＋Entra ID",
+        "api_gateway": "Azure API Management",
+        "cdn": "Azure Front Door／CDN",
+        "feature_flags": "Azure App Configuration"
+      },
+      "project_constraints": {
+        "languages_initial": "日本語",
+        "currency_initial": "JPY",
+        "region_initial": "Japan East／Japan West",
+        "compliance": "特定商取引法／個人情報保護法／電子帳簿保存法／インボイス制度",
+        "data_residency": "顧客個人データは国内リージョンに保管",
+        "payment_data_policy": "クレジットカード PAN は保存せず、トークナイゼーションを利用",
+        "scaling_strategy": "ピークセール（11／12／1 月）前のキャパシティリハーサルを必須化",
+        "future_expansion": "多通貨（USD／EUR）、マルチブランド、マーケットプレイス連携",
+        "data_classification": {
+          "PII": [
+            "顧客氏名",
+            "住所",
+            "電話番号",
+            "メールアドレス",
+            "配送先住所"
+          ],
+          "SENSITIVE_ORDER": [
+            "注文決済トークン",
+            "ポイント取引"
+          ],
+          "PUBLIC": [
+            "商品名",
+            "商品の説明",
+            "レビュー（匿名化済み）"
+          ]
+        },
+        "governance": {
+          "architecture_review_cadence": "四半期ごとのアーキテクチャレビュー",
+          "threat_model_update": "主要機能追加時に STRIDE で更新",
+          "dependency_vulnerability_scan": "週次（GitHub Dependabot＋SCA）",
+          "api_versioning": "セマンティックバージョニング／廃止版は 6 か月並行運用",
+          "schema_evolution": "後方互換（Avro／JSON Schema）ルール"
+        },
+        "event_model_standard": {
+          "envelope_fields": [
+            "id",
+            "type",
+            "occurred_at",
+            "correlation_id",
+            "trace_id",
+            "producer",
+            "schema_version"
+          ],
+          "idempotency": "（id＋type）の組み合わせで重複を防止",
+          "ordering": "同一注文 ID 内では連番キーを利用",
+          "dead_letter_policy": "5 回失敗で DLQ 行き＋アラート"
+        },
+        "operational_runbook": {
+          "incident_severity_definition": "SEV1＝チェックアウト全停止／SEV2＝部分的な在庫同期遅延／SEV3＝通知遅延",
+          "rollback_strategy": "ブルーグリーン＋機能フラグの即時切り替え",
+          "oncall_escalation": "一次（アプリ）→二次（基盤）→セキュリティ",
+          "kpi_monitoring_dashboard": [
+            "売上",
+            "注文失敗率",
+            "在庫同期レイテンシ",
+            "決済承認失敗率",
+            "返品率"
+          ]
+        }
+      }
+    },
+    "auto_fix_enabled": true,
+    "quality_threshold": 0.87
+  }
+}

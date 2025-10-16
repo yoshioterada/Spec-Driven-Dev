@@ -1,0 +1,83 @@
+{
+  "version": "1.0.0",
+  "alerts": [
+    {
+      "name": "UM-Outbox-Failure",
+      "description": "Triggers when outbox dispatch failures exceed 5 per 5 minutes or DLQ size grows above 50.",
+      "scopes": [
+        "/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.Insights/components/user-management-appinsights"
+      ],
+      "severity": 2,
+      "evaluationFrequency": "PT5M",
+      "windowSize": "PT5M",
+      "criteria": [
+        {
+          "type": "Microsoft.Azure.Monitor.MultipleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "name": "OutboxFailureRate",
+              "metricName": "user.outbox.dispatch.failure",
+              "metricNamespace": "prometheus",
+              "timeAggregation": "Total",
+              "operator": "GreaterThan",
+              "threshold": 5
+            },
+            {
+              "name": "OutboxDlqSize",
+              "metricName": "azure.servicebus.subscription.deadLetterMessageCount",
+              "dimensionFilters": [
+                { "name": "topic", "operator": "Equals", "values": ["user.profile.v1"] },
+                { "name": "subscription", "operator": "Equals", "values": ["user-management-outbox"] }
+              ],
+              "timeAggregation": "Average",
+              "operator": "GreaterThan",
+              "threshold": 50
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "actionGroupId": "/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.Insights/actionGroups/sre-oncall",
+          "webhookProperties": {
+            "service": "user-management",
+            "playbook": "dlq-replay"
+          }
+        }
+      ]
+    },
+    {
+      "name": "UM-Profile-Latency",
+      "description": "Pages when profile API p95 latency exceeds 1.2s for 3 evaluation periods.",
+      "scopes": [
+        "/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.Insights/components/user-management-appinsights"
+      ],
+      "severity": 3,
+      "evaluationFrequency": "PT5M",
+      "windowSize": "PT15M",
+      "criteria": [
+        {
+          "type": "Microsoft.Azure.Monitor.MetricCriteria",
+          "name": "ProfileP95",
+          "metricName": "http.server.requests.latency.p95",
+          "metricNamespace": "prometheus",
+          "dimensions": [
+            { "name": "uri", "operator": "Equals", "values": ["/api/v1/users/*"] }
+          ],
+          "timeAggregation": "Average",
+          "operator": "GreaterThan",
+          "threshold": 1200
+        }
+      ],
+      "actions": [
+        {
+          "actionGroupId": "/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.Insights/actionGroups/app-oncall",
+          "webhookProperties": {
+            "severity": "SEV2",
+            "playbook": "slo-profile-latency"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.33.27573",
+      "templateHash": "15091176887840892998"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure region for the Log Analytics workspace."
+      }
+    },
+    "workspaceName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Log Analytics workspace to create."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Tags applied to all resources in this module."
+      }
+    },
+    "skuName": {
+      "type": "string",
+      "defaultValue": "PerGB2018",
+      "allowedValues": [
+        "PerGB2018",
+        "Free",
+        "Standalone",
+        "PerNode",
+        "Standard",
+        "Premium",
+        "CapacityReservation",
+        "Analytics",
+        "PerGB2018WithDailyCap"
+      ],
+      "metadata": {
+        "description": "Log Analytics SKU. PerGB2018 is the recommended default for production workloads."
+      }
+    },
+    "retentionInDays": {
+      "type": "int",
+      "defaultValue": 30,
+      "minValue": 30,
+      "maxValue": 730,
+      "metadata": {
+        "description": "Retention in days for data stored in the workspace (30-730)."
+      }
+    },
+    "dailyQuotaGb": {
+      "type": "int",
+      "defaultValue": 0,
+      "minValue": 0,
+      "metadata": {
+        "description": "Optional daily ingestion quota in GB. Set to 0 for no cap."
+      }
+    },
+    "publicNetworkAccessForIngestion": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable public network access for ingestion endpoints."
+      }
+    },
+    "publicNetworkAccessForQuery": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable public network access for query endpoints."
+      }
+    },
+    "enableContainerInsightsSolution": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Provision the Container Insights solution linked to the workspace for Kubernetes monitoring."
+      }
+    }
+  },
+  "variables": {
+    "workspacePropertiesBase": {
+      "sku": {
+        "name": "[parameters('skuName')]"
+      },
+      "retentionInDays": "[parameters('retentionInDays')]",
+      "publicNetworkAccessForIngestion": "[if(parameters('publicNetworkAccessForIngestion'), 'Enabled', 'Disabled')]",
+      "publicNetworkAccessForQuery": "[if(parameters('publicNetworkAccessForQuery'), 'Enabled', 'Disabled')]"
+    },
+    "workspaceProperties": "[if(greater(parameters('dailyQuotaGb'), 0), union(variables('workspacePropertiesBase'), createObject('workspaceCapping', createObject('dailyQuotaGb', parameters('dailyQuotaGb')))), variables('workspacePropertiesBase'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces",
+      "apiVersion": "2022-10-01",
+      "name": "[parameters('workspaceName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": "[variables('workspaceProperties')]"
+    },
+    {
+      "condition": "[parameters('enableContainerInsightsSolution')]",
+      "type": "Microsoft.OperationsManagement/solutions",
+      "apiVersion": "2015-11-01-preview",
+      "name": "[format('ContainerInsights({0})', parameters('workspaceName'))]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "plan": {
+        "name": "ContainerInsights",
+        "publisher": "Microsoft",
+        "product": "OMSGallery/ContainerInsights",
+        "promotionCode": ""
+      },
+      "properties": {
+        "workspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "workspaceId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+    },
+    "workspaceCustomerId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName')), '2022-10-01').customerId]"
+    },
+    "workspaceNameOutput": {
+      "type": "string",
+      "value": "[parameters('workspaceName')]"
+    }
+  }
+}

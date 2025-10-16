@@ -1,0 +1,84 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0004-01-return-hold-table
+      author: copilot
+      changes:
+        - createTable:
+            schemaName: inventory
+            tableName: return_hold
+            columns:
+              - column:
+                  name: id
+                  type: varchar(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: rma_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reservation_id
+                  type: varchar(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sku
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: warehouse_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: restock_eligible
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reason
+                  type: varchar(255)
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            schemaName: inventory
+            tableName: return_hold
+            columnNames: rma_id, reservation_id
+            constraintName: uk_return_hold_rma_reservation
+        - createIndex:
+            schemaName: inventory
+            tableName: return_hold
+            indexName: idx_return_hold_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            schemaName: inventory
+            tableName: return_hold
+            indexName: idx_return_hold_sku_wh
+            columns:
+              - column:
+                  name: sku
+              - column:
+                  name: warehouse_id

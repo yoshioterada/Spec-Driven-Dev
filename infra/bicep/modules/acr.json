@@ -1,0 +1,173 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.33.27573",
+      "templateHash": "919201247240198273"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Location for the Azure Container Registry."
+      }
+    },
+    "acrName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Azure Container Registry."
+      }
+    },
+    "skuName": {
+      "type": "string",
+      "defaultValue": "Standard",
+      "allowedValues": [
+        "Basic",
+        "Standard",
+        "Premium"
+      ],
+      "metadata": {
+        "description": "SKU for the registry (Basic, Standard, Premium)."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Tags to apply to the registry."
+      }
+    },
+    "adminUserEnabled": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Enable the admin user (not recommended for production)."
+      }
+    },
+    "publicNetworkAccess": {
+      "type": "string",
+      "defaultValue": "Enabled",
+      "allowedValues": [
+        "Enabled",
+        "Disabled"
+      ],
+      "metadata": {
+        "description": "Allow public network access to the registry."
+      }
+    },
+    "acrPullPrincipals": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "List of principals to grant AcrPull. Each item should provide principalId and optional principalType."
+      }
+    },
+    "acrPushPrincipals": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "List of principals to grant AcrPush. Each item should provide principalId and optional principalType."
+      }
+    },
+    "acrDeletePrincipals": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "List of principals to grant AcrDelete. Each item should provide principalId and optional principalType."
+      }
+    }
+  },
+  "variables": {
+    "acrPullRoleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+    "acrPushRoleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '8311e382-0749-4cb8-b61a-304f252e45ec')]",
+    "acrDeleteRoleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b903aa14-9c02-4bea-a1b6-5d63b3ddf0e8')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.ContainerRegistry/registries",
+      "apiVersion": "2023-06-01-preview",
+      "name": "[parameters('acrName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "sku": {
+        "name": "[parameters('skuName')]"
+      },
+      "properties": {
+        "adminUserEnabled": "[parameters('adminUserEnabled')]",
+        "publicNetworkAccess": "[parameters('publicNetworkAccess')]",
+        "policies": {
+          "exportPolicy": {
+            "status": "Enabled"
+          }
+        }
+      }
+    },
+    {
+      "copy": {
+        "name": "acrPullAssignments",
+        "count": "[length(parameters('acrPullPrincipals'))]"
+      },
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[format('Microsoft.ContainerRegistry/registries/{0}', parameters('acrName'))]",
+      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName')), parameters('acrPullPrincipals')[copyIndex()].principalId, 'AcrPull')]",
+      "properties": {
+        "roleDefinitionId": "[variables('acrPullRoleDefinitionId')]",
+        "principalId": "[parameters('acrPullPrincipals')[copyIndex()].principalId]",
+        "principalType": "[coalesce(parameters('acrPullPrincipals')[copyIndex()].principalType, 'ServicePrincipal')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName'))]"
+      ]
+    },
+    {
+      "copy": {
+        "name": "acrPushAssignments",
+        "count": "[length(parameters('acrPushPrincipals'))]"
+      },
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[format('Microsoft.ContainerRegistry/registries/{0}', parameters('acrName'))]",
+      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName')), parameters('acrPushPrincipals')[copyIndex()].principalId, 'AcrPush')]",
+      "properties": {
+        "roleDefinitionId": "[variables('acrPushRoleDefinitionId')]",
+        "principalId": "[parameters('acrPushPrincipals')[copyIndex()].principalId]",
+        "principalType": "[coalesce(parameters('acrPushPrincipals')[copyIndex()].principalType, 'ServicePrincipal')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName'))]"
+      ]
+    },
+    {
+      "copy": {
+        "name": "acrDeleteAssignments",
+        "count": "[length(parameters('acrDeletePrincipals'))]"
+      },
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[format('Microsoft.ContainerRegistry/registries/{0}', parameters('acrName'))]",
+      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName')), parameters('acrDeletePrincipals')[copyIndex()].principalId, 'AcrDelete')]",
+      "properties": {
+        "roleDefinitionId": "[variables('acrDeleteRoleDefinitionId')]",
+        "principalId": "[parameters('acrDeletePrincipals')[copyIndex()].principalId]",
+        "principalType": "[coalesce(parameters('acrDeletePrincipals')[copyIndex()].principalType, 'ServicePrincipal')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "acrId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName'))]"
+    },
+    "loginServer": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName')), '2023-06-01-preview').loginServer]"
+    }
+  }
+}

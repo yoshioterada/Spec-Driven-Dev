@@ -1,0 +1,766 @@
+openapi: 3.1.0
+info:
+  title: Ski Shop Authentication Service API
+  version: 0.3.0
+  summary: Phase 3 contract introducing MFA lifecycle along with session management.
+  description: |
+    Phase 2 of the Authentication Service delivers full session lifecycle management – exchanging PKCE
+    authorization codes, refreshing sessions, revoking sessions, and introspecting tokens – with persistent
+    session ledgers, transactional outbox publication, and Redis-backed token safety. This contract captures the
+    production semantics, including Problem+JSON errors, headers, and security requirements enforced by the
+    service.
+servers:
+  - url: https://api.skishop.dev
+    description: Production gateway (API Management)
+  - url: http://localhost:8080
+    description: Local development (Spring Boot direct)
+tags:
+  - name: Sessions
+    description: Session lifecycle endpoints (login, refresh, revoke, listing)
+  - name: Introspection
+    description: Token introspection and metadata flows
+  - name: JWKS
+    description: JWKS metadata (stub until Phase 3 integration)
+  - name: MFA
+    description: Multi-factor authentication enrolment, verification, and lifecycle management
+paths:
+  /api/v1/auth/sessions:
+    post:
+      tags: [Sessions]
+      summary: Exchange authorization code for a session
+      description: |
+        Executes the PKCE code exchange against Azure Entra ID, persists the resulting session ledger, and
+        returns bearer and refresh tokens. The caller must provide the original code verifier and redirect URI used
+        during the authorization code flow. Requests are idempotent when the `Idempotency-Key` header is supplied.
+      operationId: createSession
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/DeviceFingerprint'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthSessionRequest'
+      responses:
+        '201':
+          description: Session established and tokens issued
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+            Pragma:
+              schema:
+                type: string
+                example: no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsProblem'
+        '500':
+          $ref: '#/components/responses/InternalErrorProblem'
+        '502':
+          $ref: '#/components/responses/ProviderErrorProblem'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableProblem'
+  /api/v1/auth/sessions/refresh:
+    post:
+      tags: [Sessions]
+      summary: Refresh an existing session
+      description: |
+        Exchanges a refresh token for a new access token. The original refresh token is rotated and
+        blacklisted, and a replacement refresh token is returned. The caller must be authenticated with a valid
+        bearer token issued to the session owner.
+      operationId: refreshSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshSessionRequest'
+      responses:
+        '200':
+          description: Session refreshed and new tokens issued
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+            Pragma:
+              schema:
+                type: string
+                example: no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsProblem'
+        '500':
+          $ref: '#/components/responses/InternalErrorProblem'
+        '502':
+          $ref: '#/components/responses/ProviderErrorProblem'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableProblem'
+  /api/v1/auth/sessions/{sessionId}:
+    delete:
+      tags: [Sessions]
+      summary: Revoke a session
+      description: |
+        Revokes an active session, blacklisting outstanding refresh tokens and emitting revocation events. A caller
+        may revoke their own session, while privileged operators may supply `X-Admin-Override: true` to revoke on
+        behalf of another user.
+      operationId: revokeSession
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          description: ULID of the session to revoke.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/AuthenticatedUserOptional'
+        - $ref: '#/components/parameters/AdminOverride'
+      responses:
+        '204':
+          description: Session revoked successfully
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '500':
+          $ref: '#/components/responses/InternalErrorProblem'
+        '502':
+          $ref: '#/components/responses/ProviderErrorProblem'
+        '503':
+          $ref: '#/components/responses/ProviderUnavailableProblem'
+  /api/v1/auth/sessions/self:
+    get:
+      tags: [Sessions]
+      summary: List active sessions for the current principal
+      description: Returns active sessions scoped to the authenticated user. Requires propagation of the upstream principal identifier.
+      operationId: listSelfSessions
+      parameters:
+        - $ref: '#/components/parameters/AuthenticatedUserRequired'
+      responses:
+        '200':
+          description: Active sessions for the authenticated user
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+            Pragma:
+              schema:
+                type: string
+                example: no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionCollection'
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+  /api/v1/auth/sessions/introspect:
+    post:
+      tags: [Introspection]
+      summary: Introspect a token
+      description: Validates the structure and revocation status of a token issued by the service.
+      operationId: introspectSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionIntrospectRequest'
+      responses:
+        '200':
+          description: Introspection outcome
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+            Pragma:
+              schema:
+                type: string
+                example: no-cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenIntrospectionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '500':
+          $ref: '#/components/responses/InternalErrorProblem'
+  /api/v1/auth/mfa/enrol:
+    post:
+      tags: [MFA]
+      summary: Begin enrolment for a multi-factor authentication method
+      description: Initiates enrolment for a supported multi-factor authentication method and issues bootstrap material required to activate it.
+      operationId: enrolMfaMethod
+      parameters:
+        - $ref: '#/components/parameters/AuthenticatedUserRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaEnrollRequest'
+      responses:
+        '201':
+          description: MFA method enrolment initiated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaEnrollResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '409':
+          $ref: '#/components/responses/ConflictProblem'
+        '500':
+          $ref: '#/components/responses/InternalErrorProblem'
+  /api/v1/auth/mfa/enrol/fido/finish:
+    post:
+      tags: [MFA]
+      summary: Complete FIDO2 credential registration
+      description: Validates the attestation response for a pending FIDO2 enrolment and activates the credential.
+      operationId: completeFidoEnrolment
+      parameters:
+        - $ref: '#/components/parameters/AuthenticatedUserRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FidoRegistrationFinishRequest'
+      responses:
+        '204':
+          description: FIDO2 credential registration completed successfully
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '409':
+          $ref: '#/components/responses/ConflictProblem'
+        '500':
+          $ref: '#/components/responses/InternalErrorProblem'
+  /api/v1/auth/mfa/verify:
+    post:
+      tags: [MFA]
+      summary: Activate a pending multi-factor authentication method
+      description: Verifies the bootstrap secret using a time-based one-time passcode and activates the enrolled method.
+      operationId: verifyMfaMethod
+      parameters:
+        - $ref: '#/components/parameters/AuthenticatedUserRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaVerifyRequest'
+      responses:
+        '204':
+          description: MFA method verified successfully
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '500':
+          $ref: '#/components/responses/InternalErrorProblem'
+  /api/v1/auth/mfa/{methodId}:
+    delete:
+      tags: [MFA]
+      summary: Disable a multi-factor authentication method
+      description: |
+        Disables the specified multi-factor authentication method and revokes associated secrets. Privileged operators
+        may supply `X-Admin-Override: true` to remove methods for another user.
+      operationId: disableMfaMethod
+      parameters:
+        - name: methodId
+          in: path
+          required: true
+          description: ULID of the multi-factor authentication method.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/AuthenticatedUserRequired'
+        - $ref: '#/components/parameters/AdminOverride'
+      responses:
+        '204':
+          description: MFA method disabled successfully
+        '400':
+          $ref: '#/components/responses/BadRequestProblem'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '500':
+          $ref: '#/components/responses/InternalErrorProblem'
+  /.well-known/jwks.json:
+    get:
+      tags: [JWKS]
+      summary: JWKS metadata (stub)
+      description: |
+        Placeholder endpoint for JWKS metadata. Until Phase 3, the service returns a Problem+JSON payload
+        indicating the endpoint has not yet been implemented.
+      operationId: getJwks
+      security: []
+      responses:
+        '501':
+          description: JWKS proxy not yet implemented
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        Token that uniquely identifies the request for 30 minutes. The service replays the original response when
+        a duplicate key is presented.
+      schema:
+        type: string
+        maxLength: 128
+    DeviceFingerprint:
+      name: X-Device-Fingerprint
+      in: header
+      required: false
+      description: Stable device identifier used to compute session hashes. When omitted the service derives a
+        fingerprint from the user identifier and refresh token.
+      schema:
+        type: string
+        maxLength: 256
+    AuthenticatedUserOptional:
+      name: X-Authenticated-User
+      in: header
+      required: false
+      description: ULID of the authenticated user propagated from API Management. Required for self-service operations; optional when an admin override is used.
+      schema:
+        type: string
+    AuthenticatedUserRequired:
+      name: X-Authenticated-User
+      in: header
+      required: true
+      description: ULID of the authenticated user propagated from API Management.
+      schema:
+        type: string
+    AdminOverride:
+      name: X-Admin-Override
+      in: header
+      required: false
+      description: Set to `true` when privileged staff revoke sessions on behalf of other users.
+      schema:
+        type: boolean
+  responses:
+    BadRequestProblem:
+      description: The request was invalid or failed validation.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    UnauthorizedProblem:
+      description: Authentication or authorization failed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    NotFoundProblem:
+      description: Requested resource could not be found.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    ConflictProblem:
+      description: Request conflicts with the current state of the resource.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    TooManyRequestsProblem:
+      description: Retry later due to throttling or concurrency control.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    InternalErrorProblem:
+      description: Internal server error or misconfiguration.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    ProviderErrorProblem:
+      description: Upstream identity provider returned an unexpected error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    ProviderUnavailableProblem:
+      description: Upstream identity provider is unavailable.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+  schemas:
+    AuthSessionRequest:
+      type: object
+      required: [code, codeVerifier, redirectUri]
+      properties:
+        code:
+          type: string
+          description: Authorization code issued by Azure Entra ID.
+        codeVerifier:
+          type: string
+          description: PKCE code verifier associated with the authorization request (43-128 characters, unreserved URI charset).
+          minLength: 43
+          maxLength: 128
+        redirectUri:
+          type: string
+          format: uri
+          description: Redirect URI used during the authorization flow.
+    RefreshSessionRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+          description: Refresh token issued by the Authentication Service.
+    SessionIntrospectRequest:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          description: JWT or opaque token to introspect.
+    TokenResponse:
+      type: object
+      required: [accessToken, refreshToken, tokenType, expiresIn]
+      properties:
+        accessToken:
+          type: string
+          description: Bearer token to access downstream services.
+        refreshToken:
+          type: string
+          description: Refresh token bound to the session. Treated as single-use.
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          format: int64
+          description: Access token lifetime in seconds.
+        scope:
+          type: string
+          description: Space-delimited scopes granted by the authorization server.
+        idToken:
+          type: string
+          description: ID token returned by Azure Entra ID when available.
+        issuedAt:
+          type: string
+          format: date-time
+          description: Timestamp when the session was issued.
+    TokenIntrospectionResponse:
+      type: object
+      required: [active]
+      properties:
+        active:
+          type: boolean
+          description: Indicates whether the token is active.
+        scope:
+          type: string
+          description: Space-delimited scopes granted to the token.
+        sub:
+          type: string
+          description: Subject identifier associated with the token.
+        exp:
+          type: integer
+          format: int64
+          description: Expiration instant expressed as epoch seconds.
+    MfaEnrollRequest:
+      type: object
+      required: [methodType]
+      properties:
+        methodType:
+          $ref: '#/components/schemas/MfaMethodType'
+        fido:
+          $ref: '#/components/schemas/FidoRegistrationStartRequest'
+          description: Optional FIDO2 registration preferences used when methodType is `FIDO2`.
+    MfaVerifyRequest:
+      type: object
+      required: [methodId, otp]
+      properties:
+        methodId:
+          type: string
+          description: ULID identifying the multi-factor authentication method.
+        otp:
+          type: string
+          description: Time-based one-time passcode generated by the authenticator application.
+    MfaEnrollResponse:
+      type: object
+      required: [methodId, backupCodes, status]
+      properties:
+        methodId:
+          type: string
+          description: ULID assigned to the enrolled multi-factor authentication method.
+        secret:
+          anyOf:
+            - type: string
+            - type: 'null'
+          description: Base32-encoded shared secret used to seed authenticator applications. Present for TOTP enrolments.
+        otpAuthUri:
+          anyOf:
+            - type: string
+              format: uri
+            - type: 'null'
+          description: otpauth URI conforming to the Google Authenticator key URI format for QR code rendering. Present for TOTP enrolments.
+        backupCodes:
+          type: array
+          description: Single-use backup codes hashed on the server; clients must store securely.
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/MfaStatus'
+        fidoOptions:
+          anyOf:
+            - $ref: '#/components/schemas/FidoRegistrationOptions'
+            - type: 'null'
+          description: FIDO2 registration options returned when the enrolment method type is `FIDO2`.
+    MfaMethodType:
+      type: string
+      description: Supported multi-factor authentication method types.
+      enum: [TOTP, FIDO2]
+    MfaStatus:
+      type: string
+      description: Current lifecycle state of the multi-factor authentication method.
+      enum: [PENDING, ACTIVE, DISABLED]
+    FidoRegistrationStartRequest:
+      type: object
+      required: [residentKey, userVerification, attestation]
+      properties:
+        residentKey:
+          type: boolean
+          description: Indicates whether the credential should be discoverable on the authenticator.
+        userVerification:
+          type: string
+          description: Requested user verification requirement (for example `preferred`, `required`, or `discouraged`).
+        authenticatorAttachment:
+          type: string
+          description: Optional hint that narrows the allowed authenticator attachment (such as `platform` or `cross-platform`).
+        attestation:
+          type: boolean
+          description: When true the client should request attestation conveyance during registration.
+    FidoRegistrationFinishRequest:
+      type: object
+      required: [methodId, credentialId, clientDataJson, attestationObject, signatureCount, backupEligible, backupState, userVerificationInitialized]
+      properties:
+        methodId:
+          type: string
+          description: ULID of the pending FIDO2 enrolment method.
+        credentialId:
+          type: string
+          description: Base64URL encoded credential identifier returned by the authenticator during attestation.
+        clientDataJson:
+          type: string
+          description: Base64URL encoded client data JSON payload from the authenticator response.
+        attestationObject:
+          type: string
+          description: Base64URL encoded attestation object returned by the authenticator.
+        signatureCount:
+          type: integer
+          format: int64
+          description: Authenticator signature counter reported during registration.
+        transports:
+          type: array
+          description: Optional transport hints associated with the credential (for example `usb`, `ble`, `nfc`).
+          items:
+            type: string
+        backupEligible:
+          type: boolean
+          description: Indicates whether the authenticator is capable of storing backup state for the credential.
+        backupState:
+          type: boolean
+          description: Indicates the current backup state of the credential on the authenticator.
+        userVerificationInitialized:
+          type: boolean
+          description: True when the authenticator initialized the credential with user verification.
+    FidoRegistrationOptions:
+      type: object
+      required: [challenge, rp, user, pubKeyCredParams, authenticatorSelection, attestation, timeout, excludeCredentials, expiresAt]
+      properties:
+        challenge:
+          type: string
+          description: Base64URL encoded challenge that must be signed by the authenticator.
+        rp:
+          $ref: '#/components/schemas/FidoPublicKeyCredentialRpEntity'
+        user:
+          $ref: '#/components/schemas/FidoPublicKeyCredentialUserEntity'
+        pubKeyCredParams:
+          type: array
+          description: Allowed public key algorithms for the credential to be registered.
+          items:
+            $ref: '#/components/schemas/FidoCredentialParameter'
+        authenticatorSelection:
+          $ref: '#/components/schemas/FidoAuthenticatorSelection'
+        attestation:
+          type: string
+          description: Requested attestation conveyance mode (`none` or `direct`).
+        timeout:
+          type: integer
+          format: int64
+          description: Time in milliseconds that the challenge remains valid.
+        excludeCredentials:
+          type: array
+          description: Credential identifiers that should be excluded from registration to prevent duplicates.
+          items:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+          description: Instant when the challenge expires.
+    FidoAuthenticatorSelection:
+      type: object
+      required: [requireResidentKey, residentKey, userVerification]
+      properties:
+        authenticatorAttachment:
+          type: string
+          description: Requested authenticator attachment modality.
+        requireResidentKey:
+          type: boolean
+          description: Indicates whether a resident key is required.
+        residentKey:
+          type: string
+          description: Resident key requirement conveyed to the client (`required`, `preferred`, or `discouraged`).
+        userVerification:
+          type: string
+          description: Requested user verification level for the credential.
+    FidoCredentialParameter:
+      type: object
+      required: [type, alg]
+      properties:
+        type:
+          type: string
+          description: Public key credential type (always `public-key`).
+        alg:
+          type: integer
+          description: COSE algorithm identifier supported for the credential.
+    FidoPublicKeyCredentialRpEntity:
+      type: object
+      required: [name, id]
+      properties:
+        name:
+          type: string
+          description: Relying party name presented to the authenticator.
+        id:
+          type: string
+          description: Relying party identifier bound to the credential.
+    FidoPublicKeyCredentialUserEntity:
+      type: object
+      required: [id, name, displayName]
+      properties:
+        id:
+          type: string
+          description: User handle encoded for the authenticator.
+        name:
+          type: string
+          description: Canonical username associated with the credential.
+        displayName:
+          type: string
+          description: Friendly display name for the user presented by authenticator UX.
+    SessionCollection:
+      type: object
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionSummary'
+        nextCursor:
+          description: Cursor for pagination when additional sessions are available.
+          anyOf:
+            - type: string
+            - type: 'null'
+    SessionSummary:
+      type: object
+      required: [sessionId, deviceHash, issuedAt, expiresAt]
+      properties:
+        sessionId:
+          type: string
+          description: ULID identifying the session.
+        deviceHash:
+          type: string
+          description: Hashed device fingerprint associated with the session.
+        issuedAt:
+          type: string
+          format: date-time
+          description: Session issuance timestamp.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Access token expiry timestamp.
+    ProblemDetail:
+      type: object
+      description: RFC 7807 structured error payload enriched with trace metadata.
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Unique URI identifying the problem type.
+        title:
+          type: string
+          description: Human-readable summary of the problem.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code associated with the problem.
+        detail:
+          type: string
+          description: Explanation of the specific error.
+        traceId:
+          type: string
+          description: Correlation identifier for tracing.
+        errorCode:
+          type: string
+          description: Platform-specific error code.
+        providerTraceId:
+          type: string
+          description: Trace identifier returned by the upstream identity provider, when available.
+        retryAfter:
+          type: integer
+          format: int64
+          description: Recommended retry delay in seconds for throttled requests.
+        safeAuthEnforcementEnabled:
+          type: boolean
+          description: Current state of the SAFE_AUTH_ENFORCEMENT flag included for troubleshooting.
+        phase:
+          type: string
+          description: Implementation phase hint returned by stubbed endpoints.
+security:
+  - bearerAuth: []

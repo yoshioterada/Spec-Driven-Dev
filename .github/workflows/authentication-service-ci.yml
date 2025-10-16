@@ -1,0 +1,40 @@
+name: authentication-service-ci
+
+on:
+  push:
+    paths:
+      - 'projects/01-authentication-service/**'
+      - 'bom/**'
+      - 'pom.xml'
+      - '.github/workflows/authentication-service-ci.yml'
+  pull_request:
+    paths:
+      - 'projects/01-authentication-service/**'
+      - 'bom/**'
+      - 'pom.xml'
+      - '.github/workflows/authentication-service-ci.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Verify Authentication Service
+        run: mvn -q -pl projects/01-authentication-service -am verify
+
+      - name: Publish dependency-check report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: projects/01-authentication-service/target/dependency-check-report.*
+          if-no-files-found: ignore

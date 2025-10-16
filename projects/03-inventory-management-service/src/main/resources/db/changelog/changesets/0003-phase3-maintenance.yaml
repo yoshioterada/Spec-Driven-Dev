@@ -1,0 +1,220 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0004-phase3-maintenance-schema
+      author: copilot
+      changes:
+        - createTable:
+            tableName: stock_adjustment
+            schemaName: inventory
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: stock_item_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sku
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: warehouse_id
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: channel
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: delta_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: adjustment_type
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reason
+                  type: VARCHAR(255)
+              - column:
+                  name: actor_hash
+                  type: VARCHAR(128)
+              - column:
+                  name: correlation_id
+                  type: VARCHAR(64)
+              - column:
+                  name: trace_id
+                  type: VARCHAR(64)
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: stock_adjustment
+            baseColumnNames: stock_item_id
+            baseTableSchemaName: inventory
+            referencedTableName: stock_item
+            referencedColumnNames: id
+            referencedTableSchemaName: inventory
+            constraintName: fk_stock_adjustment_stock_item
+        - createIndex:
+            tableName: stock_adjustment
+            schemaName: inventory
+            indexName: idx_stock_adjustment_sku_warehouse
+            columns:
+              - column:
+                  name: sku
+              - column:
+                  name: warehouse_id
+              - column:
+                  name: created_at
+        - createTable:
+            tableName: bundle_component
+            schemaName: inventory
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: bundle_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: component_sku
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: bundle_component
+            baseColumnNames: bundle_id
+            baseTableSchemaName: inventory
+            referencedTableName: bundle
+            referencedColumnNames: id
+            referencedTableSchemaName: inventory
+            constraintName: fk_bundle_component_bundle
+        - addUniqueConstraint:
+            tableName: bundle_component
+            schemaName: inventory
+            columnNames: bundle_id, component_sku
+            constraintName: uk_bundle_component_unique
+        - createIndex:
+            tableName: bundle_component
+            schemaName: inventory
+            indexName: idx_bundle_component_bundle
+            columns:
+              - column:
+                  name: bundle_id
+        - createTable:
+            tableName: replenishment_suggestion
+            schemaName: inventory
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: sku
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: warehouse_id
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: channel
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: suggested_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: safety_stock
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: available_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reason
+                  type: VARCHAR(255)
+              - column:
+                  name: lead_time_days
+                  type: INT
+              - column:
+                  name: correlation_id
+                  type: VARCHAR(64)
+              - column:
+                  name: trace_id
+                  type: VARCHAR(64)
+              - column:
+                  name: acknowledged_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: replenishment_suggestion
+            schemaName: inventory
+            columnNames: sku, warehouse_id, status
+            constraintName: uk_replenishment_suggestion_unique
+        - createIndex:
+            tableName: replenishment_suggestion
+            schemaName: inventory
+            indexName: idx_replenishment_suggestion_status
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: created_at

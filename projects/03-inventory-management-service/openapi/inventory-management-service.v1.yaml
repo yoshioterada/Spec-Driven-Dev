@@ -1,0 +1,843 @@
+openapi: 3.0.3
+info:
+  title: Inventory Management Service API
+  version: 0.1.0
+  description: >-
+    Inventory Management Service read-only APIs for stock summaries and availability projections.
+servers:
+  - url: https://api.skishop.dev/inventory
+    description: Production
+  - url: http://localhost:8082
+    description: Local development
+paths:
+  /api/v1/inventory/stock-items/{sku}:
+    get:
+      summary: Retrieve stock summary for a SKU
+      description: Returns aggregated stock levels across warehouses for the requested SKU.
+      tags:
+        - Stock Query
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sku
+          in: path
+          required: true
+          schema:
+            type: string
+          description: SKU identifier
+      responses:
+        '200':
+          description: Stock summary retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockSummary'
+        '404':
+          description: Stock not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Unauthorized
+  /api/v1/inventory/availability:
+    get:
+      summary: Search inventory availability
+      description: Returns paginated availability entries filtered by SKU, warehouse, or channel.
+      tags:
+        - Stock Query
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sku
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: warehouseId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: channel
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Availability entries retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityPage'
+        '401':
+          description: Unauthorized
+  /api/v1/inventory/reservations:
+    post:
+      summary: Create inventory reservations
+      description: Reserves inventory for order lines and returns reservation identifiers.
+      tags:
+        - Reservation
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservationRequest'
+      responses:
+        '201':
+          description: Reservations created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateReservationResponse'
+        '400':
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Idempotency conflict or insufficient inventory
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Unauthorized
+  /api/v1/inventory/reservations/{reservationId}:
+    get:
+      summary: Retrieve reservation details
+      tags:
+        - Reservation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Reservation identifier
+      responses:
+        '200':
+          description: Reservation retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '404':
+          description: Reservation not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/inventory/reservations/{reservationId}/confirm:
+    patch:
+      summary: Confirm a reservation
+      tags:
+        - Reservation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Reservation identifier
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmReservationRequest'
+      responses:
+        '200':
+          description: Reservation confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Invalid state or insufficient inventory
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Reservation not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/inventory/reservations/{reservationId}/release:
+    patch:
+      summary: Release a reservation
+      tags:
+        - Reservation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Reservation identifier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseReservationRequest'
+      responses:
+        '200':
+          description: Reservation released
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Reservation not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Invalid state
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/inventory/stock-adjustments:
+    post:
+      summary: Record a stock adjustment
+      description: Applies a manual or automated stock adjustment and records an audit entry.
+      tags:
+        - Stock Maintenance
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Optional correlation identifier propagated to events
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockAdjustmentRequest'
+      responses:
+        '201':
+          description: Stock adjustment recorded
+          headers:
+            Location:
+              description: URI of the recorded adjustment resource
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockAdjustment'
+        '400':
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Adjustment rejected due to business rule violation
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/inventory/safety-stock/{sku}:
+    put:
+      summary: Update safety stock threshold
+      description: Updates safety stock level for a SKU in the specified warehouse. Records an audit entry without changing on-hand quantity.
+      tags:
+        - Stock Maintenance
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sku
+          in: path
+          required: true
+          schema:
+            type: string
+          description: SKU identifier
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Optional correlation identifier propagated to events
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SafetyStockUpdateRequest'
+      responses:
+        '204':
+          description: Safety stock updated
+        '400':
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Stock item not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/inventory/replenishment-suggestions:
+    get:
+      summary: List replenishment suggestions
+      description: Returns replenishment suggestions generated from safety stock shortfalls.
+      tags:
+        - Stock Maintenance
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: warehouseId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ReplenishmentStatus'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Suggestions retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReplenishmentSuggestionPage'
+  /api/v1/inventory/bundles/{bundleSku}/availability:
+    get:
+      summary: Retrieve bundle availability
+      description: Calculates bundle availability across all warehouses based on component stock.
+      tags:
+        - Bundle
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: bundleSku
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Bundle SKU identifier
+      responses:
+        '200':
+          description: Bundle availability computed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BundleAvailability'
+        '409':
+          description: Bundle inactive
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Bundle not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/inventory/bundles:
+    post:
+      summary: Create or update bundle definition
+      tags:
+        - Bundle
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BundleUpsertRequest'
+      responses:
+        '201':
+          description: Bundle created
+          headers:
+            Location:
+              description: Availability URL for bundle
+              schema:
+                type: string
+                format: uri
+        '200':
+          description: Bundle updated
+        '400':
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/inventory/bundles/{bundleSku}:
+    delete:
+      summary: Deactivate a bundle
+      tags:
+        - Bundle
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: bundleSku
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Bundle deactivated
+        '404':
+          description: Bundle not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+      description: Unique key to guarantee idempotent reservation creation
+  schemas:
+    StockAdjustmentRequest:
+      type: object
+      required:
+        - sku
+        - warehouseId
+        - delta
+      properties:
+        sku:
+          type: string
+        warehouseId:
+          type: string
+        delta:
+          type: integer
+        adjustmentType:
+          $ref: '#/components/schemas/AdjustmentType'
+        reason:
+          type: string
+        actorHash:
+          type: string
+        correlationId:
+          type: string
+    StockAdjustment:
+      type: object
+      properties:
+        id:
+          type: string
+        sku:
+          type: string
+        warehouseId:
+          type: string
+        channel:
+          type: string
+        deltaQuantity:
+          type: integer
+        adjustmentType:
+          $ref: '#/components/schemas/AdjustmentType'
+        reason:
+          type: string
+        actorHash:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AdjustmentType:
+      type: string
+      enum:
+        - ON_HAND
+        - SAFETY_STOCK
+        - DAMAGED
+    SafetyStockUpdateRequest:
+      type: object
+      required:
+        - warehouseId
+        - safetyStock
+      properties:
+        warehouseId:
+          type: string
+        safetyStock:
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+        actorHash:
+          type: string
+        correlationId:
+          type: string
+    ReplenishmentSuggestionPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReplenishmentSuggestion'
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        pageNumber:
+          type: integer
+        pageSize:
+          type: integer
+    ReplenishmentSuggestion:
+      type: object
+      properties:
+        id:
+          type: string
+        sku:
+          type: string
+        warehouseId:
+          type: string
+        channel:
+          type: string
+        suggestedQuantity:
+          type: integer
+        safetyStock:
+          type: integer
+        availableQuantity:
+          type: integer
+        status:
+          $ref: '#/components/schemas/ReplenishmentStatus'
+        reason:
+          type: string
+        leadTimeDays:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ReplenishmentStatus:
+      type: string
+      enum:
+        - OPEN
+        - RESOLVED
+    BundleAvailability:
+      type: object
+      properties:
+        bundleSku:
+          type: string
+        displayName:
+          type: string
+        active:
+          type: boolean
+        availableBundles:
+          type: integer
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleComponentAvailability'
+    BundleComponentAvailability:
+      type: object
+      properties:
+        componentSku:
+          type: string
+        requiredQuantity:
+          type: integer
+        availableQuantity:
+          type: integer
+    BundleUpsertRequest:
+      type: object
+      required:
+        - bundleSku
+        - displayName
+        - components
+      properties:
+        bundleSku:
+          type: string
+        displayName:
+          type: string
+        active:
+          type: boolean
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleComponentRequest'
+    BundleComponentRequest:
+      type: object
+      required:
+        - componentSku
+        - quantity
+      properties:
+        componentSku:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+    StockSummary:
+      type: object
+      properties:
+        sku:
+          type: string
+        productName:
+          type: string
+        discontinued:
+          type: boolean
+        totalAvailable:
+          type: integer
+        totalReserved:
+          type: integer
+        snapshotTime:
+          type: string
+          format: date-time
+        warehouses:
+          type: array
+          items:
+            $ref: '#/components/schemas/WarehouseStock'
+    WarehouseStock:
+      type: object
+      properties:
+        warehouseId:
+          type: string
+        availableQuantity:
+          type: integer
+        totalQuantity:
+          type: integer
+        reservedQuantity:
+          type: integer
+        discontinued:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+    AvailabilityPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilityEntry'
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        pageNumber:
+          type: integer
+        pageSize:
+          type: integer
+    AvailabilityEntry:
+      type: object
+      properties:
+        sku:
+          type: string
+        warehouseId:
+          type: string
+        channel:
+          type: string
+        availableQuantity:
+          type: integer
+        safetyStock:
+          type: integer
+        discontinued:
+          type: boolean
+        snapshotTime:
+          type: string
+          format: date-time
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        traceId:
+          type: string
+        reservationId:
+          type: string
+        idempotencyKey:
+          type: string
+        sku:
+          type: string
+        warehouseId:
+          type: string
+    CreateReservationRequest:
+      type: object
+      required:
+        - orderId
+        - lines
+      properties:
+        orderId:
+          type: string
+        ttlSeconds:
+          type: integer
+          minimum: 60
+        correlationId:
+          type: string
+        actorHash:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationLineRequest'
+    ReservationLineRequest:
+      type: object
+      required:
+        - sku
+        - warehouseId
+        - quantity
+      properties:
+        sku:
+          type: string
+        warehouseId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+    CreateReservationResponse:
+      type: object
+      properties:
+        reservations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reservation'
+    Reservation:
+      type: object
+      properties:
+        id:
+          type: string
+        orderId:
+          type: string
+        sku:
+          type: string
+        warehouseId:
+          type: string
+        requestedQuantity:
+          type: integer
+        reservedQuantity:
+          type: integer
+        confirmedQuantity:
+          type: integer
+        releasedQuantity:
+          type: integer
+        status:
+          $ref: '#/components/schemas/ReservationStatus'
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ReservationStatus:
+      type: string
+      enum:
+        - PENDING_CONFIRMATION
+        - PARTIALLY_CONFIRMED
+        - CONFIRMED
+        - PARTIALLY_RELEASED
+        - RELEASED
+        - EXPIRED
+    ConfirmReservationRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+        correlationId:
+          type: string
+        actorHash:
+          type: string
+        reason:
+          type: string
+    ReleaseReservationRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+        correlationId:
+          type: string
+        actorHash:
+          type: string
+        reason:
+          type: string

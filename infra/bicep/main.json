@@ -1,0 +1,4299 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.33.27573",
+      "templateHash": "902970083222885071"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure region for regionally scoped resources."
+      }
+    },
+    "subscriptionId": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure subscription ID used by deployment scripts that run at subscription scope."
+      }
+    },
+    "tenantId": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure Active Directory tenant ID used for identity-enabled resources."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Tags applied to all resources in this deployment."
+      }
+    },
+    "vnetName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the virtual network that hosts AKS, PostgreSQL, and supporting services."
+      }
+    },
+    "vnetAddressPrefix": {
+      "type": "string",
+      "metadata": {
+        "description": "CIDR address space for the virtual network (for example, 10.90.0.0/16)."
+      }
+    },
+    "aksSubnetName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the subnet dedicated to AKS worker nodes."
+      }
+    },
+    "aksSubnetPrefix": {
+      "type": "string",
+      "metadata": {
+        "description": "CIDR address range for the AKS subnet."
+      }
+    },
+    "dbSubnetName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the subnet delegated to PostgreSQL Flexible Server."
+      }
+    },
+    "dbSubnetPrefix": {
+      "type": "string",
+      "metadata": {
+        "description": "CIDR address range for the PostgreSQL subnet."
+      }
+    },
+    "createGatewaySubnet": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Whether to create the Gateway subnet used by the VPN gateway."
+      }
+    },
+    "gatewaySubnetPrefix": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "CIDR range for the optional Gateway subnet. Ignored when createGatewaySubnet is false."
+      }
+    },
+    "privateDnsZoneName": {
+      "type": "string",
+      "defaultValue": "privatelink.postgres.database.azure.com",
+      "metadata": {
+        "description": "Private DNS zone name for the PostgreSQL private endpoint."
+      }
+    },
+    "privateDnsLinkName": {
+      "type": "string",
+      "defaultValue": "postgres-dns-link",
+      "metadata": {
+        "description": "Virtual network link name for the PostgreSQL private DNS zone."
+      }
+    },
+    "privateDnsRegistrationEnabled": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Enable auto-registration within the private DNS link."
+      }
+    },
+    "managedIdentityName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the user-assigned managed identity used by workloads and scripts."
+      }
+    },
+    "postgresServerName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the PostgreSQL Flexible Server."
+      }
+    },
+    "postgresSkuName": {
+      "type": "string",
+      "metadata": {
+        "description": "SKU name for the PostgreSQL server (for example, Standard_D2ds_v4)."
+      }
+    },
+    "postgresTier": {
+      "type": "string",
+      "metadata": {
+        "description": "Compute tier for the PostgreSQL server (for example, GeneralPurpose)."
+      }
+    },
+    "postgresVersion": {
+      "type": "string",
+      "metadata": {
+        "description": "PostgreSQL engine version (for example, 16)."
+      }
+    },
+    "postgresStorageSizeGB": {
+      "type": "int",
+      "defaultValue": 128,
+      "metadata": {
+        "description": "Provisioned storage size in GiB for the PostgreSQL server."
+      }
+    },
+    "postgresStorageAutoGrow": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable storage auto-grow for the PostgreSQL server."
+      }
+    },
+    "postgresBackupRetentionDays": {
+      "type": "int",
+      "defaultValue": 7,
+      "metadata": {
+        "description": "Backup retention period in days (7-35)."
+      }
+    },
+    "postgresHighAvailabilityMode": {
+      "type": "string",
+      "defaultValue": "ZoneRedundant",
+      "metadata": {
+        "description": "High availability mode (ZoneRedundant, SameZone, Disabled)."
+      }
+    },
+    "postgresPrimaryAvailabilityZone": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Primary availability zone for the PostgreSQL server. Leave empty for auto-selection."
+      }
+    },
+    "postgresStandbyAvailabilityZone": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Standby availability zone when HA is enabled. Leave empty for auto-selection."
+      }
+    },
+    "postgresAdministratorLogin": {
+      "type": "string",
+      "metadata": {
+        "description": "Administrative login name for PostgreSQL (required for creation)."
+      }
+    },
+    "postgresAdministratorPassword": {
+      "type": "securestring",
+      "metadata": {
+        "description": "Administrative password for the PostgreSQL server."
+      }
+    },
+    "aadAdministratorObjectId": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure AD object ID configured as Microsoft Entra administrator for PostgreSQL."
+      }
+    },
+    "aadAdministratorPrincipalName": {
+      "type": "string",
+      "metadata": {
+        "description": "Microsoft Entra principal name (UPN/service principal display name) for the database administrator."
+      }
+    },
+    "aadAdministratorPrincipalType": {
+      "type": "string",
+      "defaultValue": "ServicePrincipal",
+      "allowedValues": [
+        "User",
+        "Group",
+        "ServicePrincipal"
+      ],
+      "metadata": {
+        "description": "Microsoft Entra principal type for the database administrator."
+      }
+    },
+    "keyVaultName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Azure Key Vault used for secret management."
+      }
+    },
+    "keyVaultSkuName": {
+      "type": "string",
+      "defaultValue": "standard",
+      "allowedValues": [
+        "standard",
+        "premium"
+      ],
+      "metadata": {
+        "description": "SKU for the Key Vault (standard or premium)."
+      }
+    },
+    "keyVaultEnablePurgeProtection": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable purge protection for the Key Vault."
+      }
+    },
+    "keyVaultSoftDeleteRetentionDays": {
+      "type": "int",
+      "defaultValue": 90,
+      "metadata": {
+        "description": "Soft-delete retention window for the Key Vault (7-90 days)."
+      }
+    },
+    "keyVaultPublicNetworkAccess": {
+      "type": "string",
+      "defaultValue": "Enabled",
+      "allowedValues": [
+        "Enabled",
+        "Disabled"
+      ],
+      "metadata": {
+        "description": "Public network access setting for the Key Vault."
+      }
+    },
+    "keyVaultNetworkAclDefaultAction": {
+      "type": "string",
+      "defaultValue": "Allow",
+      "allowedValues": [
+        "Allow",
+        "Deny"
+      ],
+      "metadata": {
+        "description": "Default action for Key Vault network ACLs."
+      }
+    },
+    "keyVaultNetworkAclIpRules": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Optional list of IPv4 ranges permitted by Key Vault network ACLs."
+      }
+    },
+    "keyVaultNetworkAclVirtualNetworkRules": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Optional list of virtual network subnets permitted by Key Vault network ACLs."
+      }
+    },
+    "keyVaultAccessPolicies": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Access policy entries for the Key Vault (objectId, optional applicationId, permissions)."
+      }
+    },
+    "createStorageAccount": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Create a storage account for deployment scripts when true. When false, provide storageAccountResourceId."
+      }
+    },
+    "storageAccountName": {
+      "type": "string",
+      "defaultValue": "",
+      "maxLength": 24,
+      "metadata": {
+        "description": "Name of the storage account to create when createStorageAccount is true."
+      }
+    },
+    "storageAccountSkuName": {
+      "type": "string",
+      "defaultValue": "Standard_LRS",
+      "allowedValues": [
+        "Standard_LRS",
+        "Standard_GRS",
+        "Standard_RAGRS",
+        "Standard_ZRS",
+        "Premium_LRS",
+        "Premium_ZRS"
+      ],
+      "metadata": {
+        "description": "SKU for the storage account when createStorageAccount is true."
+      }
+    },
+    "storageAccountEnableHierarchicalNamespace": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Enable hierarchical namespace (Data Lake Storage Gen2) for the storage account."
+      }
+    },
+    "acrName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Azure Container Registry."
+      }
+    },
+    "acrSku": {
+      "type": "string",
+      "defaultValue": "Standard",
+      "allowedValues": [
+        "Basic",
+        "Standard",
+        "Premium"
+      ],
+      "metadata": {
+        "description": "Registry SKU (Basic, Standard, Premium)."
+      }
+    },
+    "acrAdminUserEnabled": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Enable the admin user account on the registry."
+      }
+    },
+    "acrPublicNetworkAccess": {
+      "type": "string",
+      "defaultValue": "Enabled",
+      "allowedValues": [
+        "Enabled",
+        "Disabled"
+      ],
+      "metadata": {
+        "description": "Public network access setting for the registry."
+      }
+    },
+    "acrPullPrincipals": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Principals to grant AcrPull role assignments to."
+      }
+    },
+    "acrPushPrincipals": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Principals to grant AcrPush role assignments to."
+      }
+    },
+    "acrDeletePrincipals": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Principals to grant AcrDelete role assignments to."
+      }
+    },
+    "aksClusterName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the AKS managed cluster."
+      }
+    },
+    "aksDnsPrefix": {
+      "type": "string",
+      "metadata": {
+        "description": "DNS prefix for the AKS API server."
+      }
+    },
+    "kubernetesVersion": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Desired Kubernetes version. Leave empty for the platform default."
+      }
+    },
+    "aksAgentPoolName": {
+      "type": "string",
+      "defaultValue": "default",
+      "metadata": {
+        "description": "System node pool name."
+      }
+    },
+    "aksNodeCount": {
+      "type": "int",
+      "defaultValue": 2,
+      "metadata": {
+        "description": "Desired system node count."
+      }
+    },
+    "aksNodeVmSize": {
+      "type": "string",
+      "defaultValue": "Standard_D4s_v5",
+      "metadata": {
+        "description": "Virtual machine size for AKS nodes."
+      }
+    },
+    "aksNodeOsSku": {
+      "type": "string",
+      "defaultValue": "Ubuntu",
+      "allowedValues": [
+        "Ubuntu",
+        "CBLMariner"
+      ],
+      "metadata": {
+        "description": "Operating system SKU for AKS nodes."
+      }
+    },
+    "aksMaxPods": {
+      "type": "int",
+      "defaultValue": 110,
+      "metadata": {
+        "description": "Maximum pods per node."
+      }
+    },
+    "aksOutboundType": {
+      "type": "string",
+      "defaultValue": "loadBalancer",
+      "allowedValues": [
+        "loadBalancer",
+        "userDefinedRouting"
+      ],
+      "metadata": {
+        "description": "Outbound type for AKS load balancer (loadBalancer or userDefinedRouting)."
+      }
+    },
+    "aksNetworkPolicy": {
+      "type": "string",
+      "defaultValue": "azure",
+      "allowedValues": [
+        "azure",
+        "calico"
+      ],
+      "metadata": {
+        "description": "Network policy for AKS (azure or calico)."
+      }
+    },
+    "aksEnableRbac": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable Kubernetes RBAC."
+      }
+    },
+    "aksEnableAzureRbac": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable Azure RBAC for the Kubernetes API server."
+      }
+    },
+    "aksEnableKeyVaultCsiDriver": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable Key Vault CSI driver integration for AKS."
+      }
+    },
+    "aksKeyVaultRotationPollInterval": {
+      "type": "string",
+      "defaultValue": "2h",
+      "metadata": {
+        "description": "Secret rotation polling interval for the Key Vault CSI driver (for example, 2h)."
+      }
+    },
+    "aksServiceCidr": {
+      "type": "string",
+      "defaultValue": "10.0.0.0/16",
+      "metadata": {
+        "description": "Service CIDR for the AKS cluster."
+      }
+    },
+    "aksDnsServiceIp": {
+      "type": "string",
+      "defaultValue": "10.0.0.10",
+      "metadata": {
+        "description": "Cluster DNS service IP (must fall within the service CIDR)."
+      }
+    },
+    "logAnalyticsWorkspaceName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Log Analytics workspace used for monitoring."
+      }
+    },
+    "logAnalyticsSkuName": {
+      "type": "string",
+      "defaultValue": "PerGB2018",
+      "metadata": {
+        "description": "SKU for the Log Analytics workspace."
+      }
+    },
+    "logAnalyticsRetentionInDays": {
+      "type": "int",
+      "defaultValue": 30,
+      "metadata": {
+        "description": "Retention period in days for Log Analytics data (30-730)."
+      }
+    },
+    "logAnalyticsDailyQuotaGb": {
+      "type": "int",
+      "defaultValue": 0,
+      "metadata": {
+        "description": "Optional daily ingestion quota (GB). Set to 0 for unlimited."
+      }
+    },
+    "logAnalyticsPublicNetworkAccessForIngestion": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable public network access for ingestion endpoints."
+      }
+    },
+    "logAnalyticsPublicNetworkAccessForQuery": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable public network access for query endpoints."
+      }
+    },
+    "logAnalyticsEnableContainerInsightsSolution": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Provision the Container Insights solution within Log Analytics."
+      }
+    },
+    "enableAzureMonitor": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable Azure Monitor Container Insights on the AKS cluster."
+      }
+    },
+    "monitorAutoUpgradeMinorVersion": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Allow minor auto-upgrades for the azuremonitor-containers extension."
+      }
+    },
+    "monitorReleaseTrain": {
+      "type": "string",
+      "defaultValue": "Stable",
+      "allowedValues": [
+        "Stable",
+        "Preview"
+      ],
+      "metadata": {
+        "description": "Release train for the azuremonitor-containers extension (Stable or Preview)."
+      }
+    },
+    "monitorExtensionVersion": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Pin a specific version of the azuremonitor-containers extension. Leave empty for latest."
+      }
+    },
+    "monitorAdditionalConfigurationSettings": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Additional configuration settings for the azuremonitor-containers extension."
+      }
+    },
+    "monitorProtectedSettings": {
+      "type": "secureObject",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Protected settings for the azuremonitor-containers extension."
+      }
+    },
+    "enableFlux": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable GitOps (Flux) on the AKS cluster."
+      }
+    },
+    "fluxConfigurationName": {
+      "type": "string",
+      "defaultValue": "auth-service",
+      "metadata": {
+        "description": "Name of the Flux configuration resource for the application manifests."
+      }
+    },
+    "fluxNamespace": {
+      "type": "string",
+      "defaultValue": "authentication-service",
+      "metadata": {
+        "description": "Namespace reconciled by the primary Flux kustomization."
+      }
+    },
+    "fluxScope": {
+      "type": "string",
+      "defaultValue": "namespace",
+      "allowedValues": [
+        "namespace",
+        "cluster"
+      ],
+      "metadata": {
+        "description": "Scope for the Flux configuration (namespace or cluster)."
+      }
+    },
+    "fluxGitRepositoryUrl": {
+      "type": "string",
+      "metadata": {
+        "description": "Git repository URL containing the AKS workload manifests."
+      }
+    },
+    "fluxGitBranch": {
+      "type": "string",
+      "defaultValue": "main",
+      "metadata": {
+        "description": "Git branch for Flux reconciliation."
+      }
+    },
+    "fluxKustomizationPath": {
+      "type": "string",
+      "metadata": {
+        "description": "Repository path that contains the primary Flux kustomization root."
+      }
+    },
+    "fluxSyncIntervalInSeconds": {
+      "type": "int",
+      "defaultValue": 300,
+      "metadata": {
+        "description": "Sync interval (seconds) for Flux reconciliation."
+      }
+    },
+    "fluxGitTimeoutInSeconds": {
+      "type": "int",
+      "defaultValue": 90,
+      "metadata": {
+        "description": "Timeout (seconds) for Git operations during Flux reconciliation."
+      }
+    },
+    "fluxAdditionalKustomizations": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Additional Flux kustomizations to merge into the configuration."
+      }
+    },
+    "fluxPrimaryKustomizationOverrides": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Overrides applied to the primary Flux kustomization definition."
+      }
+    },
+    "fluxSuspend": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Suspend Flux reconciliation for the primary configuration."
+      }
+    },
+    "fluxInstallImageControllers": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Install Flux image automation controllers."
+      }
+    },
+    "fluxExtensionConfigurationSettings": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Additional configuration settings for the Flux extension installation."
+      }
+    },
+    "fluxExtensionProtectedSettings": {
+      "type": "secureObject",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Protected settings (for example, Git tokens) for the Flux extension installation."
+      }
+    },
+    "provisionRedisFlux": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy Redis via a dedicated Flux configuration."
+      }
+    },
+    "redisGitRepositoryUrl": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Git repository URL containing the Redis Helm release manifests."
+      }
+    },
+    "redisGitPath": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Repository path pointing to the Redis Helm release manifests."
+      }
+    },
+    "redisFluxConfigurationName": {
+      "type": "string",
+      "defaultValue": "redis-helm",
+      "metadata": {
+        "description": "Flux configuration name dedicated to Redis deployment."
+      }
+    },
+    "redisFluxNamespace": {
+      "type": "string",
+      "defaultValue": "authentication-service",
+      "metadata": {
+        "description": "Namespace where the Redis Flux configuration reconciles resources."
+      }
+    },
+    "redisFluxScope": {
+      "type": "string",
+      "defaultValue": "namespace",
+      "allowedValues": [
+        "namespace",
+        "cluster"
+      ],
+      "metadata": {
+        "description": "Scope for the Redis Flux configuration."
+      }
+    },
+    "redisFluxGitBranch": {
+      "type": "string",
+      "defaultValue": "main",
+      "metadata": {
+        "description": "Git branch used by the Redis Flux configuration."
+      }
+    },
+    "redisFluxSyncIntervalInSeconds": {
+      "type": "int",
+      "defaultValue": 300,
+      "metadata": {
+        "description": "Sync interval (seconds) for the Redis Flux configuration."
+      }
+    },
+    "redisFluxGitTimeoutInSeconds": {
+      "type": "int",
+      "defaultValue": 90,
+      "metadata": {
+        "description": "Timeout (seconds) for Git operations in the Redis Flux configuration."
+      }
+    },
+    "redisFluxRetryIntervalInSeconds": {
+      "type": "int",
+      "defaultValue": 30,
+      "metadata": {
+        "description": "Retry interval (seconds) for Redis Flux reconciliation backoff."
+      }
+    },
+    "redisFluxSuspend": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Suspend reconciliation for the Redis Flux configuration."
+      }
+    },
+    "redisFluxPrimaryKustomizationOverrides": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Primary kustomization overrides for the Redis Flux configuration."
+      }
+    },
+    "redisFluxAdditionalKustomizations": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Additional kustomizations merged into the Redis Flux configuration."
+      }
+    },
+    "deployVpnGateway": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Provision the point-to-site VPN gateway."
+      }
+    },
+    "vpnGatewayName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Name of the VPN gateway resource."
+      }
+    },
+    "vpnPublicIpName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Name of the public IP resource attached to the VPN gateway."
+      }
+    },
+    "vpnSkuName": {
+      "type": "string",
+      "defaultValue": "VpnGw1",
+      "allowedValues": [
+        "VpnGw1",
+        "VpnGw2",
+        "VpnGw3",
+        "VpnGw4",
+        "VpnGw5"
+      ],
+      "metadata": {
+        "description": "VPN gateway SKU (VpnGw1-VpnGw5)."
+      }
+    },
+    "vpnGatewayGeneration": {
+      "type": "string",
+      "defaultValue": "Generation1",
+      "allowedValues": [
+        "Generation1",
+        "Generation2"
+      ],
+      "metadata": {
+        "description": "VPN gateway generation (Generation1 or Generation2)."
+      }
+    },
+    "vpnClientAddressPrefixes": {
+      "type": "array",
+      "defaultValue": [
+        "172.16.10.0/24"
+      ],
+      "metadata": {
+        "description": "Client address prefixes (CIDR) handed out to VPN clients."
+      }
+    },
+    "vpnClientProtocols": {
+      "type": "array",
+      "defaultValue": [
+        "OpenVPN"
+      ],
+      "metadata": {
+        "description": "Protocols enabled for VPN clients."
+      }
+    },
+    "vpnEnableBgp": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Enable BGP on the VPN gateway."
+      }
+    },
+    "vpnBgpAsn": {
+      "type": "int",
+      "defaultValue": 0,
+      "metadata": {
+        "description": "BGP ASN for the VPN gateway when BGP is enabled."
+      }
+    },
+    "vpnBgpPeeringAddress": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "BGP peering address for the VPN gateway. Leave empty to auto-generate."
+      }
+    },
+    "vpnPublicIpZones": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Availability zones assigned to the VPN gateway public IP."
+      }
+    },
+    "enableVpnDiagnostics": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable diagnostic settings for the VPN gateway."
+      }
+    },
+    "vpnDiagnosticNameSuffix": {
+      "type": "string",
+      "defaultValue": "diag",
+      "metadata": {
+        "description": "Suffix appended to the VPN diagnostic setting name."
+      }
+    },
+    "vpnDiagnosticRetentionInDays": {
+      "type": "int",
+      "defaultValue": 0,
+      "metadata": {
+        "description": "Retention in days for VPN diagnostic logs. Set to 0 to inherit workspace defaults."
+      }
+    },
+    "vpnDiagnosticLogCategories": {
+      "type": "array",
+      "defaultValue": [
+        "GatewayDiagnosticLog",
+        "TunnelDiagnosticLog",
+        "RouteDiagnosticLog",
+        "IKEDiagnosticLog",
+        "P2SDiagnosticLog",
+        "BandwidthDiagnosticLog"
+      ],
+      "metadata": {
+        "description": "Diagnostic log categories to enable for the VPN gateway."
+      }
+    },
+    "vpnDiagnosticMetricCategories": {
+      "type": "array",
+      "defaultValue": [
+        "AllMetrics"
+      ],
+      "metadata": {
+        "description": "Diagnostic metric categories to enable for the VPN gateway."
+      }
+    },
+    "runAadBootstrap": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Execute the Azure AD bootstrap deployment script."
+      }
+    },
+    "aadScriptName": {
+      "type": "string",
+      "defaultValue": "aad-app-bootstrap",
+      "metadata": {
+        "description": "Deployment script resource name for Azure AD bootstrap."
+      }
+    },
+    "storageAccountResourceId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Existing storage account resource ID used to persist deployment script artifacts when createStorageAccount is false."
+      }
+    },
+    "aadAppDisplayName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Display name for the Azure AD application registration."
+      }
+    },
+    "aadAppIdentifierUri": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Identifier URI for the Azure AD application. Leave empty to auto-generate."
+      }
+    },
+    "aadAppDefaultScope": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Default scope identifier for the Azure AD application. Leave empty for api://.../.default."
+      }
+    },
+    "aadCredentialDisplayName": {
+      "type": "string",
+      "defaultValue": "auth-service-server",
+      "metadata": {
+        "description": "Display name for the confidential client credential generated by the script."
+      }
+    },
+    "aadCredentialValidityYears": {
+      "type": "int",
+      "defaultValue": 1,
+      "metadata": {
+        "description": "Validity period (years) for the confidential client credential."
+      }
+    },
+    "aadAppRequiredResourceAccessJson": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "JSON payload defining requiredResourceAccess (scopes/roles)."
+      }
+    },
+    "aadAppWebRedirectUris": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Comma-separated list of web redirect URIs for the Azure AD application."
+      }
+    },
+    "aadForceUpdateTag": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional value that forces the Azure AD script to rerun when changed."
+      }
+    },
+    "runDbInitScript": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Execute the database initialization deployment script."
+      }
+    },
+    "dbInitScriptName": {
+      "type": "string",
+      "defaultValue": "dbinit-bootstrap",
+      "metadata": {
+        "description": "Deployment script resource name for database initialization."
+      }
+    },
+    "dbInitSubnetResourceId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Subnet resource ID providing network access for the database initialization script. Leave empty to reuse the AKS subnet."
+      }
+    },
+    "dbInitDatabaseName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Logical database name ensured by the initialization script."
+      }
+    },
+    "dbInitSchemaName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Schema name ensured by the initialization script."
+      }
+    },
+    "dbInitRolePrincipalName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Azure AD role or identity granted ownership within the database."
+      }
+    },
+    "dbInitAadDatabaseResource": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Override for the PostgreSQL AAD resource URI (sovereign clouds). Leave empty for default."
+      }
+    },
+    "dbInitPostDeploymentSql": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Additional SQL executed after baseline schema provisioning."
+      }
+    },
+    "dbInitForceUpdateTag": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional value that forces the database initialization script to rerun when changed."
+      }
+    }
+  },
+  "variables": {
+    "resourceGroupName": "[resourceGroup().name]",
+    "storageAccountResourceIdForScripts": "[if(parameters('createStorageAccount'), resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), parameters('storageAccountResourceId'))]"
+  },
+  "resources": {
+    "networking": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "networking",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "vnetName": {
+            "value": "[parameters('vnetName')]"
+          },
+          "vnetAddressPrefix": {
+            "value": "[parameters('vnetAddressPrefix')]"
+          },
+          "aksSubnetName": {
+            "value": "[parameters('aksSubnetName')]"
+          },
+          "aksSubnetPrefix": {
+            "value": "[parameters('aksSubnetPrefix')]"
+          },
+          "dbSubnetName": {
+            "value": "[parameters('dbSubnetName')]"
+          },
+          "dbSubnetPrefix": {
+            "value": "[parameters('dbSubnetPrefix')]"
+          },
+          "createGatewaySubnet": {
+            "value": "[parameters('createGatewaySubnet')]"
+          },
+          "gatewaySubnetPrefix": {
+            "value": "[parameters('gatewaySubnetPrefix')]"
+          },
+          "privateDnsZoneName": {
+            "value": "[parameters('privateDnsZoneName')]"
+          },
+          "privateDnsLinkName": {
+            "value": "[parameters('privateDnsLinkName')]"
+          },
+          "privateDnsRegistrationEnabled": {
+            "value": "[parameters('privateDnsRegistrationEnabled')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "8162402664690769746"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for regional resources (e.g., virtual network)."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to all networking resources."
+              }
+            },
+            "vnetName": {
+              "type": "string",
+              "metadata": {
+                "description": "Virtual network name."
+              }
+            },
+            "vnetAddressPrefix": {
+              "type": "string",
+              "metadata": {
+                "description": "Address prefix for the virtual network (CIDR notation)."
+              }
+            },
+            "aksSubnetName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the AKS subnet."
+              }
+            },
+            "aksSubnetPrefix": {
+              "type": "string",
+              "metadata": {
+                "description": "Address prefix for the AKS subnet (CIDR notation)."
+              }
+            },
+            "dbSubnetName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the PostgreSQL subnet."
+              }
+            },
+            "dbSubnetPrefix": {
+              "type": "string",
+              "metadata": {
+                "description": "Address prefix for the PostgreSQL subnet (CIDR notation)."
+              }
+            },
+            "createGatewaySubnet": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "Whether to create a gateway subnet."
+              }
+            },
+            "gatewaySubnetPrefix": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Address prefix for the optional gateway subnet (CIDR notation). Required when createGatewaySubnet is true."
+              }
+            },
+            "privateDnsZoneName": {
+              "type": "string",
+              "defaultValue": "privatelink.postgres.database.azure.com",
+              "metadata": {
+                "description": "Private DNS zone name used for Azure Database for PostgreSQL private endpoints."
+              }
+            },
+            "privateDnsLinkName": {
+              "type": "string",
+              "defaultValue": "postgres-dns-link",
+              "metadata": {
+                "description": "Virtual network link name for the PostgreSQL private DNS zone."
+              }
+            },
+            "privateDnsRegistrationEnabled": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "Whether virtual network link registration should be enabled."
+              }
+            }
+          },
+          "variables": {
+            "gatewaySubnetName": "GatewaySubnet"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2023-05-01",
+              "name": "[parameters('vnetName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "addressSpace": {
+                  "addressPrefixes": [
+                    "[parameters('vnetAddressPrefix')]"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks/subnets",
+              "apiVersion": "2023-05-01",
+              "name": "[format('{0}/{1}', parameters('vnetName'), parameters('aksSubnetName'))]",
+              "properties": {
+                "addressPrefix": "[parameters('aksSubnetPrefix')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks/subnets",
+              "apiVersion": "2023-05-01",
+              "name": "[format('{0}/{1}', parameters('vnetName'), parameters('dbSubnetName'))]",
+              "properties": {
+                "addressPrefix": "[parameters('dbSubnetPrefix')]",
+                "delegations": [
+                  {
+                    "name": "postgres-delegation",
+                    "properties": {
+                      "serviceName": "Microsoft.DBforPostgreSQL/flexibleServers"
+                    }
+                  }
+                ],
+                "privateEndpointNetworkPolicies": "Disabled"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('createGatewaySubnet')]",
+              "type": "Microsoft.Network/virtualNetworks/subnets",
+              "apiVersion": "2023-05-01",
+              "name": "[format('{0}/{1}', parameters('vnetName'), variables('gatewaySubnetName'))]",
+              "properties": {
+                "addressPrefix": "[parameters('gatewaySubnetPrefix')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones",
+              "apiVersion": "2020-06-01",
+              "name": "[parameters('privateDnsZoneName')]",
+              "location": "global",
+              "tags": "[parameters('tags')]"
+            },
+            {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2020-06-01",
+              "name": "[format('{0}/{1}', parameters('privateDnsZoneName'), parameters('privateDnsLinkName'))]",
+              "location": "global",
+              "properties": {
+                "virtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+                },
+                "registrationEnabled": "[parameters('privateDnsRegistrationEnabled')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/privateDnsZones', parameters('privateDnsZoneName'))]",
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "vnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+            },
+            "aksSubnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), parameters('aksSubnetName'))]"
+            },
+            "dbSubnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), parameters('dbSubnetName'))]"
+            },
+            "privateDnsZoneId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/privateDnsZones', parameters('privateDnsZoneName'))]"
+            }
+          }
+        }
+      }
+    },
+    "workloadIdentity": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "managedIdentity",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "identityName": {
+            "value": "[parameters('managedIdentityName')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "14197630515324492142"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for the user-assigned managed identity."
+              }
+            },
+            "identityName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the user-assigned managed identity."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to the managed identity resource."
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2023-01-31",
+              "name": "[parameters('identityName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]"
+            }
+          ],
+          "outputs": {
+            "identityResourceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', parameters('identityName'))]"
+            },
+            "clientId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', parameters('identityName')), '2023-01-31').clientId]"
+            },
+            "principalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', parameters('identityName')), '2023-01-31').principalId]"
+            }
+          }
+        }
+      }
+    },
+    "keyVault": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "keyVault",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "keyVaultName": {
+            "value": "[parameters('keyVaultName')]"
+          },
+          "tenantId": {
+            "value": "[parameters('tenantId')]"
+          },
+          "skuName": {
+            "value": "[parameters('keyVaultSkuName')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "enablePurgeProtection": {
+            "value": "[parameters('keyVaultEnablePurgeProtection')]"
+          },
+          "softDeleteRetentionDays": {
+            "value": "[parameters('keyVaultSoftDeleteRetentionDays')]"
+          },
+          "publicNetworkAccess": {
+            "value": "[parameters('keyVaultPublicNetworkAccess')]"
+          },
+          "networkAclDefaultAction": {
+            "value": "[parameters('keyVaultNetworkAclDefaultAction')]"
+          },
+          "networkAclIpRules": {
+            "value": "[parameters('keyVaultNetworkAclIpRules')]"
+          },
+          "networkAclVirtualNetworkRules": {
+            "value": "[parameters('keyVaultNetworkAclVirtualNetworkRules')]"
+          },
+          "accessPolicies": {
+            "value": "[parameters('keyVaultAccessPolicies')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "5569300057070028029"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for the Key Vault."
+              }
+            },
+            "keyVaultName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the Key Vault."
+              }
+            },
+            "tenantId": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure AD tenant ID associated with the Key Vault."
+              }
+            },
+            "skuName": {
+              "type": "string",
+              "defaultValue": "standard",
+              "allowedValues": [
+                "standard",
+                "premium"
+              ],
+              "metadata": {
+                "description": "Key Vault SKU name (standard or premium)."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to the Key Vault."
+              }
+            },
+            "enablePurgeProtection": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Enable purge protection (strongly recommended for production)."
+              }
+            },
+            "softDeleteRetentionDays": {
+              "type": "int",
+              "defaultValue": 90,
+              "minValue": 7,
+              "maxValue": 90,
+              "metadata": {
+                "description": "Soft-delete retention in days (7-90)."
+              }
+            },
+            "publicNetworkAccess": {
+              "type": "string",
+              "defaultValue": "Enabled",
+              "allowedValues": [
+                "Enabled",
+                "Disabled"
+              ],
+              "metadata": {
+                "description": "Public network access setting (Enabled or Disabled)."
+              }
+            },
+            "networkAclDefaultAction": {
+              "type": "string",
+              "defaultValue": "Allow",
+              "allowedValues": [
+                "Allow",
+                "Deny"
+              ],
+              "metadata": {
+                "description": "Network ACL default action (Allow or Deny)."
+              }
+            },
+            "networkAclIpRules": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "Optional list of IPv4 ranges allowed via network ACLs."
+              }
+            },
+            "networkAclVirtualNetworkRules": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "Optional list of virtual network subnet resource IDs allowed via network ACLs."
+              }
+            },
+            "accessPolicies": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "Access policy definitions (objectId, optional applicationId, permissions)."
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.KeyVault/vaults",
+              "apiVersion": "2023-02-01",
+              "name": "[parameters('keyVaultName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "copy": [
+                  {
+                    "name": "accessPolicies",
+                    "count": "[length(parameters('accessPolicies'))]",
+                    "input": "[union(createObject('objectId', parameters('accessPolicies')[copyIndex('accessPolicies')].objectId, 'tenantId', parameters('tenantId'), 'permissions', createObject('keys', if(and(contains(parameters('accessPolicies')[copyIndex('accessPolicies')], 'permissions'), contains(parameters('accessPolicies')[copyIndex('accessPolicies')].permissions, 'keys')), parameters('accessPolicies')[copyIndex('accessPolicies')].permissions.keys, createArray()), 'secrets', if(and(contains(parameters('accessPolicies')[copyIndex('accessPolicies')], 'permissions'), contains(parameters('accessPolicies')[copyIndex('accessPolicies')].permissions, 'secrets')), parameters('accessPolicies')[copyIndex('accessPolicies')].permissions.secrets, createArray()), 'certificates', if(and(contains(parameters('accessPolicies')[copyIndex('accessPolicies')], 'permissions'), contains(parameters('accessPolicies')[copyIndex('accessPolicies')].permissions, 'certificates')), parameters('accessPolicies')[copyIndex('accessPolicies')].permissions.certificates, createArray()), 'storage', if(and(contains(parameters('accessPolicies')[copyIndex('accessPolicies')], 'permissions'), contains(parameters('accessPolicies')[copyIndex('accessPolicies')].permissions, 'storage')), parameters('accessPolicies')[copyIndex('accessPolicies')].permissions.storage, createArray()))), if(contains(parameters('accessPolicies')[copyIndex('accessPolicies')], 'applicationId'), createObject('applicationId', parameters('accessPolicies')[copyIndex('accessPolicies')].applicationId), createObject()))]"
+                  }
+                ],
+                "tenantId": "[parameters('tenantId')]",
+                "sku": {
+                  "family": "A",
+                  "name": "[parameters('skuName')]"
+                },
+                "enablePurgeProtection": "[parameters('enablePurgeProtection')]",
+                "enabledForDeployment": false,
+                "enabledForDiskEncryption": false,
+                "enabledForTemplateDeployment": false,
+                "publicNetworkAccess": "[parameters('publicNetworkAccess')]",
+                "softDeleteRetentionInDays": "[parameters('softDeleteRetentionDays')]",
+                "networkAcls": {
+                  "copy": [
+                    {
+                      "name": "ipRules",
+                      "count": "[length(parameters('networkAclIpRules'))]",
+                      "input": {
+                        "value": "[string(parameters('networkAclIpRules')[copyIndex('ipRules')])]"
+                      }
+                    },
+                    {
+                      "name": "virtualNetworkRules",
+                      "count": "[length(parameters('networkAclVirtualNetworkRules'))]",
+                      "input": {
+                        "id": "[string(parameters('networkAclVirtualNetworkRules')[copyIndex('virtualNetworkRules')])]"
+                      }
+                    }
+                  ],
+                  "defaultAction": "[parameters('networkAclDefaultAction')]",
+                  "bypass": "AzureServices"
+                }
+              }
+            }
+          ],
+          "outputs": {
+            "keyVaultId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+            },
+            "keyVaultUri": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName')), '2023-02-01').vaultUri]"
+            }
+          }
+        }
+      }
+    },
+    "storageAccount": {
+      "condition": "[parameters('createStorageAccount')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "storageAccount",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "storageAccountName": {
+            "value": "[parameters('storageAccountName')]"
+          },
+          "skuName": {
+            "value": "[parameters('storageAccountSkuName')]"
+          },
+          "enableHierarchicalNamespace": {
+            "value": "[parameters('storageAccountEnableHierarchicalNamespace')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "3935641614009552798"
+            }
+          },
+          "parameters": {
+            "storageAccountName": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 24,
+              "metadata": {
+                "description": "Name of the storage account to create."
+              }
+            },
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region where the storage account will be deployed."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags applied to the storage account."
+              }
+            },
+            "skuName": {
+              "type": "string",
+              "defaultValue": "Standard_LRS",
+              "allowedValues": [
+                "Standard_LRS",
+                "Standard_GRS",
+                "Standard_RAGRS",
+                "Standard_ZRS",
+                "Premium_LRS",
+                "Premium_ZRS"
+              ],
+              "metadata": {
+                "description": "SKU for the storage account."
+              }
+            },
+            "allowBlobPublicAccess": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "Allow blob public access on the storage account."
+              }
+            },
+            "allowSharedKeyAccess": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Specify whether shared key access is permitted."
+              }
+            },
+            "minimumTlsVersion": {
+              "type": "string",
+              "defaultValue": "TLS1_2",
+              "allowedValues": [
+                "TLS1_0",
+                "TLS1_1",
+                "TLS1_2"
+              ],
+              "metadata": {
+                "description": "Minimum TLS version enforced for the storage account."
+              }
+            },
+            "enableHierarchicalNamespace": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "Enable hierarchical namespace (Data Lake Storage Gen2)."
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Storage/storageAccounts",
+              "apiVersion": "2023-05-01",
+              "name": "[parameters('storageAccountName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "[parameters('skuName')]"
+              },
+              "kind": "StorageV2",
+              "properties": {
+                "allowBlobPublicAccess": "[parameters('allowBlobPublicAccess')]",
+                "allowSharedKeyAccess": "[parameters('allowSharedKeyAccess')]",
+                "supportsHttpsTrafficOnly": true,
+                "minimumTlsVersion": "[parameters('minimumTlsVersion')]",
+                "encryption": {
+                  "services": {
+                    "blob": {
+                      "enabled": true
+                    },
+                    "file": {
+                      "enabled": true
+                    }
+                  },
+                  "keySource": "Microsoft.Storage"
+                },
+                "isHnsEnabled": "[parameters('enableHierarchicalNamespace')]",
+                "accessTier": "Hot"
+              }
+            }
+          ],
+          "outputs": {
+            "storageAccountResourceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]"
+            },
+            "storageAccountName": {
+              "type": "string",
+              "value": "[parameters('storageAccountName')]"
+            },
+            "primaryBlobEndpoint": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), '2023-05-01').primaryEndpoints.blob]"
+            }
+          }
+        }
+      }
+    },
+    "postgres": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "postgres",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "serverName": {
+            "value": "[parameters('postgresServerName')]"
+          },
+          "tenantId": {
+            "value": "[parameters('tenantId')]"
+          },
+          "skuName": {
+            "value": "[parameters('postgresSkuName')]"
+          },
+          "tier": {
+            "value": "[parameters('postgresTier')]"
+          },
+          "version": {
+            "value": "[parameters('postgresVersion')]"
+          },
+          "storageSizeGB": {
+            "value": "[parameters('postgresStorageSizeGB')]"
+          },
+          "storageAutoGrow": {
+            "value": "[parameters('postgresStorageAutoGrow')]"
+          },
+          "backupRetentionDays": {
+            "value": "[parameters('postgresBackupRetentionDays')]"
+          },
+          "highAvailabilityMode": {
+            "value": "[parameters('postgresHighAvailabilityMode')]"
+          },
+          "availabilityZone": {
+            "value": "[parameters('postgresPrimaryAvailabilityZone')]"
+          },
+          "standbyAvailabilityZone": {
+            "value": "[parameters('postgresStandbyAvailabilityZone')]"
+          },
+          "delegatedSubnetResourceId": {
+            "value": "[reference('networking').outputs.dbSubnetId.value]"
+          },
+          "privateDnsZoneId": {
+            "value": "[reference('networking').outputs.privateDnsZoneId.value]"
+          },
+          "administratorLogin": {
+            "value": "[parameters('postgresAdministratorLogin')]"
+          },
+          "administratorLoginPassword": {
+            "value": "[parameters('postgresAdministratorPassword')]"
+          },
+          "userAssignedIdentityId": {
+            "value": "[reference('workloadIdentity').outputs.identityResourceId.value]"
+          },
+          "aadAdministratorObjectId": {
+            "value": "[parameters('aadAdministratorObjectId')]"
+          },
+          "aadAdministratorPrincipalName": {
+            "value": "[parameters('aadAdministratorPrincipalName')]"
+          },
+          "aadAdministratorPrincipalType": {
+            "value": "[parameters('aadAdministratorPrincipalType')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "10945801711030101372"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for the PostgreSQL Flexible Server."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to the PostgreSQL resources."
+              }
+            },
+            "serverName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the PostgreSQL Flexible Server."
+              }
+            },
+            "tenantId": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure subscription tenant ID used for Microsoft Entra integrations."
+              }
+            },
+            "skuName": {
+              "type": "string",
+              "metadata": {
+                "description": "SKU name for the server (e.g., Standard_D2ds_v4)."
+              }
+            },
+            "tier": {
+              "type": "string",
+              "metadata": {
+                "description": "Tier for the server (e.g., GeneralPurpose)."
+              }
+            },
+            "version": {
+              "type": "string",
+              "metadata": {
+                "description": "PostgreSQL version (e.g., 16)."
+              }
+            },
+            "storageSizeGB": {
+              "type": "int",
+              "metadata": {
+                "description": "Storage size in GiB."
+              }
+            },
+            "storageAutoGrow": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Enable storage auto-grow."
+              }
+            },
+            "backupRetentionDays": {
+              "type": "int",
+              "defaultValue": 7,
+              "minValue": 7,
+              "maxValue": 35,
+              "metadata": {
+                "description": "Backup retention in days."
+              }
+            },
+            "highAvailabilityMode": {
+              "type": "string",
+              "defaultValue": "ZoneRedundant",
+              "metadata": {
+                "description": "High availability mode (e.g., ZoneRedundant, SameZone, Disabled)."
+              }
+            },
+            "availabilityZone": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Availability zone for the primary server. Leave empty for auto assignment."
+              }
+            },
+            "standbyAvailabilityZone": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Availability zone for the standby server when high availability is enabled."
+              }
+            },
+            "delegatedSubnetResourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "Delegated subnet resource ID for the server."
+              }
+            },
+            "privateDnsZoneId": {
+              "type": "string",
+              "metadata": {
+                "description": "Private DNS zone resource ID to associate with the server."
+              }
+            },
+            "administratorLogin": {
+              "type": "string",
+              "minLength": 1,
+              "metadata": {
+                "description": "Administrator login for the server (required by platform during creation)."
+              }
+            },
+            "administratorLoginPassword": {
+              "type": "securestring",
+              "metadata": {
+                "description": "Administrator login password for the server."
+              }
+            },
+            "userAssignedIdentityId": {
+              "type": "string",
+              "metadata": {
+                "description": "User-assigned managed identity resource ID to associate with the server."
+              }
+            },
+            "aadAdministratorObjectId": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure AD administrator object ID to configure on the server."
+              }
+            },
+            "aadAdministratorPrincipalName": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure AD administrator principal name (UPN or app display name)."
+              }
+            },
+            "aadAdministratorPrincipalType": {
+              "type": "string",
+              "defaultValue": "ServicePrincipal",
+              "allowedValues": [
+                "User",
+                "Group",
+                "ServicePrincipal"
+              ],
+              "metadata": {
+                "description": "Azure AD administrator principal type."
+              }
+            }
+          },
+          "variables": {
+            "storageAutoGrowSetting": "[if(parameters('storageAutoGrow'), 'Enabled', 'Disabled')]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.DBforPostgreSQL/flexibleServers",
+              "apiVersion": "2025-06-01-preview",
+              "name": "[parameters('serverName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "[parameters('skuName')]",
+                "tier": "[parameters('tier')]"
+              },
+              "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', parameters('userAssignedIdentityId'))]": {}
+                }
+              },
+              "properties": {
+                "version": "[parameters('version')]",
+                "availabilityZone": "[if(empty(parameters('availabilityZone')), null(), parameters('availabilityZone'))]",
+                "storage": {
+                  "storageSizeGB": "[parameters('storageSizeGB')]",
+                  "autoGrow": "[variables('storageAutoGrowSetting')]"
+                },
+                "backup": {
+                  "backupRetentionDays": "[parameters('backupRetentionDays')]"
+                },
+                "highAvailability": {
+                  "mode": "[parameters('highAvailabilityMode')]",
+                  "standbyAvailabilityZone": "[if(empty(parameters('standbyAvailabilityZone')), null(), parameters('standbyAvailabilityZone'))]"
+                },
+                "network": {
+                  "delegatedSubnetResourceId": "[parameters('delegatedSubnetResourceId')]",
+                  "privateDnsZoneArmResourceId": "[parameters('privateDnsZoneId')]"
+                },
+                "authConfig": {
+                  "activeDirectoryAuth": "Enabled",
+                  "tenantId": "[parameters('tenantId')]",
+                  "passwordAuth": "Enabled"
+                },
+                "administratorLogin": "[parameters('administratorLogin')]",
+                "administratorLoginPassword": "[parameters('administratorLoginPassword')]",
+                "createMode": "Default"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('aadAdministratorObjectId')))]",
+              "type": "Microsoft.DBforPostgreSQL/flexibleServers/administrators",
+              "apiVersion": "2025-06-01-preview",
+              "name": "[format('{0}/{1}', parameters('serverName'), parameters('aadAdministratorObjectId'))]",
+              "properties": {
+                "administratorType": "ActiveDirectory",
+                "principalType": "[parameters('aadAdministratorPrincipalType')]",
+                "principalName": "[parameters('aadAdministratorPrincipalName')]",
+                "principalId": "[parameters('aadAdministratorObjectId')]",
+                "tenantId": "[parameters('tenantId')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('serverName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "serverId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('serverName'))]"
+            },
+            "fullyQualifiedDomainName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('serverName')), '2025-06-01-preview').fullyQualifiedDomainName]"
+            },
+            "identityResourceId": {
+              "type": "string",
+              "value": "[parameters('userAssignedIdentityId')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "networking",
+        "workloadIdentity"
+      ]
+    },
+    "acr": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "acr",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "acrName": {
+            "value": "[parameters('acrName')]"
+          },
+          "skuName": {
+            "value": "[parameters('acrSku')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "adminUserEnabled": {
+            "value": "[parameters('acrAdminUserEnabled')]"
+          },
+          "publicNetworkAccess": {
+            "value": "[parameters('acrPublicNetworkAccess')]"
+          },
+          "acrPullPrincipals": {
+            "value": "[parameters('acrPullPrincipals')]"
+          },
+          "acrPushPrincipals": {
+            "value": "[parameters('acrPushPrincipals')]"
+          },
+          "acrDeletePrincipals": {
+            "value": "[parameters('acrDeletePrincipals')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "919201247240198273"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for the Azure Container Registry."
+              }
+            },
+            "acrName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the Azure Container Registry."
+              }
+            },
+            "skuName": {
+              "type": "string",
+              "defaultValue": "Standard",
+              "allowedValues": [
+                "Basic",
+                "Standard",
+                "Premium"
+              ],
+              "metadata": {
+                "description": "SKU for the registry (Basic, Standard, Premium)."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to the registry."
+              }
+            },
+            "adminUserEnabled": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "Enable the admin user (not recommended for production)."
+              }
+            },
+            "publicNetworkAccess": {
+              "type": "string",
+              "defaultValue": "Enabled",
+              "allowedValues": [
+                "Enabled",
+                "Disabled"
+              ],
+              "metadata": {
+                "description": "Allow public network access to the registry."
+              }
+            },
+            "acrPullPrincipals": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "List of principals to grant AcrPull. Each item should provide principalId and optional principalType."
+              }
+            },
+            "acrPushPrincipals": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "List of principals to grant AcrPush. Each item should provide principalId and optional principalType."
+              }
+            },
+            "acrDeletePrincipals": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "List of principals to grant AcrDelete. Each item should provide principalId and optional principalType."
+              }
+            }
+          },
+          "variables": {
+            "acrPullRoleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+            "acrPushRoleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '8311e382-0749-4cb8-b61a-304f252e45ec')]",
+            "acrDeleteRoleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b903aa14-9c02-4bea-a1b6-5d63b3ddf0e8')]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ContainerRegistry/registries",
+              "apiVersion": "2023-06-01-preview",
+              "name": "[parameters('acrName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "[parameters('skuName')]"
+              },
+              "properties": {
+                "adminUserEnabled": "[parameters('adminUserEnabled')]",
+                "publicNetworkAccess": "[parameters('publicNetworkAccess')]",
+                "policies": {
+                  "exportPolicy": {
+                    "status": "Enabled"
+                  }
+                }
+              }
+            },
+            {
+              "copy": {
+                "name": "acrPullAssignments",
+                "count": "[length(parameters('acrPullPrincipals'))]"
+              },
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[format('Microsoft.ContainerRegistry/registries/{0}', parameters('acrName'))]",
+              "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName')), parameters('acrPullPrincipals')[copyIndex()].principalId, 'AcrPull')]",
+              "properties": {
+                "roleDefinitionId": "[variables('acrPullRoleDefinitionId')]",
+                "principalId": "[parameters('acrPullPrincipals')[copyIndex()].principalId]",
+                "principalType": "[coalesce(parameters('acrPullPrincipals')[copyIndex()].principalType, 'ServicePrincipal')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName'))]"
+              ]
+            },
+            {
+              "copy": {
+                "name": "acrPushAssignments",
+                "count": "[length(parameters('acrPushPrincipals'))]"
+              },
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[format('Microsoft.ContainerRegistry/registries/{0}', parameters('acrName'))]",
+              "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName')), parameters('acrPushPrincipals')[copyIndex()].principalId, 'AcrPush')]",
+              "properties": {
+                "roleDefinitionId": "[variables('acrPushRoleDefinitionId')]",
+                "principalId": "[parameters('acrPushPrincipals')[copyIndex()].principalId]",
+                "principalType": "[coalesce(parameters('acrPushPrincipals')[copyIndex()].principalType, 'ServicePrincipal')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName'))]"
+              ]
+            },
+            {
+              "copy": {
+                "name": "acrDeleteAssignments",
+                "count": "[length(parameters('acrDeletePrincipals'))]"
+              },
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[format('Microsoft.ContainerRegistry/registries/{0}', parameters('acrName'))]",
+              "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName')), parameters('acrDeletePrincipals')[copyIndex()].principalId, 'AcrDelete')]",
+              "properties": {
+                "roleDefinitionId": "[variables('acrDeleteRoleDefinitionId')]",
+                "principalId": "[parameters('acrDeletePrincipals')[copyIndex()].principalId]",
+                "principalType": "[coalesce(parameters('acrDeletePrincipals')[copyIndex()].principalType, 'ServicePrincipal')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "acrId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName'))]"
+            },
+            "loginServer": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ContainerRegistry/registries', parameters('acrName')), '2023-06-01-preview').loginServer]"
+            }
+          }
+        }
+      }
+    },
+    "aks": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "aks",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "clusterName": {
+            "value": "[parameters('aksClusterName')]"
+          },
+          "dnsPrefix": {
+            "value": "[parameters('aksDnsPrefix')]"
+          },
+          "kubernetesVersion": {
+            "value": "[parameters('kubernetesVersion')]"
+          },
+          "agentPoolName": {
+            "value": "[parameters('aksAgentPoolName')]"
+          },
+          "nodeCount": {
+            "value": "[parameters('aksNodeCount')]"
+          },
+          "nodeVmSize": {
+            "value": "[parameters('aksNodeVmSize')]"
+          },
+          "nodeOsSku": {
+            "value": "[parameters('aksNodeOsSku')]"
+          },
+          "maxPods": {
+            "value": "[parameters('aksMaxPods')]"
+          },
+          "vnetSubnetId": {
+            "value": "[reference('networking').outputs.aksSubnetId.value]"
+          },
+          "outboundType": {
+            "value": "[parameters('aksOutboundType')]"
+          },
+          "networkPolicy": {
+            "value": "[parameters('aksNetworkPolicy')]"
+          },
+          "loadBalancerSku": {
+            "value": "standard"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "enableRbac": {
+            "value": "[parameters('aksEnableRbac')]"
+          },
+          "enableAzureRbac": {
+            "value": "[parameters('aksEnableAzureRbac')]"
+          },
+          "enableKeyVaultCsiDriver": {
+            "value": "[parameters('aksEnableKeyVaultCsiDriver')]"
+          },
+          "keyVaultRotationPollInterval": {
+            "value": "[parameters('aksKeyVaultRotationPollInterval')]"
+          },
+          "serviceCidr": {
+            "value": "[parameters('aksServiceCidr')]"
+          },
+          "dnsServiceIp": {
+            "value": "[parameters('aksDnsServiceIp')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "5859170329405274990"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Location for the AKS cluster."
+              }
+            },
+            "clusterName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the AKS managed cluster."
+              }
+            },
+            "dnsPrefix": {
+              "type": "string",
+              "metadata": {
+                "description": "DNS prefix for the API server FQDN."
+              }
+            },
+            "kubernetesVersion": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Kubernetes version (leave empty to use default latest)."
+              }
+            },
+            "agentPoolName": {
+              "type": "string",
+              "defaultValue": "default",
+              "metadata": {
+                "description": "Name of the system node pool."
+              }
+            },
+            "nodeCount": {
+              "type": "int",
+              "defaultValue": 2,
+              "minValue": 1,
+              "metadata": {
+                "description": "Node count for the system pool."
+              }
+            },
+            "nodeVmSize": {
+              "type": "string",
+              "defaultValue": "Standard_D4s_v5",
+              "metadata": {
+                "description": "VM size for node pool instances."
+              }
+            },
+            "nodeOsSku": {
+              "type": "string",
+              "defaultValue": "Ubuntu",
+              "allowedValues": [
+                "Ubuntu",
+                "CBLMariner"
+              ],
+              "metadata": {
+                "description": "Operating system SKU for nodes (Ubuntu or CBLMariner)."
+              }
+            },
+            "maxPods": {
+              "type": "int",
+              "defaultValue": 110,
+              "minValue": 30,
+              "metadata": {
+                "description": "Maximum pods per node."
+              }
+            },
+            "vnetSubnetId": {
+              "type": "string",
+              "metadata": {
+                "description": "Virtual network subnet resource ID for the node pool."
+              }
+            },
+            "outboundType": {
+              "type": "string",
+              "defaultValue": "loadBalancer",
+              "allowedValues": [
+                "loadBalancer",
+                "userDefinedRouting"
+              ],
+              "metadata": {
+                "description": "Outbound type for the cluster load balancer."
+              }
+            },
+            "networkPolicy": {
+              "type": "string",
+              "defaultValue": "azure",
+              "allowedValues": [
+                "azure",
+                "calico"
+              ],
+              "metadata": {
+                "description": "Network policy to apply (azure or calico)."
+              }
+            },
+            "loadBalancerSku": {
+              "type": "string",
+              "defaultValue": "standard",
+              "allowedValues": [
+                "standard"
+              ],
+              "metadata": {
+                "description": "Load balancer SKU."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to the AKS cluster."
+              }
+            },
+            "enableRbac": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Enable Kubernetes RBAC (recommended)."
+              }
+            },
+            "enableAzureRbac": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Enable Azure RBAC for Kubernetes API."
+              }
+            },
+            "enableKeyVaultCsiDriver": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Enable Azure Key Vault Secrets Provider CSI driver."
+              }
+            },
+            "keyVaultRotationPollInterval": {
+              "type": "string",
+              "defaultValue": "2h",
+              "metadata": {
+                "description": "Rotation poll interval for Key Vault secrets provider (e.g., 2h)."
+              }
+            },
+            "serviceCidr": {
+              "type": "string",
+              "defaultValue": "10.0.0.0/16",
+              "metadata": {
+                "description": "Service CIDR for the cluster network profile (e.g., 10.0.0.0/16)."
+              }
+            },
+            "dnsServiceIp": {
+              "type": "string",
+              "defaultValue": "10.0.0.10",
+              "metadata": {
+                "description": "DNS service IP within the service CIDR."
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ContainerService/managedClusters",
+              "apiVersion": "2025-07-02-preview",
+              "name": "[parameters('clusterName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "identity": {
+                "type": "SystemAssigned"
+              },
+              "sku": {
+                "name": "Base",
+                "tier": "Free"
+              },
+              "properties": {
+                "dnsPrefix": "[parameters('dnsPrefix')]",
+                "kubernetesVersion": "[if(empty(parameters('kubernetesVersion')), null(), parameters('kubernetesVersion'))]",
+                "enableRBAC": "[parameters('enableRbac')]",
+                "networkProfile": {
+                  "networkPlugin": "azure",
+                  "networkPolicy": "[parameters('networkPolicy')]",
+                  "loadBalancerSku": "[parameters('loadBalancerSku')]",
+                  "outboundType": "[parameters('outboundType')]",
+                  "serviceCidr": "[parameters('serviceCidr')]",
+                  "dnsServiceIP": "[parameters('dnsServiceIp')]"
+                },
+                "oidcIssuerProfile": {
+                  "enabled": true
+                },
+                "agentPoolProfiles": [
+                  {
+                    "name": "[parameters('agentPoolName')]",
+                    "count": "[parameters('nodeCount')]",
+                    "vmSize": "[parameters('nodeVmSize')]",
+                    "osType": "Linux",
+                    "osSKU": "[parameters('nodeOsSku')]",
+                    "mode": "System",
+                    "type": "VirtualMachineScaleSets",
+                    "enableNodePublicIP": false,
+                    "maxPods": "[parameters('maxPods')]",
+                    "vnetSubnetID": "[parameters('vnetSubnetId')]",
+                    "orchestratorVersion": "[if(empty(parameters('kubernetesVersion')), null(), parameters('kubernetesVersion'))]"
+                  }
+                ],
+                "addonProfiles": "[if(parameters('enableKeyVaultCsiDriver'), createObject('azureKeyvaultSecretsProvider', createObject('enabled', true(), 'config', createObject('useSecretRotation', 'true', 'rotationPollInterval', parameters('keyVaultRotationPollInterval')))), createObject())]",
+                "autoUpgradeProfile": {
+                  "upgradeChannel": "none"
+                },
+                "securityProfile": {
+                  "workloadIdentity": {
+                    "enabled": true
+                  }
+                },
+                "aadProfile": "[if(parameters('enableAzureRbac'), createObject('managed', true(), 'enableAzureRBAC', true(), 'adminGroupObjectIDs', createArray()), null())]"
+              }
+            }
+          ],
+          "outputs": {
+            "clusterId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.ContainerService/managedClusters', parameters('clusterName'))]"
+            },
+            "oidcIssuerUrl": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ContainerService/managedClusters', parameters('clusterName')), '2025-07-02-preview').oidcIssuerProfile.issuerURL]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "networking"
+      ]
+    },
+    "logAnalytics": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "logAnalytics",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "workspaceName": {
+            "value": "[parameters('logAnalyticsWorkspaceName')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "skuName": {
+            "value": "[parameters('logAnalyticsSkuName')]"
+          },
+          "retentionInDays": {
+            "value": "[parameters('logAnalyticsRetentionInDays')]"
+          },
+          "dailyQuotaGb": {
+            "value": "[parameters('logAnalyticsDailyQuotaGb')]"
+          },
+          "publicNetworkAccessForIngestion": {
+            "value": "[parameters('logAnalyticsPublicNetworkAccessForIngestion')]"
+          },
+          "publicNetworkAccessForQuery": {
+            "value": "[parameters('logAnalyticsPublicNetworkAccessForQuery')]"
+          },
+          "enableContainerInsightsSolution": {
+            "value": "[parameters('logAnalyticsEnableContainerInsightsSolution')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "15091176887840892998"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region for the Log Analytics workspace."
+              }
+            },
+            "workspaceName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the Log Analytics workspace to create."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags applied to all resources in this module."
+              }
+            },
+            "skuName": {
+              "type": "string",
+              "defaultValue": "PerGB2018",
+              "allowedValues": [
+                "PerGB2018",
+                "Free",
+                "Standalone",
+                "PerNode",
+                "Standard",
+                "Premium",
+                "CapacityReservation",
+                "Analytics",
+                "PerGB2018WithDailyCap"
+              ],
+              "metadata": {
+                "description": "Log Analytics SKU. PerGB2018 is the recommended default for production workloads."
+              }
+            },
+            "retentionInDays": {
+              "type": "int",
+              "defaultValue": 30,
+              "minValue": 30,
+              "maxValue": 730,
+              "metadata": {
+                "description": "Retention in days for data stored in the workspace (30-730)."
+              }
+            },
+            "dailyQuotaGb": {
+              "type": "int",
+              "defaultValue": 0,
+              "minValue": 0,
+              "metadata": {
+                "description": "Optional daily ingestion quota in GB. Set to 0 for no cap."
+              }
+            },
+            "publicNetworkAccessForIngestion": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Enable public network access for ingestion endpoints."
+              }
+            },
+            "publicNetworkAccessForQuery": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Enable public network access for query endpoints."
+              }
+            },
+            "enableContainerInsightsSolution": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Provision the Container Insights solution linked to the workspace for Kubernetes monitoring."
+              }
+            }
+          },
+          "variables": {
+            "workspacePropertiesBase": {
+              "sku": {
+                "name": "[parameters('skuName')]"
+              },
+              "retentionInDays": "[parameters('retentionInDays')]",
+              "publicNetworkAccessForIngestion": "[if(parameters('publicNetworkAccessForIngestion'), 'Enabled', 'Disabled')]",
+              "publicNetworkAccessForQuery": "[if(parameters('publicNetworkAccessForQuery'), 'Enabled', 'Disabled')]"
+            },
+            "workspaceProperties": "[if(greater(parameters('dailyQuotaGb'), 0), union(variables('workspacePropertiesBase'), createObject('workspaceCapping', createObject('dailyQuotaGb', parameters('dailyQuotaGb')))), variables('workspacePropertiesBase'))]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.OperationalInsights/workspaces",
+              "apiVersion": "2022-10-01",
+              "name": "[parameters('workspaceName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": "[variables('workspaceProperties')]"
+            },
+            {
+              "condition": "[parameters('enableContainerInsightsSolution')]",
+              "type": "Microsoft.OperationsManagement/solutions",
+              "apiVersion": "2015-11-01-preview",
+              "name": "[format('ContainerInsights({0})', parameters('workspaceName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "plan": {
+                "name": "ContainerInsights",
+                "publisher": "Microsoft",
+                "product": "OMSGallery/ContainerInsights",
+                "promotionCode": ""
+              },
+              "properties": {
+                "workspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "workspaceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+            },
+            "workspaceCustomerId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName')), '2022-10-01').customerId]"
+            },
+            "workspaceNameOutput": {
+              "type": "string",
+              "value": "[parameters('workspaceName')]"
+            }
+          }
+        }
+      }
+    },
+    "aksExtensions": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "aksExtensions",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "aksClusterName": {
+            "value": "[parameters('aksClusterName')]"
+          },
+          "enableAzureMonitor": {
+            "value": "[parameters('enableAzureMonitor')]"
+          },
+          "logAnalyticsWorkspaceResourceId": {
+            "value": "[reference('logAnalytics').outputs.workspaceId.value]"
+          },
+          "monitorAutoUpgradeMinorVersion": {
+            "value": "[parameters('monitorAutoUpgradeMinorVersion')]"
+          },
+          "monitorReleaseTrain": {
+            "value": "[parameters('monitorReleaseTrain')]"
+          },
+          "monitorExtensionVersion": {
+            "value": "[parameters('monitorExtensionVersion')]"
+          },
+          "monitorAdditionalConfigurationSettings": {
+            "value": "[parameters('monitorAdditionalConfigurationSettings')]"
+          },
+          "monitorProtectedSettings": {
+            "value": "[parameters('monitorProtectedSettings')]"
+          },
+          "enableFlux": {
+            "value": "[parameters('enableFlux')]"
+          },
+          "fluxConfigurationName": {
+            "value": "[parameters('fluxConfigurationName')]"
+          },
+          "fluxNamespace": {
+            "value": "[parameters('fluxNamespace')]"
+          },
+          "fluxScope": {
+            "value": "[parameters('fluxScope')]"
+          },
+          "fluxGitRepositoryUrl": {
+            "value": "[parameters('fluxGitRepositoryUrl')]"
+          },
+          "fluxGitBranch": {
+            "value": "[parameters('fluxGitBranch')]"
+          },
+          "fluxKustomizationPath": {
+            "value": "[parameters('fluxKustomizationPath')]"
+          },
+          "fluxSyncIntervalInSeconds": {
+            "value": "[parameters('fluxSyncIntervalInSeconds')]"
+          },
+          "fluxGitTimeoutInSeconds": {
+            "value": "[parameters('fluxGitTimeoutInSeconds')]"
+          },
+          "fluxAdditionalKustomizations": {
+            "value": "[parameters('fluxAdditionalKustomizations')]"
+          },
+          "fluxPrimaryKustomizationOverrides": {
+            "value": "[parameters('fluxPrimaryKustomizationOverrides')]"
+          },
+          "fluxSuspend": {
+            "value": "[parameters('fluxSuspend')]"
+          },
+          "fluxInstallImageControllers": {
+            "value": "[parameters('fluxInstallImageControllers')]"
+          },
+          "fluxExtensionConfigurationSettings": {
+            "value": "[parameters('fluxExtensionConfigurationSettings')]"
+          },
+          "fluxExtensionProtectedSettings": {
+            "value": "[parameters('fluxExtensionProtectedSettings')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "3929703566140128535"
+            }
+          },
+          "parameters": {
+            "aksClusterName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the existing AKS managed cluster in the current resource group."
+              }
+            },
+            "enableAzureMonitor": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Flag to enable the Azure Monitor Container Insights extension for the cluster."
+              }
+            },
+            "logAnalyticsWorkspaceResourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "Resource ID of the Log Analytics workspace that stores Container Insights data."
+              }
+            },
+            "monitorAutoUpgradeMinorVersion": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Determines whether the azuremonitor-containers extension should auto-upgrade to the latest minor version."
+              }
+            },
+            "monitorReleaseTrain": {
+              "type": "string",
+              "defaultValue": "Stable",
+              "allowedValues": [
+                "Stable",
+                "Preview"
+              ],
+              "metadata": {
+                "description": "Release train for the azuremonitor-containers extension (Stable, Preview)."
+              }
+            },
+            "monitorExtensionVersion": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Optional version pin for the azuremonitor-containers extension. Leave empty to use the latest."
+              }
+            },
+            "monitorAdditionalConfigurationSettings": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Custom configuration settings for the azuremonitor-containers extension."
+              }
+            },
+            "monitorProtectedSettings": {
+              "type": "secureObject",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Custom protected settings for the azuremonitor-containers extension (values remain encrypted in deployment history)."
+              }
+            },
+            "enableFlux": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Enable GitOps Flux configuration on the cluster."
+              }
+            },
+            "fluxConfigurationName": {
+              "type": "string",
+              "defaultValue": "auth-service",
+              "metadata": {
+                "description": "Name of the Flux configuration resource."
+              }
+            },
+            "fluxNamespace": {
+              "type": "string",
+              "defaultValue": "authentication-service",
+              "metadata": {
+                "description": "Namespace where the Flux configuration applies the manifests. Set to an empty string for cluster-scoped configuration."
+              }
+            },
+            "fluxScope": {
+              "type": "string",
+              "defaultValue": "namespace",
+              "allowedValues": [
+                "namespace",
+                "cluster"
+              ],
+              "metadata": {
+                "description": "Flux configuration scope. Use \"namespace\" for namespace-scoped resources or \"cluster\" for cluster-wide reconciliation."
+              }
+            },
+            "fluxGitRepositoryUrl": {
+              "type": "string",
+              "metadata": {
+                "description": "Git repository URL that contains the Flux manifests."
+              }
+            },
+            "fluxGitBranch": {
+              "type": "string",
+              "defaultValue": "main",
+              "metadata": {
+                "description": "Git branch to reconcile. Defaults to main."
+              }
+            },
+            "fluxKustomizationPath": {
+              "type": "string",
+              "metadata": {
+                "description": "Path within the Git repository that contains the Kustomization root."
+              }
+            },
+            "fluxSyncIntervalInSeconds": {
+              "type": "int",
+              "defaultValue": 300,
+              "metadata": {
+                "description": "Sync interval (seconds) for the Git repository reconciliation."
+              }
+            },
+            "fluxGitTimeoutInSeconds": {
+              "type": "int",
+              "defaultValue": 90,
+              "metadata": {
+                "description": "Timeout (seconds) for Git operations during reconciliation."
+              }
+            },
+            "fluxAdditionalKustomizations": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Optional map of additional Flux kustomizations keyed by name."
+              }
+            },
+            "fluxPrimaryKustomizationOverrides": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Optional map of additional values to merge into the primary Flux kustomization specification."
+              }
+            },
+            "fluxSuspend": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "Whether to suspend reconciliation. Set to true for one-off bootstraps."
+              }
+            },
+            "fluxInstallImageControllers": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "Enable deployment of image automation controllers for Flux (image-automation, image-reflector)."
+              }
+            },
+            "fluxExtensionConfigurationSettings": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Custom configuration settings for the Flux extension installation."
+              }
+            },
+            "fluxExtensionProtectedSettings": {
+              "type": "secureObject",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Protected settings for the Flux extension (for example, Git tokens)."
+              }
+            }
+          },
+          "variables": {
+            "monitorConfigurationSettingsFinal": "[union(createObject('logAnalyticsWorkspaceResourceID', parameters('logAnalyticsWorkspaceResourceId'), 'amalogs.useAADAuth', 'true'), parameters('monitorAdditionalConfigurationSettings'))]",
+            "fluxPrimaryKustomization": {
+              "name": "primary",
+              "path": "[parameters('fluxKustomizationPath')]",
+              "prune": true,
+              "retryIntervalInSeconds": 30,
+              "syncIntervalInSeconds": "[parameters('fluxSyncIntervalInSeconds')]",
+              "timeoutInSeconds": "[parameters('fluxGitTimeoutInSeconds')]"
+            }
+          },
+          "resources": [
+            {
+              "condition": "[parameters('enableAzureMonitor')]",
+              "type": "Microsoft.KubernetesConfiguration/extensions",
+              "apiVersion": "2023-05-01",
+              "scope": "[format('Microsoft.ContainerService/managedClusters/{0}', parameters('aksClusterName'))]",
+              "name": "azuremonitor-containers",
+              "properties": {
+                "extensionType": "microsoft.azuremonitor.containers",
+                "autoUpgradeMinorVersion": "[parameters('monitorAutoUpgradeMinorVersion')]",
+                "releaseTrain": "[parameters('monitorReleaseTrain')]",
+                "version": "[if(empty(parameters('monitorExtensionVersion')), null(), parameters('monitorExtensionVersion'))]",
+                "configurationSettings": "[variables('monitorConfigurationSettingsFinal')]",
+                "configurationProtectedSettings": "[parameters('monitorProtectedSettings')]"
+              }
+            },
+            {
+              "condition": "[parameters('enableFlux')]",
+              "type": "Microsoft.KubernetesConfiguration/extensions",
+              "apiVersion": "2023-05-01",
+              "scope": "[format('Microsoft.ContainerService/managedClusters/{0}', parameters('aksClusterName'))]",
+              "name": "microsoft.flux",
+              "properties": {
+                "extensionType": "microsoft.flux",
+                "autoUpgradeMinorVersion": true,
+                "releaseTrain": "Stable",
+                "version": null,
+                "configurationSettings": "[union(createObject('microsoft.flux.installationMode', 'managed', 'microsoft.flux.enableHelmController', 'true', 'microsoft.flux.enableImageAutomationController', if(parameters('fluxInstallImageControllers'), 'true', 'false')), parameters('fluxExtensionConfigurationSettings'))]",
+                "configurationProtectedSettings": "[parameters('fluxExtensionProtectedSettings')]"
+              }
+            },
+            {
+              "condition": "[parameters('enableFlux')]",
+              "type": "Microsoft.KubernetesConfiguration/fluxConfigurations",
+              "apiVersion": "2023-05-01",
+              "scope": "[format('Microsoft.ContainerService/managedClusters/{0}', parameters('aksClusterName'))]",
+              "name": "[parameters('fluxConfigurationName')]",
+              "properties": {
+                "namespace": "[if(equals(parameters('fluxScope'), 'namespace'), parameters('fluxNamespace'), null())]",
+                "scope": "[parameters('fluxScope')]",
+                "sourceKind": "GitRepository",
+                "suspend": "[parameters('fluxSuspend')]",
+                "gitRepository": {
+                  "url": "[parameters('fluxGitRepositoryUrl')]",
+                  "repositoryRef": {
+                    "branch": "[parameters('fluxGitBranch')]"
+                  },
+                  "syncIntervalInSeconds": "[parameters('fluxSyncIntervalInSeconds')]",
+                  "timeoutInSeconds": "[parameters('fluxGitTimeoutInSeconds')]"
+                },
+                "kustomizations": "[union(createObject('primary', union(variables('fluxPrimaryKustomization'), parameters('fluxPrimaryKustomizationOverrides'))), parameters('fluxAdditionalKustomizations'))]"
+              },
+              "dependsOn": [
+                "[extensionResourceId(resourceId('Microsoft.ContainerService/managedClusters', parameters('aksClusterName')), 'Microsoft.KubernetesConfiguration/extensions', 'microsoft.flux')]"
+              ]
+            }
+          ],
+          "outputs": {
+            "azureMonitorExtensionName": {
+              "type": "string",
+              "value": "[if(parameters('enableAzureMonitor'), 'azuremonitor-containers', '')]"
+            },
+            "fluxConfigurationResourceId": {
+              "type": "string",
+              "value": "[if(parameters('enableFlux'), extensionResourceId(resourceId('Microsoft.ContainerService/managedClusters', parameters('aksClusterName')), 'Microsoft.KubernetesConfiguration/fluxConfigurations', parameters('fluxConfigurationName')), '')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "logAnalytics"
+      ]
+    },
+    "redisFlux": {
+      "condition": "[parameters('provisionRedisFlux')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "redisFlux",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "aksClusterName": {
+            "value": "[parameters('aksClusterName')]"
+          },
+          "fluxConfigurationName": {
+            "value": "[parameters('redisFluxConfigurationName')]"
+          },
+          "fluxNamespace": {
+            "value": "[parameters('redisFluxNamespace')]"
+          },
+          "fluxScope": {
+            "value": "[parameters('redisFluxScope')]"
+          },
+          "gitRepositoryUrl": {
+            "value": "[parameters('redisGitRepositoryUrl')]"
+          },
+          "gitBranch": {
+            "value": "[parameters('redisFluxGitBranch')]"
+          },
+          "gitPath": {
+            "value": "[parameters('redisGitPath')]"
+          },
+          "gitSyncIntervalInSeconds": {
+            "value": "[parameters('redisFluxSyncIntervalInSeconds')]"
+          },
+          "gitTimeoutInSeconds": {
+            "value": "[parameters('redisFluxGitTimeoutInSeconds')]"
+          },
+          "retryIntervalInSeconds": {
+            "value": "[parameters('redisFluxRetryIntervalInSeconds')]"
+          },
+          "suspend": {
+            "value": "[parameters('redisFluxSuspend')]"
+          },
+          "primaryKustomizationOverrides": {
+            "value": "[parameters('redisFluxPrimaryKustomizationOverrides')]"
+          },
+          "additionalKustomizations": {
+            "value": "[parameters('redisFluxAdditionalKustomizations')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "4342897772816622814"
+            }
+          },
+          "parameters": {
+            "aksClusterName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the existing AKS managed cluster to configure."
+              }
+            },
+            "fluxConfigurationName": {
+              "type": "string",
+              "defaultValue": "redis-helm",
+              "metadata": {
+                "description": "Flux configuration resource name dedicated to Redis Helm deployment."
+              }
+            },
+            "fluxNamespace": {
+              "type": "string",
+              "defaultValue": "authentication-service",
+              "metadata": {
+                "description": "Namespace where Flux should reconcile the Redis Helm release. Leave empty when using cluster scope."
+              }
+            },
+            "fluxScope": {
+              "type": "string",
+              "defaultValue": "namespace",
+              "allowedValues": [
+                "namespace",
+                "cluster"
+              ],
+              "metadata": {
+                "description": "Scope for the Flux configuration (namespace or cluster)."
+              }
+            },
+            "gitRepositoryUrl": {
+              "type": "string",
+              "metadata": {
+                "description": "Git repository URL containing the Redis HelmRelease manifests or overlays."
+              }
+            },
+            "gitBranch": {
+              "type": "string",
+              "defaultValue": "main",
+              "metadata": {
+                "description": "Git branch to reconcile."
+              }
+            },
+            "gitPath": {
+              "type": "string",
+              "metadata": {
+                "description": "Repository path (relative) that holds the Redis Helm release manifests."
+              }
+            },
+            "gitSyncIntervalInSeconds": {
+              "type": "int",
+              "defaultValue": 300,
+              "minValue": 30,
+              "metadata": {
+                "description": "Sync interval in seconds for Git reconciliation."
+              }
+            },
+            "gitTimeoutInSeconds": {
+              "type": "int",
+              "defaultValue": 90,
+              "minValue": 30,
+              "metadata": {
+                "description": "Timeout in seconds for Git operations."
+              }
+            },
+            "retryIntervalInSeconds": {
+              "type": "int",
+              "defaultValue": 30,
+              "minValue": 10,
+              "metadata": {
+                "description": "Retry interval in seconds for kustomization reconciliation."
+              }
+            },
+            "suspend": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "Whether to suspend reconciliation of the Flux configuration."
+              }
+            },
+            "primaryKustomizationOverrides": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Optional overrides for the primary kustomization definition."
+              }
+            },
+            "additionalKustomizations": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Optional additional kustomizations to merge into the Flux configuration."
+              }
+            }
+          },
+          "variables": {
+            "primaryKustomization": {
+              "name": "redis",
+              "path": "[parameters('gitPath')]",
+              "prune": true,
+              "timeoutInSeconds": "[parameters('gitTimeoutInSeconds')]",
+              "syncIntervalInSeconds": "[parameters('gitSyncIntervalInSeconds')]",
+              "retryIntervalInSeconds": "[parameters('retryIntervalInSeconds')]"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.KubernetesConfiguration/fluxConfigurations",
+              "apiVersion": "2023-05-01",
+              "scope": "[format('Microsoft.ContainerService/managedClusters/{0}', parameters('aksClusterName'))]",
+              "name": "[parameters('fluxConfigurationName')]",
+              "properties": {
+                "namespace": "[if(equals(parameters('fluxScope'), 'namespace'), parameters('fluxNamespace'), null())]",
+                "scope": "[parameters('fluxScope')]",
+                "sourceKind": "GitRepository",
+                "suspend": "[parameters('suspend')]",
+                "gitRepository": {
+                  "url": "[parameters('gitRepositoryUrl')]",
+                  "repositoryRef": {
+                    "branch": "[parameters('gitBranch')]"
+                  },
+                  "syncIntervalInSeconds": "[parameters('gitSyncIntervalInSeconds')]",
+                  "timeoutInSeconds": "[parameters('gitTimeoutInSeconds')]"
+                },
+                "kustomizations": "[union(createObject('redis', union(variables('primaryKustomization'), parameters('primaryKustomizationOverrides'))), parameters('additionalKustomizations'))]"
+              }
+            }
+          ],
+          "outputs": {
+            "fluxConfigurationResourceId": {
+              "type": "string",
+              "value": "[extensionResourceId(resourceId('Microsoft.ContainerService/managedClusters', parameters('aksClusterName')), 'Microsoft.KubernetesConfiguration/fluxConfigurations', parameters('fluxConfigurationName'))]"
+            },
+            "fluxScopeEffective": {
+              "type": "string",
+              "value": "[parameters('fluxScope')]"
+            },
+            "fluxNamespaceEffective": {
+              "type": "string",
+              "value": "[if(equals(parameters('fluxScope'), 'namespace'), parameters('fluxNamespace'), '')]"
+            }
+          }
+        }
+      }
+    },
+    "vpnGateway": {
+      "condition": "[parameters('deployVpnGateway')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "vpnGateway",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "gatewayName": {
+            "value": "[parameters('vpnGatewayName')]"
+          },
+          "publicIpName": {
+            "value": "[parameters('vpnPublicIpName')]"
+          },
+          "virtualNetworkId": {
+            "value": "[reference('networking').outputs.vnetId.value]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "skuName": {
+            "value": "[parameters('vpnSkuName')]"
+          },
+          "gatewayGeneration": {
+            "value": "[parameters('vpnGatewayGeneration')]"
+          },
+          "vpnType": {
+            "value": "RouteBased"
+          },
+          "vpnClientAddressPrefixes": {
+            "value": "[parameters('vpnClientAddressPrefixes')]"
+          },
+          "vpnClientProtocols": {
+            "value": "[parameters('vpnClientProtocols')]"
+          },
+          "enableBgp": {
+            "value": "[parameters('vpnEnableBgp')]"
+          },
+          "bgpAsn": {
+            "value": "[parameters('vpnBgpAsn')]"
+          },
+          "bgpPeeringAddress": {
+            "value": "[parameters('vpnBgpPeeringAddress')]"
+          },
+          "diagnosticNameSuffix": {
+            "value": "[parameters('vpnDiagnosticNameSuffix')]"
+          },
+          "logAnalyticsWorkspaceResourceId": "[if(parameters('enableVpnDiagnostics'), createObject('value', reference('logAnalytics').outputs.workspaceId.value), createObject('value', ''))]",
+          "diagnosticRetentionInDays": {
+            "value": "[parameters('vpnDiagnosticRetentionInDays')]"
+          },
+          "diagnosticLogCategories": {
+            "value": "[parameters('vpnDiagnosticLogCategories')]"
+          },
+          "diagnosticMetricCategories": {
+            "value": "[parameters('vpnDiagnosticMetricCategories')]"
+          },
+          "publicIpZones": {
+            "value": "[parameters('vpnPublicIpZones')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "799294744340513844"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region for the VPN gateway resources."
+              }
+            },
+            "gatewayName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the virtual network gateway to create."
+              }
+            },
+            "publicIpName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the public IP address to associate with the gateway."
+              }
+            },
+            "virtualNetworkId": {
+              "type": "string",
+              "metadata": {
+                "description": "Resource ID of the virtual network that contains the GatewaySubnet."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to all VPN gateway resources."
+              }
+            },
+            "skuName": {
+              "type": "string",
+              "defaultValue": "VpnGw1",
+              "allowedValues": [
+                "VpnGw1",
+                "VpnGw2",
+                "VpnGw3",
+                "VpnGw4",
+                "VpnGw5"
+              ],
+              "metadata": {
+                "description": "VPN gateway SKU (name and tier)."
+              }
+            },
+            "gatewayGeneration": {
+              "type": "string",
+              "defaultValue": "Generation1",
+              "allowedValues": [
+                "Generation1",
+                "Generation2"
+              ],
+              "metadata": {
+                "description": "Gateway generation to deploy."
+              }
+            },
+            "vpnType": {
+              "type": "string",
+              "defaultValue": "RouteBased",
+              "allowedValues": [
+                "PolicyBased",
+                "RouteBased"
+              ],
+              "metadata": {
+                "description": "VPN type for the gateway."
+              }
+            },
+            "vpnClientAddressPrefixes": {
+              "type": "array",
+              "defaultValue": [
+                "172.16.10.0/24"
+              ],
+              "metadata": {
+                "description": "Address prefixes handed out to VPN clients (CIDR blocks)."
+              }
+            },
+            "vpnClientProtocols": {
+              "type": "array",
+              "defaultValue": [
+                "OpenVPN"
+              ],
+              "metadata": {
+                "description": "Protocols enabled for VPN clients."
+              }
+            },
+            "enableBgp": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "Whether to enable BGP on the gateway."
+              }
+            },
+            "bgpAsn": {
+              "type": "int",
+              "defaultValue": 0,
+              "minValue": 0,
+              "metadata": {
+                "description": "Optional BGP ASN to configure when BGP is enabled. Ignored when enableBgp is false."
+              }
+            },
+            "bgpPeeringAddress": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Optional BGP peering address on the Azure side. Ignored when enableBgp is false."
+              }
+            },
+            "diagnosticNameSuffix": {
+              "type": "string",
+              "defaultValue": "diag",
+              "metadata": {
+                "description": "Optional diagnostic settings name suffix; the full name is derived from the gateway name."
+              }
+            },
+            "logAnalyticsWorkspaceResourceId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Resource ID of the Log Analytics workspace for diagnostics. Leave empty to skip diagnostics."
+              }
+            },
+            "diagnosticRetentionInDays": {
+              "type": "int",
+              "defaultValue": 0,
+              "minValue": 0,
+              "metadata": {
+                "description": "Retention in days for diagnostic logs. Set to 0 to inherit workspace defaults."
+              }
+            },
+            "diagnosticLogCategories": {
+              "type": "array",
+              "defaultValue": [
+                "GatewayDiagnosticLog",
+                "TunnelDiagnosticLog",
+                "RouteDiagnosticLog",
+                "IKEDiagnosticLog",
+                "P2SDiagnosticLog",
+                "BandwidthDiagnosticLog"
+              ],
+              "metadata": {
+                "description": "Categories to emit for diagnostic logs."
+              }
+            },
+            "diagnosticMetricCategories": {
+              "type": "array",
+              "defaultValue": [
+                "AllMetrics"
+              ],
+              "metadata": {
+                "description": "Metric categories to emit."
+              }
+            },
+            "publicIpZones": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "Availability zones to pin the public IP. Provide an empty array for no zone pinning."
+              }
+            }
+          },
+          "variables": {
+            "gatewaySubnetId": "[format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkId'))]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2023-05-01",
+              "name": "[parameters('publicIpName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "zones": "[parameters('publicIpZones')]",
+              "properties": {
+                "publicIPAllocationMethod": "Static",
+                "publicIPAddressVersion": "IPv4"
+              }
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworkGateways",
+              "apiVersion": "2023-05-01",
+              "name": "[parameters('gatewayName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "sku": {
+                  "name": "[parameters('skuName')]",
+                  "tier": "[parameters('skuName')]"
+                },
+                "gatewayType": "Vpn",
+                "vpnType": "[parameters('vpnType')]",
+                "vpnGatewayGeneration": "[parameters('gatewayGeneration')]",
+                "enableBgp": "[parameters('enableBgp')]",
+                "activeActive": false,
+                "ipConfigurations": [
+                  {
+                    "name": "vnetGatewayConfig",
+                    "properties": {
+                      "publicIPAddress": {
+                        "id": "[resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIpName'))]"
+                      },
+                      "subnet": {
+                        "id": "[variables('gatewaySubnetId')]"
+                      }
+                    }
+                  }
+                ],
+                "vpnClientConfiguration": {
+                  "vpnClientAddressPool": {
+                    "addressPrefixes": "[parameters('vpnClientAddressPrefixes')]"
+                  },
+                  "vpnClientProtocols": "[parameters('vpnClientProtocols')]"
+                },
+                "bgpSettings": "[if(parameters('enableBgp'), createObject('asn', if(equals(parameters('bgpAsn'), 0), null(), parameters('bgpAsn')), 'bgpPeeringAddress', if(empty(parameters('bgpPeeringAddress')), null(), parameters('bgpPeeringAddress'))), null())]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIpName'))]"
+              ]
+            },
+            {
+              "condition": "[not(empty(parameters('logAnalyticsWorkspaceResourceId')))]",
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "apiVersion": "2021-05-01-preview",
+              "scope": "[format('Microsoft.Network/virtualNetworkGateways/{0}', parameters('gatewayName'))]",
+              "name": "[format('{0}-{1}', parameters('gatewayName'), parameters('diagnosticNameSuffix'))]",
+              "properties": {
+                "copy": [
+                  {
+                    "name": "logs",
+                    "count": "[length(parameters('diagnosticLogCategories'))]",
+                    "input": {
+                      "category": "[parameters('diagnosticLogCategories')[copyIndex('logs')]]",
+                      "enabled": true,
+                      "retentionPolicy": {
+                        "enabled": "[greater(parameters('diagnosticRetentionInDays'), 0)]",
+                        "days": "[parameters('diagnosticRetentionInDays')]"
+                      }
+                    }
+                  },
+                  {
+                    "name": "metrics",
+                    "count": "[length(parameters('diagnosticMetricCategories'))]",
+                    "input": {
+                      "category": "[parameters('diagnosticMetricCategories')[copyIndex('metrics')]]",
+                      "enabled": true,
+                      "retentionPolicy": {
+                        "enabled": "[greater(parameters('diagnosticRetentionInDays'), 0)]",
+                        "days": "[parameters('diagnosticRetentionInDays')]"
+                      }
+                    }
+                  }
+                ],
+                "workspaceId": "[parameters('logAnalyticsWorkspaceResourceId')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/virtualNetworkGateways', parameters('gatewayName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "vpnGatewayId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworkGateways', parameters('gatewayName'))]"
+            },
+            "vpnGatewayName": {
+              "type": "string",
+              "value": "[parameters('gatewayName')]"
+            },
+            "publicIpResourceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIpName'))]"
+            },
+            "vpnClientAddressPool": {
+              "type": "array",
+              "value": "[parameters('vpnClientAddressPrefixes')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "logAnalytics",
+        "networking"
+      ]
+    },
+    "aadBootstrap": {
+      "condition": "[parameters('runAadBootstrap')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "aadBootstrap",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "scriptName": {
+            "value": "[parameters('aadScriptName')]"
+          },
+          "managedIdentityResourceId": {
+            "value": "[reference('workloadIdentity').outputs.identityResourceId.value]"
+          },
+          "storageAccountResourceId": {
+            "value": "[variables('storageAccountResourceIdForScripts')]"
+          },
+          "aadAppDisplayName": {
+            "value": "[parameters('aadAppDisplayName')]"
+          },
+          "aadAppIdentifierUri": {
+            "value": "[parameters('aadAppIdentifierUri')]"
+          },
+          "aadAppDefaultScope": {
+            "value": "[parameters('aadAppDefaultScope')]"
+          },
+          "aadCredentialDisplayName": {
+            "value": "[parameters('aadCredentialDisplayName')]"
+          },
+          "aadCredentialValidityYears": {
+            "value": "[parameters('aadCredentialValidityYears')]"
+          },
+          "aadAppRequiredResourceAccessJson": {
+            "value": "[parameters('aadAppRequiredResourceAccessJson')]"
+          },
+          "aadAppWebRedirectUris": {
+            "value": "[parameters('aadAppWebRedirectUris')]"
+          },
+          "tenantId": {
+            "value": "[parameters('tenantId')]"
+          },
+          "forceUpdateTag": "[if(empty(parameters('aadForceUpdateTag')), createObject('value', guid(reference('workloadIdentity').outputs.identityResourceId.value, parameters('aadAppDisplayName'))), createObject('value', parameters('aadForceUpdateTag')))]"
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "languageVersion": "2.0",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "12433659520281810429"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region where the deployment script will run."
+              }
+            },
+            "scriptName": {
+              "type": "string",
+              "defaultValue": "aad-app-bootstrap",
+              "metadata": {
+                "description": "Name of the deployment script resource."
+              }
+            },
+            "managedIdentityResourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "User-assigned managed identity resource ID used to execute the script with Microsoft Graph permissions."
+              }
+            },
+            "storageAccountResourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "Existing storage account resource ID used to persist deployment script artifacts."
+              }
+            },
+            "aadAppDisplayName": {
+              "type": "string",
+              "metadata": {
+                "description": "AAD application display name to create or update."
+              }
+            },
+            "aadAppIdentifierUri": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Desired identifier URI for the application. Leave empty to auto-generate api://<tenantId>/<displayName>."
+              }
+            },
+            "aadAppDefaultScope": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Optional audience/Scope used to populate default scope output. Defaults to identifier URI plus /.default when not provided."
+              }
+            },
+            "aadCredentialDisplayName": {
+              "type": "string",
+              "defaultValue": "auth-service-server",
+              "metadata": {
+                "description": "Display name for the confidential client credential to be generated."
+              }
+            },
+            "aadCredentialValidityYears": {
+              "type": "int",
+              "defaultValue": 1,
+              "minValue": 1,
+              "maxValue": 3,
+              "metadata": {
+                "description": "Validity period, in years, for the generated confidential client credential."
+              }
+            },
+            "aadAppRequiredResourceAccessJson": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Optional JSON array for requiredResourceAccess definition (scopes/roles). Provide as string to avoid complex object serialization issues."
+              }
+            },
+            "aadAppWebRedirectUris": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Optional comma-separated list of web redirect URIs to configure on the application."
+              }
+            },
+            "tenantId": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure Tenant ID that hosts the Azure AD application."
+              }
+            },
+            "forceUpdateTag": {
+              "type": "string",
+              "defaultValue": "[utcNow()]",
+              "metadata": {
+                "description": "Optional flag to force script rerun by changing this tag value."
+              }
+            }
+          },
+          "variables": {
+            "storageAccountSegments": "[split(parameters('storageAccountResourceId'), '/')]",
+            "storageAccountResourceGroupName": "[variables('storageAccountSegments')[4]]",
+            "storageAccountName": "[variables('storageAccountSegments')[sub(length(variables('storageAccountSegments')), 1)]]",
+            "scriptContent": "#!/usr/bin/env bash\nset -euo pipefail\n\nlog() {\n  printf '[%s] %s\\n' \"$(date -u '+%Y-%m-%dT%H:%M:%SZ')\" \"$*\"\n}\n\ntrap 'log \"Script failed\"' ERR\n\nlog \"Starting Azure AD application bootstrap\"\nlog \"Logging in with managed identity\"\naz login --identity --allow-no-subscriptions >/dev/null\n\nDISPLAY_NAME=\"${AAD_APP_DISPLAY_NAME}\"\nIDENTIFIER_URI=\"${AAD_APP_IDENTIFIER_URI}\"\nDEFAULT_SCOPE=\"${AAD_APP_DEFAULT_SCOPE}\"\nSECRET_NAME=\"${AAD_CREDENTIAL_DISPLAY_NAME}\"\nSECRET_YEARS=\"${AAD_CREDENTIAL_VALIDITY_YEARS}\"\nREQUIRED_ACCESS_JSON=\"${AAD_APP_REQUIRED_RESOURCE_ACCESS_JSON}\"  # JSON text, may be empty\nREDIRECT_URIS=\"${AAD_APP_WEB_REDIRECT_URIS}\"  # comma-separated list\nTENANT_ID=\"${TENANT_ID}\"\n\nif [[ -z \"${IDENTIFIER_URI}\" ]]; then\n  SAFE_NAME=${DISPLAY_NAME// /-}\n  IDENTIFIER_URI=\"api://${TENANT_ID}/${SAFE_NAME,,}\"\n  log \"Identifier URI not supplied. Using fallback ${IDENTIFIER_URI}\"\nfi\n\nif [[ -z \"${DEFAULT_SCOPE}\" ]]; then\n  DEFAULT_SCOPE=\"${IDENTIFIER_URI%/.default}/.default\"\nfi\n\nlog \"Resolving existing application\"\nAPP_ID=$(az ad app list --display-name \"${DISPLAY_NAME}\" --query '[0].appId' -o tsv || true)\nif [[ -z \"${APP_ID}\" ]]; then\n  log \"No existing application found. Creating new registration\"\n  APP_ID=$(az ad app create --display-name \"${DISPLAY_NAME}\" --sign-in-audience AzureADMyOrg --identifier-uris \"${IDENTIFIER_URI}\" --query appId -o tsv)\nelse\n  log \"Application already exists (appId=${APP_ID}). Ensuring identifier URI is present\"\n  az ad app update --id \"${APP_ID}\" --identifier-uris \"${IDENTIFIER_URI}\" >/dev/null\nfi\n\nif [[ -n \"${REQUIRED_ACCESS_JSON}\" ]]; then\n  log \"Applying requiredResourceAccess definition\"\n  tmp_req=$(mktemp)\n  printf '%s' \"${REQUIRED_ACCESS_JSON}\" >\"${tmp_req}\"\n  az ad app update --id \"${APP_ID}\" --required-resource-accesses @\"${tmp_req}\" >/dev/null\nfi\n\nif [[ -n \"${REDIRECT_URIS}\" ]]; then\n  log \"Updating web redirect URIs\"\n  IFS=',' read -ra redirect_array <<<\"${REDIRECT_URIS}\"\n  az ad app update --id \"${APP_ID}\" --web-redirect-uris \"${redirect_array[@]}\" >/dev/null\nfi\n\nlog \"Ensuring client secret ${SECRET_NAME} valid for ${SECRET_YEARS} year(s)\"\nCLIENT_SECRET=$(az ad app credential reset --id \"${APP_ID}\" --display-name \"${SECRET_NAME}\" --years \"${SECRET_YEARS}\" --query password -o tsv)\n\nOBJECT_ID=$(az ad app show --id \"${APP_ID}\" --query id -o tsv)\nlog \"Application provisioning complete (objectId=${OBJECT_ID})\"\n\ncat <<EOF >\"${AZ_SCRIPTS_OUTPUT_PATH}\"\n{\n  \"appId\": \"${APP_ID}\",\n  \"clientSecret\": \"${CLIENT_SECRET}\",\n  \"identifierUri\": \"${IDENTIFIER_URI}\",\n  \"defaultScope\": \"${DEFAULT_SCOPE}\",\n  \"objectId\": \"${OBJECT_ID}\",\n  \"displayName\": \"${DISPLAY_NAME}\"\n}\nEOF\n\nlog \"Bootstrap script finished successfully\"\n"
+          },
+          "resources": {
+            "storageAccount": {
+              "existing": true,
+              "type": "Microsoft.Storage/storageAccounts",
+              "apiVersion": "2023-01-01",
+              "resourceGroup": "[variables('storageAccountResourceGroupName')]",
+              "name": "[variables('storageAccountName')]"
+            },
+            "aadAppScript": {
+              "type": "Microsoft.Resources/deploymentScripts",
+              "apiVersion": "2023-08-01",
+              "name": "[parameters('scriptName')]",
+              "location": "[parameters('location')]",
+              "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', parameters('managedIdentityResourceId'))]": {}
+                }
+              },
+              "kind": "AzureCLI",
+              "properties": {
+                "azCliVersion": "2.62.0",
+                "timeout": "PT30M",
+                "retentionInterval": "P1D",
+                "cleanupPreference": "OnSuccess",
+                "forceUpdateTag": "[parameters('forceUpdateTag')]",
+                "scriptContent": "[variables('scriptContent')]",
+                "environmentVariables": [
+                  {
+                    "name": "AAD_APP_DISPLAY_NAME",
+                    "value": "[parameters('aadAppDisplayName')]"
+                  },
+                  {
+                    "name": "AAD_APP_IDENTIFIER_URI",
+                    "value": "[parameters('aadAppIdentifierUri')]"
+                  },
+                  {
+                    "name": "AAD_APP_DEFAULT_SCOPE",
+                    "value": "[parameters('aadAppDefaultScope')]"
+                  },
+                  {
+                    "name": "AAD_CREDENTIAL_DISPLAY_NAME",
+                    "value": "[parameters('aadCredentialDisplayName')]"
+                  },
+                  {
+                    "name": "AAD_CREDENTIAL_VALIDITY_YEARS",
+                    "value": "[string(parameters('aadCredentialValidityYears'))]"
+                  },
+                  {
+                    "name": "AAD_APP_REQUIRED_RESOURCE_ACCESS_JSON",
+                    "value": "[parameters('aadAppRequiredResourceAccessJson')]"
+                  },
+                  {
+                    "name": "AAD_APP_WEB_REDIRECT_URIS",
+                    "value": "[parameters('aadAppWebRedirectUris')]"
+                  },
+                  {
+                    "name": "TENANT_ID",
+                    "value": "[parameters('tenantId')]"
+                  }
+                ],
+                "storageAccountSettings": {
+                  "storageAccountName": "[variables('storageAccountName')]",
+                  "storageAccountKey": "[listKeys('storageAccount', '2023-01-01').keys[0].value]"
+                }
+              }
+            }
+          },
+          "outputs": {
+            "appId": {
+              "type": "string",
+              "value": "[reference('aadAppScript').outputs.appId]"
+            },
+            "clientSecret": {
+              "type": "securestring",
+              "value": "[reference('aadAppScript').outputs.clientSecret]"
+            },
+            "identifierUri": {
+              "type": "string",
+              "value": "[reference('aadAppScript').outputs.identifierUri]"
+            },
+            "defaultScope": {
+              "type": "string",
+              "value": "[reference('aadAppScript').outputs.defaultScope]"
+            },
+            "objectId": {
+              "type": "string",
+              "value": "[reference('aadAppScript').outputs.objectId]"
+            },
+            "displayName": {
+              "type": "string",
+              "value": "[reference('aadAppScript').outputs.displayName]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "storageAccount",
+        "workloadIdentity"
+      ]
+    },
+    "dbInit": {
+      "condition": "[parameters('runDbInitScript')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "dbInit",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "scriptName": {
+            "value": "[parameters('dbInitScriptName')]"
+          },
+          "managedIdentityResourceId": {
+            "value": "[reference('workloadIdentity').outputs.identityResourceId.value]"
+          },
+          "storageAccountResourceId": {
+            "value": "[variables('storageAccountResourceIdForScripts')]"
+          },
+          "subnetResourceId": "[if(empty(parameters('dbInitSubnetResourceId')), createObject('value', reference('networking').outputs.aksSubnetId.value), createObject('value', parameters('dbInitSubnetResourceId')))]",
+          "subscriptionId": {
+            "value": "[parameters('subscriptionId')]"
+          },
+          "postgresResourceGroupName": {
+            "value": "[variables('resourceGroupName')]"
+          },
+          "postgresServerName": {
+            "value": "[parameters('postgresServerName')]"
+          },
+          "databaseName": {
+            "value": "[parameters('dbInitDatabaseName')]"
+          },
+          "databaseSchema": {
+            "value": "[parameters('dbInitSchemaName')]"
+          },
+          "rolePrincipalName": {
+            "value": "[parameters('dbInitRolePrincipalName')]"
+          },
+          "aadDatabaseResource": {
+            "value": "[parameters('dbInitAadDatabaseResource')]"
+          },
+          "postDeploymentSql": {
+            "value": "[parameters('dbInitPostDeploymentSql')]"
+          },
+          "forceUpdateTag": "[if(empty(parameters('dbInitForceUpdateTag')), createObject('value', guid(reference('postgres').outputs.serverId.value, parameters('dbInitDatabaseName'))), createObject('value', parameters('dbInitForceUpdateTag')))]"
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "2265892007712417213"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region where the deployment script will run."
+              }
+            },
+            "scriptName": {
+              "type": "string",
+              "defaultValue": "dbinit-bootstrap",
+              "metadata": {
+                "description": "Name of the deployment script resource."
+              }
+            },
+            "managedIdentityResourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "User-assigned managed identity resource ID used to execute the script."
+              }
+            },
+            "storageAccountResourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "Existing storage account resource ID used to persist deployment script artifacts."
+              }
+            },
+            "subnetResourceId": {
+              "type": "string",
+              "metadata": {
+                "description": "Subnet resource ID that provides network access to the PostgreSQL private endpoint."
+              }
+            },
+            "subscriptionId": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure subscription ID that hosts the PostgreSQL Flexible Server."
+              }
+            },
+            "postgresResourceGroupName": {
+              "type": "string",
+              "metadata": {
+                "description": "Resource group containing the PostgreSQL Flexible Server."
+              }
+            },
+            "postgresServerName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the PostgreSQL Flexible Server to initialize."
+              }
+            },
+            "databaseName": {
+              "type": "string",
+              "metadata": {
+                "description": "Logical database name to create on the server if absent."
+              }
+            },
+            "databaseSchema": {
+              "type": "string",
+              "metadata": {
+                "description": "Schema name to ensure exists within the logical database."
+              }
+            },
+            "rolePrincipalName": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure AD role/identity name that should own the database and schema."
+              }
+            },
+            "aadDatabaseResource": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Resource URI used when requesting Azure AD access tokens for PostgreSQL. Override for sovereign clouds if needed."
+              }
+            },
+            "postDeploymentSql": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Optional SQL statements to execute after baseline initialization. When empty, no additional SQL is run."
+              }
+            },
+            "forceUpdateTag": {
+              "type": "string",
+              "defaultValue": "[utcNow()]",
+              "metadata": {
+                "description": "Optional flag to force script rerun by changing this tag value."
+              }
+            }
+          },
+          "variables": {
+            "storageAccountSegments": "[split(parameters('storageAccountResourceId'), '/')]",
+            "storageAccountResourceGroupName": "[variables('storageAccountSegments')[4]]",
+            "storageAccountName": "[variables('storageAccountSegments')[sub(length(variables('storageAccountSegments')), 1)]]",
+            "containerGroupName": "[toLower(format('{0}-cg', parameters('scriptName')))]",
+            "defaultAadResource": "[format('https://ossrdbms-aad.{0}', environment().suffixes.sqlServerHostname)]",
+            "scriptContent": "#!/usr/bin/env bash\nset -euo pipefail\n\nlog() {\n  printf '[%s] %s\\n' \"$(date -u '+%Y-%m-%dT%H:%M:%SZ')\" \"$*\"\n}\n\nfail() {\n  log \"ERROR: $*\"\n  exit 1\n}\n\ntrap 'fail \"Deployment script failed\"' ERR\n\nlog \"Starting PostgreSQL database initialization\"\n\nif ! command -v psql >/dev/null 2>&1; then\n  log \"postgresql-client not found. Installing via apt-get\"\n  export DEBIAN_FRONTEND=noninteractive\n  apt-get update -y >/dev/null\n  apt-get install -y postgresql-client >/dev/null\nfi\n\nlog \"Logging in with managed identity\"\naz login --identity --allow-no-subscriptions >/dev/null\naz account set --subscription \"${AZ_SUBSCRIPTION_ID}\"\n\nSERVER_FQDN=\"${POSTGRES_SERVER_NAME}.postgres.database.azure.com\"\nDB_HOST=\"${SERVER_FQDN}\"\nDB_PORT=5432\n\nRESOURCE_URI=\"${AAD_DATABASE_RESOURCE:-${AAD_DATABASE_RESOURCE_DEFAULT}}\"\n\nlog \"Resolving Azure AD admin for server ${POSTGRES_SERVER_NAME}\"\nADMIN_OBJECT_ID=$(az postgres flexible-server microsoft-entra-admin list \\\n  --resource-group \"${POSTGRES_RESOURCE_GROUP}\" \\\n  --server-name \"${POSTGRES_SERVER_NAME}\" \\\n  --query '[0].objectId' -o tsv || true)\n\nif [[ -z \"${ADMIN_OBJECT_ID}\" ]]; then\n  fail \"No Azure AD administrator configured for server ${POSTGRES_SERVER_NAME}.\"\nfi\n\nPGUSER=$(az postgres flexible-server microsoft-entra-admin show \\\n  --resource-group \"${POSTGRES_RESOURCE_GROUP}\" \\\n  --server-name \"${POSTGRES_SERVER_NAME}\" \\\n  --object-id \"${ADMIN_OBJECT_ID}\" \\\n  --query name -o tsv)\n\nlog \"Acquiring access token for Azure AD authentication\"\nACCESS_TOKEN=$(az account get-access-token --resource \"${RESOURCE_URI}\" --query accessToken -o tsv)\nif [[ -z \"${ACCESS_TOKEN}\" ]]; then\n  fail \"Failed to acquire access token for PostgreSQL.\"\nfi\nexport PGPASSWORD=\"${ACCESS_TOKEN}\"\n\nlog \"Ensuring database ${DATABASE_NAME} and role ${ROLE_PRINCIPAL_NAME} exist\"\npsql \"host=${DB_HOST} port=${DB_PORT} dbname=postgres user=${PGUSER} sslmode=require\" \\\n  --set ON_ERROR_STOP=1 \\\n  -v db_name=\"${DATABASE_NAME}\" \\\n  -v role_name=\"${ROLE_PRINCIPAL_NAME}\" <<'SQL'\nDO\n$$\nBEGIN\n  IF NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = :'db_name') THEN\n    EXECUTE format('CREATE DATABASE %I', :'db_name');\n  END IF;\nEND$$;\n\nDO\n$$\nBEGIN\n  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'role_name') THEN\n    EXECUTE format('CREATE ROLE %I WITH LOGIN IN ROLE azure_ad_user', :'role_name');\n  END IF;\nEND$$;\n\nEXECUTE format('ALTER DATABASE %I OWNER TO %I', :'db_name', :'role_name');\nSQL\n\nlog \"Applying schema grants in database ${DATABASE_NAME}\"\npsql \"host=${DB_HOST} port=${DB_PORT} dbname=${DATABASE_NAME} user=${PGUSER} sslmode=require\" \\\n  --set ON_ERROR_STOP=1 \\\n  -v db_name=\"${DATABASE_NAME}\" \\\n  -v schema_name=\"${DATABASE_SCHEMA}\" \\\n  -v role_name=\"${ROLE_PRINCIPAL_NAME}\" <<'SQL'\nCREATE SCHEMA IF NOT EXISTS :'schema_name';\n\nDO\n$$\nBEGIN\n  EXECUTE format('ALTER SCHEMA %I OWNER TO %I', :'schema_name', :'role_name');\n  EXECUTE format('GRANT CONNECT ON DATABASE %I TO %I', :'db_name', :'role_name');\n  EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', :'schema_name', :'role_name');\n  EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO %I', :'schema_name', :'role_name');\n  EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO %I', :'schema_name', :'role_name');\n  EXECUTE format('GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA %I TO %I', :'schema_name', :'role_name');\n  EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO %I', :'schema_name', :'role_name');\n  EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT USAGE, SELECT ON SEQUENCES TO %I', :'schema_name', :'role_name');\n  EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT EXECUTE ON FUNCTIONS TO %I', :'schema_name', :'role_name');\n  EXECUTE format('ALTER ROLE %I SET search_path TO %I, public', :'role_name', :'schema_name');\nEND$$;\nSQL\n\nif [[ -n \"${POST_DEPLOYMENT_SQL}\" ]]; then\n  log \"Executing additional post-deployment SQL statements\"\n  printf '%s\\n' \"${POST_DEPLOYMENT_SQL}\" | \\\n    psql \"host=${DB_HOST} port=${DB_PORT} dbname=${DATABASE_NAME} user=${PGUSER} sslmode=require\" --set ON_ERROR_STOP=1\nfi\n\ncat <<EOF >\"${AZ_SCRIPTS_OUTPUT_PATH}\"\n{\n  \"databaseName\": \"${DATABASE_NAME}\",\n  \"schemaName\": \"${DATABASE_SCHEMA}\",\n  \"rolePrincipal\": \"${ROLE_PRINCIPAL_NAME}\",\n  \"server\": \"${SERVER_FQDN}\",\n  \"loginMode\": \"AzureAD\"\n}\nEOF\n\nlog \"Database initialization completed successfully\"\n"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Resources/deploymentScripts",
+              "apiVersion": "2023-08-01",
+              "name": "[parameters('scriptName')]",
+              "location": "[parameters('location')]",
+              "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', parameters('managedIdentityResourceId'))]": {}
+                }
+              },
+              "kind": "AzureCLI",
+              "properties": {
+                "azCliVersion": "2.62.0",
+                "timeout": "PT30M",
+                "retentionInterval": "P1D",
+                "cleanupPreference": "OnSuccess",
+                "forceUpdateTag": "[parameters('forceUpdateTag')]",
+                "scriptContent": "[variables('scriptContent')]",
+                "environmentVariables": [
+                  {
+                    "name": "AZ_SUBSCRIPTION_ID",
+                    "value": "[parameters('subscriptionId')]"
+                  },
+                  {
+                    "name": "POSTGRES_RESOURCE_GROUP",
+                    "value": "[parameters('postgresResourceGroupName')]"
+                  },
+                  {
+                    "name": "POSTGRES_SERVER_NAME",
+                    "value": "[parameters('postgresServerName')]"
+                  },
+                  {
+                    "name": "DATABASE_NAME",
+                    "value": "[parameters('databaseName')]"
+                  },
+                  {
+                    "name": "DATABASE_SCHEMA",
+                    "value": "[parameters('databaseSchema')]"
+                  },
+                  {
+                    "name": "ROLE_PRINCIPAL_NAME",
+                    "value": "[parameters('rolePrincipalName')]"
+                  },
+                  {
+                    "name": "AAD_DATABASE_RESOURCE",
+                    "value": "[parameters('aadDatabaseResource')]"
+                  },
+                  {
+                    "name": "AAD_DATABASE_RESOURCE_DEFAULT",
+                    "value": "[variables('defaultAadResource')]"
+                  },
+                  {
+                    "name": "POST_DEPLOYMENT_SQL",
+                    "value": "[parameters('postDeploymentSql')]"
+                  }
+                ],
+                "storageAccountSettings": {
+                  "storageAccountName": "[variables('storageAccountName')]",
+                  "storageAccountKey": "[listKeys(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('storageAccountResourceGroupName')), 'Microsoft.Storage/storageAccounts', variables('storageAccountName')), '2023-01-01').keys[0].value]"
+                },
+                "containerSettings": {
+                  "containerGroupName": "[variables('containerGroupName')]",
+                  "subnetIds": [
+                    {
+                      "id": "[parameters('subnetResourceId')]"
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "outputs": {
+            "databaseName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', parameters('scriptName')), '2023-08-01').outputs.databaseName]"
+            },
+            "schemaName": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', parameters('scriptName')), '2023-08-01').outputs.schemaName]"
+            },
+            "rolePrincipal": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', parameters('scriptName')), '2023-08-01').outputs.rolePrincipal]"
+            },
+            "server": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', parameters('scriptName')), '2023-08-01').outputs.server]"
+            },
+            "loginMode": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', parameters('scriptName')), '2023-08-01').outputs.loginMode]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "networking",
+        "postgres",
+        "storageAccount",
+        "workloadIdentity"
+      ]
+    }
+  },
+  "outputs": {
+    "managedIdentityResourceId": {
+      "type": "string",
+      "value": "[reference('workloadIdentity').outputs.identityResourceId.value]"
+    },
+    "managedIdentityPrincipalId": {
+      "type": "string",
+      "value": "[reference('workloadIdentity').outputs.principalId.value]"
+    },
+    "postgresServerId": {
+      "type": "string",
+      "value": "[reference('postgres').outputs.serverId.value]"
+    },
+    "postgresFullyQualifiedDomainName": {
+      "type": "string",
+      "value": "[reference('postgres').outputs.fullyQualifiedDomainName.value]"
+    },
+    "aksClusterId": {
+      "type": "string",
+      "value": "[reference('aks').outputs.clusterId.value]"
+    },
+    "aksOidcIssuerUrl": {
+      "type": "string",
+      "value": "[reference('aks').outputs.oidcIssuerUrl.value]"
+    },
+    "keyVaultId": {
+      "type": "string",
+      "value": "[reference('keyVault').outputs.keyVaultId.value]"
+    },
+    "keyVaultUri": {
+      "type": "string",
+      "value": "[reference('keyVault').outputs.keyVaultUri.value]"
+    },
+    "logAnalyticsWorkspaceId": {
+      "type": "string",
+      "value": "[reference('logAnalytics').outputs.workspaceId.value]"
+    },
+    "acrId": {
+      "type": "string",
+      "value": "[reference('acr').outputs.acrId.value]"
+    },
+    "acrLoginServer": {
+      "type": "string",
+      "value": "[reference('acr').outputs.loginServer.value]"
+    },
+    "storageAccountResourceIdOutput": {
+      "type": "string",
+      "value": "[variables('storageAccountResourceIdForScripts')]"
+    },
+    "redisFluxConfigurationId": {
+      "type": "string",
+      "value": "[if(parameters('provisionRedisFlux'), reference('redisFlux').outputs.fluxConfigurationResourceId.value, '')]"
+    },
+    "vpnGatewayId": {
+      "type": "string",
+      "value": "[if(parameters('deployVpnGateway'), reference('vpnGateway').outputs.vpnGatewayId.value, '')]"
+    },
+    "vpnGatewayPublicIpId": {
+      "type": "string",
+      "value": "[if(parameters('deployVpnGateway'), reference('vpnGateway').outputs.publicIpResourceId.value, '')]"
+    }
+  }
+}

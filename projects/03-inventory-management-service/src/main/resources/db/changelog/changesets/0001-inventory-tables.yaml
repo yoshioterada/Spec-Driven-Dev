@@ -1,0 +1,249 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0001-create-inventory-tables
+      author: copilot
+      changes:
+        - createTable:
+            tableName: stock_item
+            schemaName: inventory
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: sku
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: product_name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: warehouse_id
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: channel
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: available_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reserved_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: safety_stock
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: damaged_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: discontinued
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: stock_item
+            schemaName: inventory
+            columnNames: sku, warehouse_id, channel
+            constraintName: uk_stock_item_sku_warehouse_channel
+        - createIndex:
+            indexName: idx_stock_item_available
+            schemaName: inventory
+            tableName: stock_item
+            columns:
+              - column:
+                  name: sku
+              - column:
+                  name: warehouse_id
+              - column:
+                  name: discontinued
+        - createTable:
+            tableName: stock_snapshot
+            schemaName: inventory
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: sku
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: channel
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: warehouse_id
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: available_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reserved_quantity
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: snapshot_time
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - createIndex:
+            indexName: idx_stock_snapshot_sku_time
+            schemaName: inventory
+            tableName: stock_snapshot
+            columns:
+              - column:
+                  name: sku
+              - column:
+                  name: snapshot_time
+        - createTable:
+            tableName: bundle
+            schemaName: inventory
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: bundle_sku
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: display_name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: bundle
+            schemaName: inventory
+            columnNames: bundle_sku
+            constraintName: uk_bundle_sku
+        - createTable:
+            tableName: outbox_event
+            schemaName: inventory
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: aggregate_type
+                  type: VARCHAR(128)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: aggregate_id
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_type
+                  type: VARCHAR(128)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payload
+                  type: oid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: retry_count
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: available_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - createIndex:
+            indexName: idx_outbox_status_created
+            schemaName: inventory
+            tableName: outbox_event
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: created_at

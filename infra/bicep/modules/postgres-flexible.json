@@ -1,0 +1,272 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.33.27573",
+      "templateHash": "1436302988815030622"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Location for the PostgreSQL Flexible Server."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Tags to apply to the PostgreSQL resources."
+      }
+    },
+    "serverName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the PostgreSQL Flexible Server."
+      }
+    },
+    "tenantId": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure subscription tenant ID used for Microsoft Entra integrations."
+      }
+    },
+    "skuName": {
+      "type": "string",
+      "metadata": {
+        "description": "SKU name for the server (e.g., Standard_D2ds_v4)."
+      }
+    },
+    "tier": {
+      "type": "string",
+      "metadata": {
+        "description": "Tier for the server (e.g., GeneralPurpose)."
+      }
+    },
+    "version": {
+      "type": "string",
+      "metadata": {
+        "description": "PostgreSQL version (e.g., 16)."
+      }
+    },
+    "storageSizeGB": {
+      "type": "int",
+      "metadata": {
+        "description": "Storage size in GiB."
+      }
+    },
+    "storageAutoGrow": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable storage auto-grow."
+      }
+    },
+    "backupRetentionDays": {
+      "type": "int",
+      "defaultValue": 7,
+      "minValue": 7,
+      "maxValue": 35,
+      "metadata": {
+        "description": "Backup retention in days."
+      }
+    },
+    "highAvailabilityMode": {
+      "type": "string",
+      "defaultValue": "ZoneRedundant",
+      "metadata": {
+        "description": "High availability mode (e.g., ZoneRedundant, SameZone, Disabled)."
+      }
+    },
+    "availabilityZone": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Availability zone for the primary server. Leave empty for auto assignment."
+      }
+    },
+    "standbyAvailabilityZone": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Availability zone for the standby server when high availability is enabled."
+      }
+    },
+    "delegatedSubnetResourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "Delegated subnet resource ID for the server."
+      }
+    },
+    "privateDnsZoneId": {
+      "type": "string",
+      "metadata": {
+        "description": "Private DNS zone resource ID to associate with the server."
+      }
+    },
+    "administratorLogin": {
+      "type": "string",
+      "minLength": 1,
+      "metadata": {
+        "description": "Administrator login for the server (required by platform during creation)."
+      }
+    },
+    "administratorLoginPassword": {
+      "type": "securestring",
+      "metadata": {
+        "description": "Administrator login password for the server."
+      }
+    },
+    "userAssignedIdentityId": {
+      "type": "string",
+      "metadata": {
+        "description": "User-assigned managed identity resource ID to associate with the server."
+      }
+    },
+    "aadAdministratorObjectId": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure AD administrator object ID to configure on the server."
+      }
+    },
+    "aadAdministratorPrincipalName": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure AD administrator principal name (UPN or app display name)."
+      }
+    },
+    "aadAdministratorPrincipalType": {
+      "type": "string",
+      "defaultValue": "ServicePrincipal",
+      "allowedValues": [
+        "User",
+        "Group",
+        "ServicePrincipal"
+      ],
+      "metadata": {
+        "description": "Azure AD administrator principal type."
+      }
+    },
+    "azureExtensions": {
+      "type": "array",
+      "defaultValue": [
+        "pg_stat_statements"
+      ],
+      "metadata": {
+        "description": "List of Azure extensions to enable (comma separated string)."
+      }
+    },
+    "requireSecureTransport": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Whether to enforce TLS/SSL (require_secure_transport parameter)."
+      }
+    }
+  },
+  "variables": {
+    "storageAutoGrowSetting": "[if(parameters('storageAutoGrow'), 'Enabled', 'Disabled')]",
+    "azureExtensionsValue": "[if(equals(parameters('azureExtensions'), createArray()), '', join(parameters('azureExtensions'), ','))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers",
+      "apiVersion": "2025-06-01-preview",
+      "name": "[parameters('serverName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "sku": {
+        "name": "[parameters('skuName')]",
+        "tier": "[parameters('tier')]"
+      },
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', parameters('userAssignedIdentityId'))]": {}
+        }
+      },
+      "properties": {
+        "version": "[parameters('version')]",
+        "availabilityZone": "[if(empty(parameters('availabilityZone')), null(), parameters('availabilityZone'))]",
+        "storage": {
+          "storageSizeGB": "[parameters('storageSizeGB')]",
+          "autoGrow": "[variables('storageAutoGrowSetting')]"
+        },
+        "backup": {
+          "backupRetentionDays": "[parameters('backupRetentionDays')]"
+        },
+        "highAvailability": {
+          "mode": "[parameters('highAvailabilityMode')]",
+          "standbyAvailabilityZone": "[if(empty(parameters('standbyAvailabilityZone')), null(), parameters('standbyAvailabilityZone'))]"
+        },
+        "network": {
+          "delegatedSubnetResourceId": "[parameters('delegatedSubnetResourceId')]",
+          "privateDnsZoneArmResourceId": "[parameters('privateDnsZoneId')]"
+        },
+        "authConfig": {
+          "activeDirectoryAuth": "Enabled",
+          "tenantId": "[parameters('tenantId')]",
+          "passwordAuth": "Enabled"
+        },
+        "administratorLogin": "[parameters('administratorLogin')]",
+        "administratorLoginPassword": "[parameters('administratorLoginPassword')]",
+        "createMode": "Default"
+      }
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers/configurations",
+      "apiVersion": "2025-06-01-preview",
+      "name": "[format('{0}/{1}', parameters('serverName'), 'require_secure_transport')]",
+      "properties": {
+        "value": "[if(parameters('requireSecureTransport'), 'ON', 'OFF')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('serverName'))]"
+      ]
+    },
+    {
+      "condition": "[not(empty(variables('azureExtensionsValue')))]",
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers/configurations",
+      "apiVersion": "2025-06-01-preview",
+      "name": "[format('{0}/{1}', parameters('serverName'), 'azure.extensions')]",
+      "properties": {
+        "value": "[variables('azureExtensionsValue')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('serverName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers/administrators",
+      "apiVersion": "2025-06-01-preview",
+      "name": "[format('{0}/{1}', parameters('serverName'), 'ActiveDirectory')]",
+      "properties": {
+        "administratorType": "ActiveDirectory",
+        "principalType": "[parameters('aadAdministratorPrincipalType')]",
+        "principalName": "[parameters('aadAdministratorPrincipalName')]",
+        "principalId": "[parameters('aadAdministratorObjectId')]",
+        "tenantId": "[parameters('tenantId')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('serverName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "serverId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('serverName'))]"
+    },
+    "fullyQualifiedDomainName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.DBforPostgreSQL/flexibleServers', parameters('serverName')), '2025-06-01-preview').fullyQualifiedDomainName]"
+    },
+    "identityResourceId": {
+      "type": "string",
+      "value": "[parameters('userAssignedIdentityId')]"
+    }
+  }
+}

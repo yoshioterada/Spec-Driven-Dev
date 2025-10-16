@@ -1,0 +1,202 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.33.27573",
+      "templateHash": "12433659520281810429"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure region where the deployment script will run."
+      }
+    },
+    "scriptName": {
+      "type": "string",
+      "defaultValue": "aad-app-bootstrap",
+      "metadata": {
+        "description": "Name of the deployment script resource."
+      }
+    },
+    "managedIdentityResourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "User-assigned managed identity resource ID used to execute the script with Microsoft Graph permissions."
+      }
+    },
+    "storageAccountResourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "Existing storage account resource ID used to persist deployment script artifacts."
+      }
+    },
+    "aadAppDisplayName": {
+      "type": "string",
+      "metadata": {
+        "description": "AAD application display name to create or update."
+      }
+    },
+    "aadAppIdentifierUri": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Desired identifier URI for the application. Leave empty to auto-generate api://<tenantId>/<displayName>."
+      }
+    },
+    "aadAppDefaultScope": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional audience/Scope used to populate default scope output. Defaults to identifier URI plus /.default when not provided."
+      }
+    },
+    "aadCredentialDisplayName": {
+      "type": "string",
+      "defaultValue": "auth-service-server",
+      "metadata": {
+        "description": "Display name for the confidential client credential to be generated."
+      }
+    },
+    "aadCredentialValidityYears": {
+      "type": "int",
+      "defaultValue": 1,
+      "minValue": 1,
+      "maxValue": 3,
+      "metadata": {
+        "description": "Validity period, in years, for the generated confidential client credential."
+      }
+    },
+    "aadAppRequiredResourceAccessJson": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional JSON array for requiredResourceAccess definition (scopes/roles). Provide as string to avoid complex object serialization issues."
+      }
+    },
+    "aadAppWebRedirectUris": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional comma-separated list of web redirect URIs to configure on the application."
+      }
+    },
+    "tenantId": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure Tenant ID that hosts the Azure AD application."
+      }
+    },
+    "forceUpdateTag": {
+      "type": "string",
+      "defaultValue": "[utcNow()]",
+      "metadata": {
+        "description": "Optional flag to force script rerun by changing this tag value."
+      }
+    }
+  },
+  "variables": {
+    "storageAccountSegments": "[split(parameters('storageAccountResourceId'), '/')]",
+    "storageAccountResourceGroupName": "[variables('storageAccountSegments')[4]]",
+    "storageAccountName": "[variables('storageAccountSegments')[sub(length(variables('storageAccountSegments')), 1)]]",
+    "scriptContent": "#!/usr/bin/env bash\nset -euo pipefail\n\nlog() {\n  printf '[%s] %s\\n' \"$(date -u '+%Y-%m-%dT%H:%M:%SZ')\" \"$*\"\n}\n\ntrap 'log \"Script failed\"' ERR\n\nlog \"Starting Azure AD application bootstrap\"\nlog \"Logging in with managed identity\"\naz login --identity --allow-no-subscriptions >/dev/null\n\nDISPLAY_NAME=\"${AAD_APP_DISPLAY_NAME}\"\nIDENTIFIER_URI=\"${AAD_APP_IDENTIFIER_URI}\"\nDEFAULT_SCOPE=\"${AAD_APP_DEFAULT_SCOPE}\"\nSECRET_NAME=\"${AAD_CREDENTIAL_DISPLAY_NAME}\"\nSECRET_YEARS=\"${AAD_CREDENTIAL_VALIDITY_YEARS}\"\nREQUIRED_ACCESS_JSON=\"${AAD_APP_REQUIRED_RESOURCE_ACCESS_JSON}\"  # JSON text, may be empty\nREDIRECT_URIS=\"${AAD_APP_WEB_REDIRECT_URIS}\"  # comma-separated list\nTENANT_ID=\"${TENANT_ID}\"\n\nif [[ -z \"${IDENTIFIER_URI}\" ]]; then\n  SAFE_NAME=${DISPLAY_NAME// /-}\n  IDENTIFIER_URI=\"api://${TENANT_ID}/${SAFE_NAME,,}\"\n  log \"Identifier URI not supplied. Using fallback ${IDENTIFIER_URI}\"\nfi\n\nif [[ -z \"${DEFAULT_SCOPE}\" ]]; then\n  DEFAULT_SCOPE=\"${IDENTIFIER_URI%/.default}/.default\"\nfi\n\nlog \"Resolving existing application\"\nAPP_ID=$(az ad app list --display-name \"${DISPLAY_NAME}\" --query '[0].appId' -o tsv || true)\nif [[ -z \"${APP_ID}\" ]]; then\n  log \"No existing application found. Creating new registration\"\n  APP_ID=$(az ad app create --display-name \"${DISPLAY_NAME}\" --sign-in-audience AzureADMyOrg --identifier-uris \"${IDENTIFIER_URI}\" --query appId -o tsv)\nelse\n  log \"Application already exists (appId=${APP_ID}). Ensuring identifier URI is present\"\n  az ad app update --id \"${APP_ID}\" --identifier-uris \"${IDENTIFIER_URI}\" >/dev/null\nfi\n\nif [[ -n \"${REQUIRED_ACCESS_JSON}\" ]]; then\n  log \"Applying requiredResourceAccess definition\"\n  tmp_req=$(mktemp)\n  printf '%s' \"${REQUIRED_ACCESS_JSON}\" >\"${tmp_req}\"\n  az ad app update --id \"${APP_ID}\" --required-resource-accesses @\"${tmp_req}\" >/dev/null\nfi\n\nif [[ -n \"${REDIRECT_URIS}\" ]]; then\n  log \"Updating web redirect URIs\"\n  IFS=',' read -ra redirect_array <<<\"${REDIRECT_URIS}\"\n  az ad app update --id \"${APP_ID}\" --web-redirect-uris \"${redirect_array[@]}\" >/dev/null\nfi\n\nlog \"Ensuring client secret ${SECRET_NAME} valid for ${SECRET_YEARS} year(s)\"\nCLIENT_SECRET=$(az ad app credential reset --id \"${APP_ID}\" --display-name \"${SECRET_NAME}\" --years \"${SECRET_YEARS}\" --query password -o tsv)\n\nOBJECT_ID=$(az ad app show --id \"${APP_ID}\" --query id -o tsv)\nlog \"Application provisioning complete (objectId=${OBJECT_ID})\"\n\ncat <<EOF >\"${AZ_SCRIPTS_OUTPUT_PATH}\"\n{\n  \"appId\": \"${APP_ID}\",\n  \"clientSecret\": \"${CLIENT_SECRET}\",\n  \"identifierUri\": \"${IDENTIFIER_URI}\",\n  \"defaultScope\": \"${DEFAULT_SCOPE}\",\n  \"objectId\": \"${OBJECT_ID}\",\n  \"displayName\": \"${DISPLAY_NAME}\"\n}\nEOF\n\nlog \"Bootstrap script finished successfully\"\n"
+  },
+  "resources": {
+    "storageAccount": {
+      "existing": true,
+      "type": "Microsoft.Storage/storageAccounts",
+      "apiVersion": "2023-01-01",
+      "resourceGroup": "[variables('storageAccountResourceGroupName')]",
+      "name": "[variables('storageAccountName')]"
+    },
+    "aadAppScript": {
+      "type": "Microsoft.Resources/deploymentScripts",
+      "apiVersion": "2023-08-01",
+      "name": "[parameters('scriptName')]",
+      "location": "[parameters('location')]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', parameters('managedIdentityResourceId'))]": {}
+        }
+      },
+      "kind": "AzureCLI",
+      "properties": {
+        "azCliVersion": "2.62.0",
+        "timeout": "PT30M",
+        "retentionInterval": "P1D",
+        "cleanupPreference": "OnSuccess",
+        "forceUpdateTag": "[parameters('forceUpdateTag')]",
+        "scriptContent": "[variables('scriptContent')]",
+        "environmentVariables": [
+          {
+            "name": "AAD_APP_DISPLAY_NAME",
+            "value": "[parameters('aadAppDisplayName')]"
+          },
+          {
+            "name": "AAD_APP_IDENTIFIER_URI",
+            "value": "[parameters('aadAppIdentifierUri')]"
+          },
+          {
+            "name": "AAD_APP_DEFAULT_SCOPE",
+            "value": "[parameters('aadAppDefaultScope')]"
+          },
+          {
+            "name": "AAD_CREDENTIAL_DISPLAY_NAME",
+            "value": "[parameters('aadCredentialDisplayName')]"
+          },
+          {
+            "name": "AAD_CREDENTIAL_VALIDITY_YEARS",
+            "value": "[string(parameters('aadCredentialValidityYears'))]"
+          },
+          {
+            "name": "AAD_APP_REQUIRED_RESOURCE_ACCESS_JSON",
+            "value": "[parameters('aadAppRequiredResourceAccessJson')]"
+          },
+          {
+            "name": "AAD_APP_WEB_REDIRECT_URIS",
+            "value": "[parameters('aadAppWebRedirectUris')]"
+          },
+          {
+            "name": "TENANT_ID",
+            "value": "[parameters('tenantId')]"
+          }
+        ],
+        "storageAccountSettings": {
+          "storageAccountName": "[variables('storageAccountName')]",
+          "storageAccountKey": "[listKeys('storageAccount', '2023-01-01').keys[0].value]"
+        }
+      }
+    }
+  },
+  "outputs": {
+    "appId": {
+      "type": "string",
+      "value": "[reference('aadAppScript').outputs.appId]"
+    },
+    "clientSecret": {
+      "type": "securestring",
+      "value": "[reference('aadAppScript').outputs.clientSecret]"
+    },
+    "identifierUri": {
+      "type": "string",
+      "value": "[reference('aadAppScript').outputs.identifierUri]"
+    },
+    "defaultScope": {
+      "type": "string",
+      "value": "[reference('aadAppScript').outputs.defaultScope]"
+    },
+    "objectId": {
+      "type": "string",
+      "value": "[reference('aadAppScript').outputs.objectId]"
+    },
+    "displayName": {
+      "type": "string",
+      "value": "[reference('aadAppScript').outputs.displayName]"
+    }
+  }
+}

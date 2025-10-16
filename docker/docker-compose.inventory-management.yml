@@ -1,0 +1,155 @@
+version: '3.9'
+services:
+  inventory-postgres:
+    image: postgres:16-alpine
+    container_name: inventory-postgres
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventory_user
+      POSTGRES_PASSWORD: inventory_password
+    ports:
+      - '5434:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U inventory_user']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - inventory_postgres_data:/var/lib/postgresql/data
+    networks:
+      - shared-infra
+
+  inventory-redis:
+    image: redis:7.2-alpine
+    container_name: inventory-redis
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '6381:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - inventory_redis_data:/data
+    networks:
+      - shared-infra
+
+  product-postgres:
+    image: postgres:16-alpine
+    container_name: product-postgres
+    environment:
+      POSTGRES_DB: product
+      POSTGRES_USER: product_user
+      POSTGRES_PASSWORD: product_password
+    ports:
+      - '5435:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U product_user']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - product_postgres_data:/var/lib/postgresql/data
+    networks:
+      - shared-infra
+
+  inventory-servicebus-sql:
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    container_name: inventory-servicebus-sql
+    environment:
+      ACCEPT_EULA: Y
+      MSSQL_SA_PASSWORD: 'P@ssw0rd12345!'
+    ports:
+      - '1436:1433'
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          '/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" >/dev/null'
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - inventory_servicebus_sql_data:/var/opt/mssql
+    networks:
+      - shared-infra
+
+  inventory-servicebus:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    container_name: inventory-servicebus
+    depends_on:
+      - inventory-servicebus-sql
+    ports:
+      - '5674:5672'
+      - '9551:9550'
+    environment:
+      ACCEPT_EULA: Y
+      MSSQL_SA_PASSWORD: 'P@ssw0rd12345!'
+      SERVICEBUS_EMULATOR__TRANSPORTTYPE: amqp
+      SERVICEBUS_EMULATOR__LISTENADDRESS: 0.0.0.0
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:9550/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shared-infra
+
+  inventory-service:
+    image: eclipse-temurin:21-jdk
+    container_name: inventory-service
+    working_dir: /workspace
+    command: ['./mvnw', '-pl', 'projects/03-inventory-management-service', 'spring-boot:run']
+    ports:
+      - '8082:8082'
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_HOST: inventory-postgres
+      DB_PORT: 5432
+      DB_NAME: inventory
+      DB_USER: inventory_user
+      DB_PASSWORD: inventory_password
+      PRODUCT_DB_HOST: product-postgres
+      PRODUCT_DB_PORT: 5432
+      PRODUCT_DB_NAME: product
+      PRODUCT_DB_USER: product_user
+      PRODUCT_DB_PASSWORD: product_password
+      REDIS_HOST: inventory-redis
+      REDIS_PORT: 6379
+      sREDIS_PASSWORD: ''
+      SPRING_DATA_REDIS_HOST: inventory-redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ''
+      INVENTORY_PRODUCT_MODULE_ENABLED: 'true'
+      FEAT_INV_PRODUCT_PROJECTION: 'true'
+      FEAT_INV_PRODUCT_CRUD: 'true'
+      INVENTORY_FEATURE_FLAGS_PRODUCT_PROJECTION_ENABLED: 'true'
+      INVENTORY_FEATURE_FLAGS_PRODUCT_CRUD_ENABLED: 'true'
+      AUTH_ISSUER_URI: http://auth-keycloak:8085/realms/skishop
+      AUTH_JWK_SET_URI: http://auth-keycloak:8085/realms/skishop/protocol/openid-connect/certs
+    volumes:
+      - ..:/workspace
+      - m2-cache:/root/.m2
+    depends_on:
+      inventory-postgres:
+        condition: service_healthy
+      product-postgres:
+        condition: service_healthy
+      inventory-redis:
+        condition: service_healthy
+    networks:
+      - shared-infra
+
+volumes:
+  inventory_postgres_data:
+  inventory_redis_data:
+  inventory_servicebus_sql_data:
+  product_postgres_data:
+  m2-cache:
+
+networks:
+  shared-infra:
+    external: true
+    name: skishop-shared-net

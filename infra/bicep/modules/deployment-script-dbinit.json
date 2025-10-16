@@ -1,0 +1,204 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.33.27573",
+      "templateHash": "2265892007712417213"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure region where the deployment script will run."
+      }
+    },
+    "scriptName": {
+      "type": "string",
+      "defaultValue": "dbinit-bootstrap",
+      "metadata": {
+        "description": "Name of the deployment script resource."
+      }
+    },
+    "managedIdentityResourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "User-assigned managed identity resource ID used to execute the script."
+      }
+    },
+    "storageAccountResourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "Existing storage account resource ID used to persist deployment script artifacts."
+      }
+    },
+    "subnetResourceId": {
+      "type": "string",
+      "metadata": {
+        "description": "Subnet resource ID that provides network access to the PostgreSQL private endpoint."
+      }
+    },
+    "subscriptionId": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure subscription ID that hosts the PostgreSQL Flexible Server."
+      }
+    },
+    "postgresResourceGroupName": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource group containing the PostgreSQL Flexible Server."
+      }
+    },
+    "postgresServerName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the PostgreSQL Flexible Server to initialize."
+      }
+    },
+    "databaseName": {
+      "type": "string",
+      "metadata": {
+        "description": "Logical database name to create on the server if absent."
+      }
+    },
+    "databaseSchema": {
+      "type": "string",
+      "metadata": {
+        "description": "Schema name to ensure exists within the logical database."
+      }
+    },
+    "rolePrincipalName": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure AD role/identity name that should own the database and schema."
+      }
+    },
+    "aadDatabaseResource": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Resource URI used when requesting Azure AD access tokens for PostgreSQL. Override for sovereign clouds if needed."
+      }
+    },
+    "postDeploymentSql": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional SQL statements to execute after baseline initialization. When empty, no additional SQL is run."
+      }
+    },
+    "forceUpdateTag": {
+      "type": "string",
+      "defaultValue": "[utcNow()]",
+      "metadata": {
+        "description": "Optional flag to force script rerun by changing this tag value."
+      }
+    }
+  },
+  "variables": {
+    "storageAccountSegments": "[split(parameters('storageAccountResourceId'), '/')]",
+    "storageAccountResourceGroupName": "[variables('storageAccountSegments')[4]]",
+    "storageAccountName": "[variables('storageAccountSegments')[sub(length(variables('storageAccountSegments')), 1)]]",
+    "containerGroupName": "[toLower(format('{0}-cg', parameters('scriptName')))]",
+    "defaultAadResource": "[format('https://ossrdbms-aad.{0}', environment().suffixes.sqlServerHostname)]",
+    "scriptContent": "#!/usr/bin/env bash\nset -euo pipefail\n\nlog() {\n  printf '[%s] %s\\n' \"$(date -u '+%Y-%m-%dT%H:%M:%SZ')\" \"$*\"\n}\n\nfail() {\n  log \"ERROR: $*\"\n  exit 1\n}\n\ntrap 'fail \"Deployment script failed\"' ERR\n\nlog \"Starting PostgreSQL database initialization\"\n\nif ! command -v psql >/dev/null 2>&1; then\n  log \"postgresql-client not found. Installing via apt-get\"\n  export DEBIAN_FRONTEND=noninteractive\n  apt-get update -y >/dev/null\n  apt-get install -y postgresql-client >/dev/null\nfi\n\nlog \"Logging in with managed identity\"\naz login --identity --allow-no-subscriptions >/dev/null\naz account set --subscription \"${AZ_SUBSCRIPTION_ID}\"\n\nSERVER_FQDN=\"${POSTGRES_SERVER_NAME}.postgres.database.azure.com\"\nDB_HOST=\"${SERVER_FQDN}\"\nDB_PORT=5432\n\nRESOURCE_URI=\"${AAD_DATABASE_RESOURCE:-${AAD_DATABASE_RESOURCE_DEFAULT}}\"\n\nlog \"Resolving Azure AD admin for server ${POSTGRES_SERVER_NAME}\"\nADMIN_OBJECT_ID=$(az postgres flexible-server microsoft-entra-admin list \\\n  --resource-group \"${POSTGRES_RESOURCE_GROUP}\" \\\n  --server-name \"${POSTGRES_SERVER_NAME}\" \\\n  --query '[0].objectId' -o tsv || true)\n\nif [[ -z \"${ADMIN_OBJECT_ID}\" ]]; then\n  fail \"No Azure AD administrator configured for server ${POSTGRES_SERVER_NAME}.\"\nfi\n\nPGUSER=$(az postgres flexible-server microsoft-entra-admin show \\\n  --resource-group \"${POSTGRES_RESOURCE_GROUP}\" \\\n  --server-name \"${POSTGRES_SERVER_NAME}\" \\\n  --object-id \"${ADMIN_OBJECT_ID}\" \\\n  --query name -o tsv)\n\nlog \"Acquiring access token for Azure AD authentication\"\nACCESS_TOKEN=$(az account get-access-token --resource \"${RESOURCE_URI}\" --query accessToken -o tsv)\nif [[ -z \"${ACCESS_TOKEN}\" ]]; then\n  fail \"Failed to acquire access token for PostgreSQL.\"\nfi\nexport PGPASSWORD=\"${ACCESS_TOKEN}\"\n\nlog \"Ensuring database ${DATABASE_NAME} and role ${ROLE_PRINCIPAL_NAME} exist\"\npsql \"host=${DB_HOST} port=${DB_PORT} dbname=postgres user=${PGUSER} sslmode=require\" \\\n  --set ON_ERROR_STOP=1 \\\n  -v db_name=\"${DATABASE_NAME}\" \\\n  -v role_name=\"${ROLE_PRINCIPAL_NAME}\" <<'SQL'\nDO\n$$\nBEGIN\n  IF NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = :'db_name') THEN\n    EXECUTE format('CREATE DATABASE %I', :'db_name');\n  END IF;\nEND$$;\n\nDO\n$$\nBEGIN\n  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'role_name') THEN\n    EXECUTE format('CREATE ROLE %I WITH LOGIN IN ROLE azure_ad_user', :'role_name');\n  END IF;\nEND$$;\n\nEXECUTE format('ALTER DATABASE %I OWNER TO %I', :'db_name', :'role_name');\nSQL\n\nlog \"Applying schema grants in database ${DATABASE_NAME}\"\npsql \"host=${DB_HOST} port=${DB_PORT} dbname=${DATABASE_NAME} user=${PGUSER} sslmode=require\" \\\n  --set ON_ERROR_STOP=1 \\\n  -v db_name=\"${DATABASE_NAME}\" \\\n  -v schema_name=\"${DATABASE_SCHEMA}\" \\\n  -v role_name=\"${ROLE_PRINCIPAL_NAME}\" <<'SQL'\nCREATE SCHEMA IF NOT EXISTS :'schema_name';\n\nDO\n$$\nBEGIN\n  EXECUTE format('ALTER SCHEMA %I OWNER TO %I', :'schema_name', :'role_name');\n  EXECUTE format('GRANT CONNECT ON DATABASE %I TO %I', :'db_name', :'role_name');\n  EXECUTE format('GRANT USAGE ON SCHEMA %I TO %I', :'schema_name', :'role_name');\n  EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO %I', :'schema_name', :'role_name');\n  EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO %I', :'schema_name', :'role_name');\n  EXECUTE format('GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA %I TO %I', :'schema_name', :'role_name');\n  EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO %I', :'schema_name', :'role_name');\n  EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT USAGE, SELECT ON SEQUENCES TO %I', :'schema_name', :'role_name');\n  EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT EXECUTE ON FUNCTIONS TO %I', :'schema_name', :'role_name');\n  EXECUTE format('ALTER ROLE %I SET search_path TO %I, public', :'role_name', :'schema_name');\nEND$$;\nSQL\n\nif [[ -n \"${POST_DEPLOYMENT_SQL}\" ]]; then\n  log \"Executing additional post-deployment SQL statements\"\n  printf '%s\\n' \"${POST_DEPLOYMENT_SQL}\" | \\\n    psql \"host=${DB_HOST} port=${DB_PORT} dbname=${DATABASE_NAME} user=${PGUSER} sslmode=require\" --set ON_ERROR_STOP=1\nfi\n\ncat <<EOF >\"${AZ_SCRIPTS_OUTPUT_PATH}\"\n{\n  \"databaseName\": \"${DATABASE_NAME}\",\n  \"schemaName\": \"${DATABASE_SCHEMA}\",\n  \"rolePrincipal\": \"${ROLE_PRINCIPAL_NAME}\",\n  \"server\": \"${SERVER_FQDN}\",\n  \"loginMode\": \"AzureAD\"\n}\nEOF\n\nlog \"Database initialization completed successfully\"\n"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/deploymentScripts",
+      "apiVersion": "2023-08-01",
+      "name": "[parameters('scriptName')]",
+      "location": "[parameters('location')]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', parameters('managedIdentityResourceId'))]": {}
+        }
+      },
+      "kind": "AzureCLI",
+      "properties": {
+        "azCliVersion": "2.62.0",
+        "timeout": "PT30M",
+        "retentionInterval": "P1D",
+        "cleanupPreference": "OnSuccess",
+        "forceUpdateTag": "[parameters('forceUpdateTag')]",
+        "scriptContent": "[variables('scriptContent')]",
+        "environmentVariables": [
+          {
+            "name": "AZ_SUBSCRIPTION_ID",
+            "value": "[parameters('subscriptionId')]"
+          },
+          {
+            "name": "POSTGRES_RESOURCE_GROUP",
+            "value": "[parameters('postgresResourceGroupName')]"
+          },
+          {
+            "name": "POSTGRES_SERVER_NAME",
+            "value": "[parameters('postgresServerName')]"
+          },
+          {
+            "name": "DATABASE_NAME",
+            "value": "[parameters('databaseName')]"
+          },
+          {
+            "name": "DATABASE_SCHEMA",
+            "value": "[parameters('databaseSchema')]"
+          },
+          {
+            "name": "ROLE_PRINCIPAL_NAME",
+            "value": "[parameters('rolePrincipalName')]"
+          },
+          {
+            "name": "AAD_DATABASE_RESOURCE",
+            "value": "[parameters('aadDatabaseResource')]"
+          },
+          {
+            "name": "AAD_DATABASE_RESOURCE_DEFAULT",
+            "value": "[variables('defaultAadResource')]"
+          },
+          {
+            "name": "POST_DEPLOYMENT_SQL",
+            "value": "[parameters('postDeploymentSql')]"
+          }
+        ],
+        "storageAccountSettings": {
+          "storageAccountName": "[variables('storageAccountName')]",
+          "storageAccountKey": "[listKeys(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('storageAccountResourceGroupName')), 'Microsoft.Storage/storageAccounts', variables('storageAccountName')), '2023-01-01').keys[0].value]"
+        },
+        "containerSettings": {
+          "containerGroupName": "[variables('containerGroupName')]",
+          "subnetIds": [
+            {
+              "id": "[parameters('subnetResourceId')]"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "databaseName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', parameters('scriptName')), '2023-08-01').outputs.databaseName]"
+    },
+    "schemaName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', parameters('scriptName')), '2023-08-01').outputs.schemaName]"
+    },
+    "rolePrincipal": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', parameters('scriptName')), '2023-08-01').outputs.rolePrincipal]"
+    },
+    "server": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', parameters('scriptName')), '2023-08-01').outputs.server]"
+    },
+    "loginMode": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', parameters('scriptName')), '2023-08-01').outputs.loginMode]"
+    }
+  }
+}

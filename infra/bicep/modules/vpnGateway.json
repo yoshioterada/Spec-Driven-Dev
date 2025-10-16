@@ -1,0 +1,290 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.33.27573",
+      "templateHash": "799294744340513844"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure region for the VPN gateway resources."
+      }
+    },
+    "gatewayName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the virtual network gateway to create."
+      }
+    },
+    "publicIpName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the public IP address to associate with the gateway."
+      }
+    },
+    "virtualNetworkId": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource ID of the virtual network that contains the GatewaySubnet."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Tags to apply to all VPN gateway resources."
+      }
+    },
+    "skuName": {
+      "type": "string",
+      "defaultValue": "VpnGw1",
+      "allowedValues": [
+        "VpnGw1",
+        "VpnGw2",
+        "VpnGw3",
+        "VpnGw4",
+        "VpnGw5"
+      ],
+      "metadata": {
+        "description": "VPN gateway SKU (name and tier)."
+      }
+    },
+    "gatewayGeneration": {
+      "type": "string",
+      "defaultValue": "Generation1",
+      "allowedValues": [
+        "Generation1",
+        "Generation2"
+      ],
+      "metadata": {
+        "description": "Gateway generation to deploy."
+      }
+    },
+    "vpnType": {
+      "type": "string",
+      "defaultValue": "RouteBased",
+      "allowedValues": [
+        "PolicyBased",
+        "RouteBased"
+      ],
+      "metadata": {
+        "description": "VPN type for the gateway."
+      }
+    },
+    "vpnClientAddressPrefixes": {
+      "type": "array",
+      "defaultValue": [
+        "172.16.10.0/24"
+      ],
+      "metadata": {
+        "description": "Address prefixes handed out to VPN clients (CIDR blocks)."
+      }
+    },
+    "vpnClientProtocols": {
+      "type": "array",
+      "defaultValue": [
+        "OpenVPN"
+      ],
+      "metadata": {
+        "description": "Protocols enabled for VPN clients."
+      }
+    },
+    "enableBgp": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Whether to enable BGP on the gateway."
+      }
+    },
+    "bgpAsn": {
+      "type": "int",
+      "defaultValue": 0,
+      "minValue": 0,
+      "metadata": {
+        "description": "Optional BGP ASN to configure when BGP is enabled. Ignored when enableBgp is false."
+      }
+    },
+    "bgpPeeringAddress": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional BGP peering address on the Azure side. Ignored when enableBgp is false."
+      }
+    },
+    "diagnosticNameSuffix": {
+      "type": "string",
+      "defaultValue": "diag",
+      "metadata": {
+        "description": "Optional diagnostic settings name suffix; the full name is derived from the gateway name."
+      }
+    },
+    "logAnalyticsWorkspaceResourceId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Resource ID of the Log Analytics workspace for diagnostics. Leave empty to skip diagnostics."
+      }
+    },
+    "diagnosticRetentionInDays": {
+      "type": "int",
+      "defaultValue": 0,
+      "minValue": 0,
+      "metadata": {
+        "description": "Retention in days for diagnostic logs. Set to 0 to inherit workspace defaults."
+      }
+    },
+    "diagnosticLogCategories": {
+      "type": "array",
+      "defaultValue": [
+        "GatewayDiagnosticLog",
+        "TunnelDiagnosticLog",
+        "RouteDiagnosticLog",
+        "IKEDiagnosticLog",
+        "P2SDiagnosticLog",
+        "BandwidthDiagnosticLog"
+      ],
+      "metadata": {
+        "description": "Categories to emit for diagnostic logs."
+      }
+    },
+    "diagnosticMetricCategories": {
+      "type": "array",
+      "defaultValue": [
+        "AllMetrics"
+      ],
+      "metadata": {
+        "description": "Metric categories to emit."
+      }
+    },
+    "publicIpZones": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Availability zones to pin the public IP. Provide an empty array for no zone pinning."
+      }
+    }
+  },
+  "variables": {
+    "gatewaySubnetId": "[format('{0}/subnets/GatewaySubnet', parameters('virtualNetworkId'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/publicIPAddresses",
+      "apiVersion": "2023-05-01",
+      "name": "[parameters('publicIpName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "sku": {
+        "name": "Standard"
+      },
+      "zones": "[parameters('publicIpZones')]",
+      "properties": {
+        "publicIPAllocationMethod": "Static",
+        "publicIPAddressVersion": "IPv4"
+      }
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworkGateways",
+      "apiVersion": "2023-05-01",
+      "name": "[parameters('gatewayName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "sku": {
+          "name": "[parameters('skuName')]",
+          "tier": "[parameters('skuName')]"
+        },
+        "gatewayType": "Vpn",
+        "vpnType": "[parameters('vpnType')]",
+        "vpnGatewayGeneration": "[parameters('gatewayGeneration')]",
+        "enableBgp": "[parameters('enableBgp')]",
+        "activeActive": false,
+        "ipConfigurations": [
+          {
+            "name": "vnetGatewayConfig",
+            "properties": {
+              "publicIPAddress": {
+                "id": "[resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIpName'))]"
+              },
+              "subnet": {
+                "id": "[variables('gatewaySubnetId')]"
+              }
+            }
+          }
+        ],
+        "vpnClientConfiguration": {
+          "vpnClientAddressPool": {
+            "addressPrefixes": "[parameters('vpnClientAddressPrefixes')]"
+          },
+          "vpnClientProtocols": "[parameters('vpnClientProtocols')]"
+        },
+        "bgpSettings": "[if(parameters('enableBgp'), createObject('asn', if(equals(parameters('bgpAsn'), 0), null(), parameters('bgpAsn')), 'bgpPeeringAddress', if(empty(parameters('bgpPeeringAddress')), null(), parameters('bgpPeeringAddress'))), null())]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIpName'))]"
+      ]
+    },
+    {
+      "condition": "[not(empty(parameters('logAnalyticsWorkspaceResourceId')))]",
+      "type": "Microsoft.Insights/diagnosticSettings",
+      "apiVersion": "2021-05-01-preview",
+      "scope": "[format('Microsoft.Network/virtualNetworkGateways/{0}', parameters('gatewayName'))]",
+      "name": "[format('{0}-{1}', parameters('gatewayName'), parameters('diagnosticNameSuffix'))]",
+      "properties": {
+        "copy": [
+          {
+            "name": "logs",
+            "count": "[length(parameters('diagnosticLogCategories'))]",
+            "input": {
+              "category": "[parameters('diagnosticLogCategories')[copyIndex('logs')]]",
+              "enabled": true,
+              "retentionPolicy": {
+                "enabled": "[greater(parameters('diagnosticRetentionInDays'), 0)]",
+                "days": "[parameters('diagnosticRetentionInDays')]"
+              }
+            }
+          },
+          {
+            "name": "metrics",
+            "count": "[length(parameters('diagnosticMetricCategories'))]",
+            "input": {
+              "category": "[parameters('diagnosticMetricCategories')[copyIndex('metrics')]]",
+              "enabled": true,
+              "retentionPolicy": {
+                "enabled": "[greater(parameters('diagnosticRetentionInDays'), 0)]",
+                "days": "[parameters('diagnosticRetentionInDays')]"
+              }
+            }
+          }
+        ],
+        "workspaceId": "[parameters('logAnalyticsWorkspaceResourceId')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworkGateways', parameters('gatewayName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "vpnGatewayId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Network/virtualNetworkGateways', parameters('gatewayName'))]"
+    },
+    "vpnGatewayName": {
+      "type": "string",
+      "value": "[parameters('gatewayName')]"
+    },
+    "publicIpResourceId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIpName'))]"
+    },
+    "vpnClientAddressPool": {
+      "type": "array",
+      "value": "[parameters('vpnClientAddressPrefixes')]"
+    }
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "version": "1.0.0",
+  "alerts": [
+    {
+      "name": "INV-ProductSync-Failures",
+      "description": "Triggers when product sync failures spike or DLQ depth grows beyond safe limits.",
+      "scopes": [
+        "/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.Insights/components/inventory-management-appinsights"
+      ],
+      "severity": 2,
+      "evaluationFrequency": "PT5M",
+      "windowSize": "PT5M",
+      "criteria": [
+        {
+          "type": "Microsoft.Azure.Monitor.MultipleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "name": "SyncFailureRate",
+              "metricName": "inventory.product.sync.failure.count",
+              "metricNamespace": "prometheus",
+              "timeAggregation": "Total",
+              "operator": "GreaterThan",
+              "threshold": 5
+            },
+            {
+              "name": "CatalogDlqDepth",
+              "metricName": "azure.servicebus.subscription.deadLetterMessageCount",
+              "dimensionFilters": [
+                { "name": "topic", "operator": "Equals", "values": ["inventory.catalog.v1"] },
+                { "name": "subscription", "operator": "Equals", "values": ["inventory-product-sync"] }
+              ],
+              "timeAggregation": "Average",
+              "operator": "GreaterThan",
+              "threshold": 25
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "actionGroupId": "/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.Insights/actionGroups/sre-inventory",
+          "webhookProperties": {
+            "service": "inventory",
+            "playbook": "product-sync-dlq"
+          }
+        }
+      ]
+    },
+    {
+      "name": "INV-Projection-Lag",
+      "description": "Pages when the average catalog projection lag exceeds 3 minutes for three consecutive periods.",
+      "scopes": [
+        "/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.Insights/components/inventory-management-appinsights"
+      ],
+      "severity": 3,
+      "evaluationFrequency": "PT5M",
+      "windowSize": "PT15M",
+      "criteria": [
+        {
+          "type": "Microsoft.Azure.Monitor.MetricCriteria",
+          "name": "ProjectionLagAvg",
+          "metricName": "inventory.product.projection.lag.seconds",
+          "metricNamespace": "prometheus",
+          "timeAggregation": "Average",
+          "operator": "GreaterThan",
+          "threshold": 180
+        }
+      ],
+      "actions": [
+        {
+          "actionGroupId": "/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.Insights/actionGroups/catalog-sync-ops",
+          "webhookProperties": {
+            "severity": "SEV3",
+            "playbook": "projection-lag-triage"
+          }
+        }
+      ]
+  },
+    {
+      "name": "INV-BundleAvailability-409Rate",
+      "description": "Warns when inactive bundle availability responses (409 Problem+JSON) exceed the safe threshold, indicating unprepared consumers after enabling SAFE_INV_BUNDLE_AVAILABILITY_INACTIVE.",
+      "scopes": [
+        "/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.Insights/components/inventory-management-appinsights"
+      ],
+      "severity": 3,
+      "evaluationFrequency": "PT5M",
+      "windowSize": "PT5M",
+      "criteria": [
+        {
+          "type": "Microsoft.Azure.Monitor.MultipleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "name": "BundleAvailabilityConflictRate",
+              "metricName": "http_server_requests_seconds_count",
+              "metricNamespace": "prometheus",
+              "dimensionFilters": [
+                { "name": "uri", "operator": "StartsWith", "values": ["/api/v1/inventory/bundles/"] },
+                { "name": "status", "operator": "Equals", "values": ["409"] }
+              ],
+              "timeAggregation": "Total",
+              "operator": "GreaterThan",
+              "threshold": 15
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "actionGroupId": "/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.Insights/actionGroups/inventory-product",
+          "webhookProperties": {
+            "severity": "SEV3",
+            "playbook": "bundle-availability-409-triage"
+          }
+        }
+      ]
+    }
+  ]
+}

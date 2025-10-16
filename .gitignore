@@ -1,0 +1,77 @@
+# Compiled artifacts
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+*.car
+
+# Build output
+/target/
+**/target/
+**/build/
+/build/
+/out/
+**/out/
+**/bin/
+
+# Logs and runtime artifacts
+*.log
+*.tmp
+*.swp
+*.swo
+*.orig
+*.rej
+hs_err_pid*
+replay_pid*
+heapdump*.hprof
+
+# IDE / Tooling metadata
+.idea/
+.vscode/
+.factorypath
+.metadata/
+.settings/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.externalToolBuilders/
+.antlr/
+.sts4-cache/
+
+# NetBeans
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+.cache/
+
+# IntelliJ HTTP client requests
+httpRequests/
+
+# Annotation processing / generated sources
+**/.apt_generated/
+**/.apt_generated_test/
+**/generated-sources/
+**/generated-test-sources/
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Coverage / reports
+**/jacoco.exec
+**/jacocoTest.exec
+**/surefire-reports/
+**/failsafe-reports/
+
+# Security / secrets tooling
+.git-credentials
+.secrets
+.secret

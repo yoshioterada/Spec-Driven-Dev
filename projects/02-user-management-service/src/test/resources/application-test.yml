@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/user_management_test
+    username: test
+    password: test
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    contexts: test
+    drop-first: false
+
+azure:
+  servicebus:
+    enabled: false
+    publisher:
+      enabled: false
+
+privacy:
+  encryption:
+    key: ZmFrZS1sb2NhbC1wcml2YWN5LWtleQ==

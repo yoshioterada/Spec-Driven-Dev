@@ -1,0 +1,233 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.33.27573",
+      "templateHash": "5859170329405274990"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Location for the AKS cluster."
+      }
+    },
+    "clusterName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the AKS managed cluster."
+      }
+    },
+    "dnsPrefix": {
+      "type": "string",
+      "metadata": {
+        "description": "DNS prefix for the API server FQDN."
+      }
+    },
+    "kubernetesVersion": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Kubernetes version (leave empty to use default latest)."
+      }
+    },
+    "agentPoolName": {
+      "type": "string",
+      "defaultValue": "default",
+      "metadata": {
+        "description": "Name of the system node pool."
+      }
+    },
+    "nodeCount": {
+      "type": "int",
+      "defaultValue": 2,
+      "minValue": 1,
+      "metadata": {
+        "description": "Node count for the system pool."
+      }
+    },
+    "nodeVmSize": {
+      "type": "string",
+      "defaultValue": "Standard_D4s_v5",
+      "metadata": {
+        "description": "VM size for node pool instances."
+      }
+    },
+    "nodeOsSku": {
+      "type": "string",
+      "defaultValue": "Ubuntu",
+      "allowedValues": [
+        "Ubuntu",
+        "CBLMariner"
+      ],
+      "metadata": {
+        "description": "Operating system SKU for nodes (Ubuntu or CBLMariner)."
+      }
+    },
+    "maxPods": {
+      "type": "int",
+      "defaultValue": 110,
+      "minValue": 30,
+      "metadata": {
+        "description": "Maximum pods per node."
+      }
+    },
+    "vnetSubnetId": {
+      "type": "string",
+      "metadata": {
+        "description": "Virtual network subnet resource ID for the node pool."
+      }
+    },
+    "outboundType": {
+      "type": "string",
+      "defaultValue": "loadBalancer",
+      "allowedValues": [
+        "loadBalancer",
+        "userDefinedRouting"
+      ],
+      "metadata": {
+        "description": "Outbound type for the cluster load balancer."
+      }
+    },
+    "networkPolicy": {
+      "type": "string",
+      "defaultValue": "azure",
+      "allowedValues": [
+        "azure",
+        "calico"
+      ],
+      "metadata": {
+        "description": "Network policy to apply (azure or calico)."
+      }
+    },
+    "loadBalancerSku": {
+      "type": "string",
+      "defaultValue": "standard",
+      "allowedValues": [
+        "standard"
+      ],
+      "metadata": {
+        "description": "Load balancer SKU."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Tags to apply to the AKS cluster."
+      }
+    },
+    "enableRbac": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable Kubernetes RBAC (recommended)."
+      }
+    },
+    "enableAzureRbac": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable Azure RBAC for Kubernetes API."
+      }
+    },
+    "enableKeyVaultCsiDriver": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable Azure Key Vault Secrets Provider CSI driver."
+      }
+    },
+    "keyVaultRotationPollInterval": {
+      "type": "string",
+      "defaultValue": "2h",
+      "metadata": {
+        "description": "Rotation poll interval for Key Vault secrets provider (e.g., 2h)."
+      }
+    },
+    "serviceCidr": {
+      "type": "string",
+      "defaultValue": "10.0.0.0/16",
+      "metadata": {
+        "description": "Service CIDR for the cluster network profile (e.g., 10.0.0.0/16)."
+      }
+    },
+    "dnsServiceIp": {
+      "type": "string",
+      "defaultValue": "10.0.0.10",
+      "metadata": {
+        "description": "DNS service IP within the service CIDR."
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.ContainerService/managedClusters",
+      "apiVersion": "2025-07-02-preview",
+      "name": "[parameters('clusterName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "sku": {
+        "name": "Base",
+        "tier": "Free"
+      },
+      "properties": {
+        "dnsPrefix": "[parameters('dnsPrefix')]",
+        "kubernetesVersion": "[if(empty(parameters('kubernetesVersion')), null(), parameters('kubernetesVersion'))]",
+        "enableRBAC": "[parameters('enableRbac')]",
+        "networkProfile": {
+          "networkPlugin": "azure",
+          "networkPolicy": "[parameters('networkPolicy')]",
+          "loadBalancerSku": "[parameters('loadBalancerSku')]",
+          "outboundType": "[parameters('outboundType')]",
+          "serviceCidr": "[parameters('serviceCidr')]",
+          "dnsServiceIP": "[parameters('dnsServiceIp')]"
+        },
+        "oidcIssuerProfile": {
+          "enabled": true
+        },
+        "agentPoolProfiles": [
+          {
+            "name": "[parameters('agentPoolName')]",
+            "count": "[parameters('nodeCount')]",
+            "vmSize": "[parameters('nodeVmSize')]",
+            "osType": "Linux",
+            "osSKU": "[parameters('nodeOsSku')]",
+            "mode": "System",
+            "type": "VirtualMachineScaleSets",
+            "enableNodePublicIP": false,
+            "maxPods": "[parameters('maxPods')]",
+            "vnetSubnetID": "[parameters('vnetSubnetId')]",
+            "orchestratorVersion": "[if(empty(parameters('kubernetesVersion')), null(), parameters('kubernetesVersion'))]"
+          }
+        ],
+        "addonProfiles": "[if(parameters('enableKeyVaultCsiDriver'), createObject('azureKeyvaultSecretsProvider', createObject('enabled', true(), 'config', createObject('useSecretRotation', 'true', 'rotationPollInterval', parameters('keyVaultRotationPollInterval')))), createObject())]",
+        "autoUpgradeProfile": {
+          "upgradeChannel": "none"
+        },
+        "securityProfile": {
+          "workloadIdentity": {
+            "enabled": true
+          }
+        },
+        "aadProfile": "[if(parameters('enableAzureRbac'), createObject('managed', true(), 'enableAzureRBAC', true(), 'adminGroupObjectIDs', createArray()), null())]"
+      }
+    }
+  ],
+  "outputs": {
+    "clusterId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.ContainerService/managedClusters', parameters('clusterName'))]"
+    },
+    "oidcIssuerUrl": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ContainerService/managedClusters', parameters('clusterName')), '2025-07-02-preview').oidcIssuerProfile.issuerURL]"
+    }
+  }
+}

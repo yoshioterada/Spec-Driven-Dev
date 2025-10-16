@@ -1,0 +1,158 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.33.27573",
+      "templateHash": "6546763387177665929"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Location for regional resources (e.g., virtual network)."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Tags to apply to all networking resources."
+      }
+    },
+    "vnetName": {
+      "type": "string",
+      "metadata": {
+        "description": "Virtual network name."
+      }
+    },
+    "vnetAddressPrefix": {
+      "type": "string",
+      "metadata": {
+        "description": "Address prefix for the virtual network (CIDR notation)."
+      }
+    },
+    "aksSubnetName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the AKS subnet."
+      }
+    },
+    "aksSubnetPrefix": {
+      "type": "string",
+      "metadata": {
+        "description": "Address prefix for the AKS subnet (CIDR notation)."
+      }
+    },
+    "dbSubnetName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the PostgreSQL subnet."
+      }
+    },
+    "dbSubnetPrefix": {
+      "type": "string",
+      "metadata": {
+        "description": "Address prefix for the PostgreSQL subnet (CIDR notation)."
+      }
+    },
+    "createGatewaySubnet": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Whether to create a gateway subnet."
+      }
+    },
+    "gatewaySubnetPrefix": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Address prefix for the optional gateway subnet (CIDR notation). Required when createGatewaySubnet is true."
+      }
+    },
+    "privateDnsZoneName": {
+      "type": "string",
+      "defaultValue": "privatelink.postgres.database.azure.com",
+      "metadata": {
+        "description": "Private DNS zone name used for Azure Database for PostgreSQL private endpoints."
+      }
+    },
+    "privateDnsLinkName": {
+      "type": "string",
+      "defaultValue": "postgres-dns-link",
+      "metadata": {
+        "description": "Virtual network link name for the PostgreSQL private DNS zone."
+      }
+    },
+    "privateDnsRegistrationEnabled": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Whether virtual network link registration should be enabled."
+      }
+    }
+  },
+  "variables": {
+    "gatewaySubnetName": "GatewaySubnet"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/virtualNetworks",
+      "apiVersion": "2023-05-01",
+      "name": "[parameters('vnetName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "addressSpace": {
+          "addressPrefixes": [
+            "[parameters('vnetAddressPrefix')]"
+          ]
+        },
+        "subnets": "[concat(if(parameters('createGatewaySubnet'), createArray(createObject('name', variables('gatewaySubnetName'), 'properties', createObject('addressPrefix', parameters('gatewaySubnetPrefix')))), createArray()), createArray(createObject('name', parameters('aksSubnetName'), 'properties', createObject('addressPrefix', parameters('aksSubnetPrefix'), 'privateEndpointNetworkPolicies', 'Disabled')), createObject('name', parameters('dbSubnetName'), 'properties', createObject('addressPrefix', parameters('dbSubnetPrefix'), 'delegations', createArray(createObject('name', 'postgres-delegation', 'properties', createObject('serviceName', 'Microsoft.DBforPostgreSQL/flexibleServers'))), 'privateEndpointNetworkPolicies', 'Disabled'))))]"
+      }
+    },
+    {
+      "type": "Microsoft.Network/privateDnsZones",
+      "apiVersion": "2020-06-01",
+      "name": "[parameters('privateDnsZoneName')]",
+      "location": "global",
+      "tags": "[parameters('tags')]"
+    },
+    {
+      "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+      "apiVersion": "2020-06-01",
+      "name": "[format('{0}/{1}', parameters('privateDnsZoneName'), parameters('privateDnsLinkName'))]",
+      "location": "global",
+      "properties": {
+        "virtualNetwork": {
+          "id": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+        },
+        "registrationEnabled": "[parameters('privateDnsRegistrationEnabled')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/privateDnsZones', parameters('privateDnsZoneName'))]",
+        "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "vnetId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+    },
+    "aksSubnetId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), parameters('aksSubnetName'))]"
+    },
+    "dbSubnetId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), parameters('dbSubnetName'))]"
+    },
+    "privateDnsZoneId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Network/privateDnsZones', parameters('privateDnsZoneName'))]"
+    }
+  }
+}

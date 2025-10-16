@@ -1,0 +1,155 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.38.33.27573",
+      "templateHash": "4342897772816622814"
+    }
+  },
+  "parameters": {
+    "aksClusterName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the existing AKS managed cluster to configure."
+      }
+    },
+    "fluxConfigurationName": {
+      "type": "string",
+      "defaultValue": "redis-helm",
+      "metadata": {
+        "description": "Flux configuration resource name dedicated to Redis Helm deployment."
+      }
+    },
+    "fluxNamespace": {
+      "type": "string",
+      "defaultValue": "authentication-service",
+      "metadata": {
+        "description": "Namespace where Flux should reconcile the Redis Helm release. Leave empty when using cluster scope."
+      }
+    },
+    "fluxScope": {
+      "type": "string",
+      "defaultValue": "namespace",
+      "allowedValues": [
+        "namespace",
+        "cluster"
+      ],
+      "metadata": {
+        "description": "Scope for the Flux configuration (namespace or cluster)."
+      }
+    },
+    "gitRepositoryUrl": {
+      "type": "string",
+      "metadata": {
+        "description": "Git repository URL containing the Redis HelmRelease manifests or overlays."
+      }
+    },
+    "gitBranch": {
+      "type": "string",
+      "defaultValue": "main",
+      "metadata": {
+        "description": "Git branch to reconcile."
+      }
+    },
+    "gitPath": {
+      "type": "string",
+      "metadata": {
+        "description": "Repository path (relative) that holds the Redis Helm release manifests."
+      }
+    },
+    "gitSyncIntervalInSeconds": {
+      "type": "int",
+      "defaultValue": 300,
+      "minValue": 30,
+      "metadata": {
+        "description": "Sync interval in seconds for Git reconciliation."
+      }
+    },
+    "gitTimeoutInSeconds": {
+      "type": "int",
+      "defaultValue": 90,
+      "minValue": 30,
+      "metadata": {
+        "description": "Timeout in seconds for Git operations."
+      }
+    },
+    "retryIntervalInSeconds": {
+      "type": "int",
+      "defaultValue": 30,
+      "minValue": 10,
+      "metadata": {
+        "description": "Retry interval in seconds for kustomization reconciliation."
+      }
+    },
+    "suspend": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Whether to suspend reconciliation of the Flux configuration."
+      }
+    },
+    "primaryKustomizationOverrides": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Optional overrides for the primary kustomization definition."
+      }
+    },
+    "additionalKustomizations": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Optional additional kustomizations to merge into the Flux configuration."
+      }
+    }
+  },
+  "variables": {
+    "primaryKustomization": {
+      "name": "redis",
+      "path": "[parameters('gitPath')]",
+      "prune": true,
+      "timeoutInSeconds": "[parameters('gitTimeoutInSeconds')]",
+      "syncIntervalInSeconds": "[parameters('gitSyncIntervalInSeconds')]",
+      "retryIntervalInSeconds": "[parameters('retryIntervalInSeconds')]"
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.KubernetesConfiguration/fluxConfigurations",
+      "apiVersion": "2023-05-01",
+      "scope": "[format('Microsoft.ContainerService/managedClusters/{0}', parameters('aksClusterName'))]",
+      "name": "[parameters('fluxConfigurationName')]",
+      "properties": {
+        "namespace": "[if(equals(parameters('fluxScope'), 'namespace'), parameters('fluxNamespace'), null())]",
+        "scope": "[parameters('fluxScope')]",
+        "sourceKind": "GitRepository",
+        "suspend": "[parameters('suspend')]",
+        "gitRepository": {
+          "url": "[parameters('gitRepositoryUrl')]",
+          "repositoryRef": {
+            "branch": "[parameters('gitBranch')]"
+          },
+          "syncIntervalInSeconds": "[parameters('gitSyncIntervalInSeconds')]",
+          "timeoutInSeconds": "[parameters('gitTimeoutInSeconds')]"
+        },
+        "kustomizations": "[union(createObject('redis', union(variables('primaryKustomization'), parameters('primaryKustomizationOverrides'))), parameters('additionalKustomizations'))]"
+      }
+    }
+  ],
+  "outputs": {
+    "fluxConfigurationResourceId": {
+      "type": "string",
+      "value": "[extensionResourceId(resourceId('Microsoft.ContainerService/managedClusters', parameters('aksClusterName')), 'Microsoft.KubernetesConfiguration/fluxConfigurations', parameters('fluxConfigurationName'))]"
+    },
+    "fluxScopeEffective": {
+      "type": "string",
+      "value": "[parameters('fluxScope')]"
+    },
+    "fluxNamespaceEffective": {
+      "type": "string",
+      "value": "[if(equals(parameters('fluxScope'), 'namespace'), parameters('fluxNamespace'), '')]"
+    }
+  }
+}

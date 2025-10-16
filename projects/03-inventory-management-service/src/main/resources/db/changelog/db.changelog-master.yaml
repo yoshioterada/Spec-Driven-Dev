@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0000-create-inventory-schema
+      author: copilot
+      changes:
+        - sql: "CREATE SCHEMA IF NOT EXISTS inventory"
+  - include:
+      file: db/changelog/changesets/0001-inventory-tables.yaml
+  - include:
+      file: db/changelog/changesets/0002-reservation-ledger.yaml
+  - include:
+      file: db/changelog/changesets/0003-phase3-maintenance.yaml
+  - include:
+      file: db/changelog/changesets/0004-phase4-integrations.yaml
+  - include:
+      file: db/changelog/changesets/0005-dev-sample-data.yaml
+  - include:
+      file: db/changelog/changesets/0006-fix-outbox-payload-lob.yaml
