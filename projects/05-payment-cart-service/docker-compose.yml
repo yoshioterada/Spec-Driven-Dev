@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: payment-cart-postgres
+    environment:
+      POSTGRES_DB: cartdb
+      POSTGRES_USER: cartuser
+      POSTGRES_PASSWORD: cartpass
+    ports:
+      - "5433:5432"
+    volumes:
+      - cart-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cartuser -d cartdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: payment-cart-redis
+    ports:
+      - "6380:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - cart-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  cart-postgres-data:
+    driver: local
+  cart-redis-data:
+    driver: local

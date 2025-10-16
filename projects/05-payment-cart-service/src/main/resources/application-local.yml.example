@@ -1,0 +1,27 @@
+# Local development configuration
+# Copy this file to application-local.yml and adjust as needed
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/cartdb
+    username: cartuser
+    password: cartpass
+
+  data:
+    redis:
+      host: localhost
+      port: 6380
+
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: validate
+
+  liquibase:
+    enabled: true
+
+logging:
+  level:
+    com.skishop.platform.cart: DEBUG
+    org.springframework.web: DEBUG
+    org.hibernate.SQL: DEBUG
