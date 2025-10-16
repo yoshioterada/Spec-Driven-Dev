@@ -133,7 +133,7 @@ Returns pending procurement tasks or tasks for a specific order.
 docker-compose up -d postgres redis
 ```
 
-2. Run the service:
+1. Run the service:
 
 ```bash
 ../../mvnw spring-boot:run

@@ -31,8 +31,12 @@ The User Management Service is the system of record for customer and staff profi
 - **Update profile (`PUT /api/v1/users/{userId}`)** – Requires `If-Match` ETag. Validates optimistic concurrency and surfaces `428`/`412` Problem+JSON responses on header issues or version conflicts.
 - **Validation & Errors** – All validation failures and business conflicts emit typed Problem+JSON payloads (see OpenAPI contract).
 - **Persistence** – Liquibase change log provisions `profile`, `profile_contact`, `outbox_event`, and `profile_creation_request` tables with necessary indexes and constraints.
-- **Role lifecycle** – `POST /api/v1/users/{userId}/roles` grants roles with Redis-backed idempotency caching, dual-approval enforcement via `FEAT_USER_DUAL_APPROVAL_ROLE_GRANT`, and response headers (`X-Role-Assignment-Id`, `X-Role-Approval-Required`, `X-Role-Granted-At`) that expose lifecycle metadata. The request body accepts `forceApproval=true` to opt into the approval workflow even when the flag is disabled (handy for audit drills in lower environments). `POST /api/v1/users/{userId}/roles/{role}` approves elevated roles, while `DELETE /api/v1/users/{userId}/roles/{role}` revokes assignments. Each flow writes transactional outbox records (`User.RoleAssignment.*`) and surfaces replay-safe `Idempotency-Replayed` headers.
-- **Privacy & Consent** – Preference updates and contact channels are encrypted at rest (AES-GCM via `EncryptedStringAttributeConverter`), rate-limited with Redis, and publish signed Service Bus events. The anonymisation batch uses Spring Batch virtual threads, generates backup codes for reversible restores, exports Micrometer metrics (duration, queue depth), and persists encrypted snapshots in `profile_anonymization_backup` with retention housekeeping (`ops/privacy/cleanup.sh`).
+- **Role lifecycle** – `POST /api/v1/users/{userId}/roles` grants roles with Redis-backed idempotency caching, dual-approval enforcement via `FEAT_USER_DUAL_APPROVAL_ROLE_GRANT`, and response headers (`X-Role-Assignment-Id`, `X-Role-Approval-Required`, `X-Role-Granted-At`) that expose lifecycle metadata.
+  The request body accepts `forceApproval=true` to opt into the approval workflow even when the flag is disabled (handy for audit drills in lower environments).
+  `POST /api/v1/users/{userId}/roles/{role}` approves elevated roles, while `DELETE /api/v1/users/{userId}/roles/{role}` revokes assignments.
+  Each flow writes transactional outbox records (`User.RoleAssignment.*`) and surfaces replay-safe `Idempotency-Replayed` headers.
+- **Privacy & Consent** – Preference updates and contact channels are encrypted at rest (AES-GCM via `EncryptedStringAttributeConverter`), rate-limited with Redis, and publish signed Service Bus events.
+  The anonymisation batch uses Spring Batch virtual threads, generates backup codes for reversible restores, exports Micrometer metrics (duration, queue depth), and persists encrypted snapshots in `profile_anonymization_backup` with retention housekeeping (`ops/privacy/cleanup.sh`).
 
 ## Local Development
 
@@ -95,7 +99,7 @@ curl -u admin:admin123! "http://localhost:8081/api/v1/users/{userId}"
 Integration scenarios use Testcontainers with PostgreSQL 16 + Redis 7. The shared `AbstractIntegrationTest` base class centralises container lifecycle management and ensures databases are cleaned between tests.
 
 > **Heads-up:** Testcontainers requires a working Docker daemon. If Docker is not available locally the integration suite will fail to initialise (`Could not find a valid Docker environment`). Start Docker Desktop (or configure `TESTCONTAINERS_HOST_OVERRIDE`) before executing the test target.
-
+>
 > 💡 **Optional speed-up:** Testcontainers warns when container reuse is disabled. To keep the PostgreSQL container warm between test runs, create `~/.testcontainers.properties` with:
 >
 > ```properties

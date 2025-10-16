@@ -8,7 +8,7 @@ This document outlines security hardening measures, threat models, and complianc
 
 ### Authentication & Authorization
 
-**JWT Validation (RS256)**
+#### JWT Validation (RS256)
 
 - Token issuer: Azure Entra ID
 - Algorithm: RS256 (RSA with SHA-256)

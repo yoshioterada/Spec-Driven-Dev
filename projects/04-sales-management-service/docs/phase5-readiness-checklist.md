@@ -297,7 +297,7 @@ Finalize performance, security, compliance, and disaster recovery readiness for 
 - [ ] Throughput 750 orders/min ⏳ (requires load test execution)
 - [ ] Resource utilization < 85% ⏳ (requires load test execution)
 
-*Note: Actual load tests require production-like environment*
+> Note: Actual load tests require production-like environment
 
 ### Security Testing
 
@@ -345,7 +345,7 @@ Finalize performance, security, compliance, and disaster recovery readiness for 
 - [ ] Traffic Manager configuration ⏳
 - [ ] Azure Monitor workspace ⏳
 
-*Note: Infrastructure provisioning is deployment-time activity*
+> Note: Infrastructure provisioning is deployment-time activity
 
 ### Observability
 

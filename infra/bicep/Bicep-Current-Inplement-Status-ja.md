@@ -114,32 +114,32 @@ infra/bicep/
      - シークレット駆動の設定: コンテナーは `authentication-service-secrets` のキーで OIDC エンドポイント、マネージド ID 設定、Redis ホスト、PostgreSQL 資格情報を取得。デプロイオーバーレイでレプリカとプロバイダー既定値を調整。
      - Redis マニフェスト: namespace `authentication-service` に `app: redis` ラベルの単純 Deployment/Service。`emptyDir` ボリューム、TCP プローブ（ポート 6379、readiness 5s / liveness 15s）を実装。今後の Helm/Flux 値の基礎情報。
      - ネットワーク命名は `.env.auth.dummy`（例: `vnet-yoshio-ski-shop`、サブネット）から取得し、Bicep のネットワーキングモジュールでパラメータ化。
-    - [x] Redis デプロイ仕様（namespace、Helm チャート版、永続化）を確認し、Flux 値へ反映 *(2025-10-10)*
+   - [x] Redis デプロイ仕様（namespace、Helm チャート版、永続化）を確認し、Flux 値へ反映 *(2025-10-10)*
        - 現在のマニフェストは namespace `authentication-service` に `redis:7-alpine` を Deployment/Service でそのままデプロイし、Helm リリースは未採用。
        - 永続化は `emptyDir` （エフェメラル）で単一レプリカ。TCP プローブはポート `6379`、初期遅延 Readiness 5 秒 / Liveness 15 秒。
        - 認証（AUTH）やパスワードは未設定。将来必要に応じて Helm 値で有効化や永続ボリュームを検討。
 2. **モジュール実装**
    - [x] `.env` のパラメーターを取り込む `networking.bicep` を実装 *(2025-10-10)*
      - `infra/bicep/modules/networking.bicep` を作成し、VNet、AKS & PostgreSQL サブネット（委任付き）、オプションのゲートウェイサブネット、PostgreSQL プライベート DNS ゾーン/リンクをプロビジョニング。パラメーターは既存 `.env` とタグに対応。
-    - [x] `managedIdentity.bicep` を実装し ID を出力 *(2025-10-10)*
+   - [x] `managedIdentity.bicep` を実装し ID を出力 *(2025-10-10)*
        - `infra/bicep/modules/managedIdentity.bicep` を追加し、タグ対応のユーザー割り当てマネージド ID を提供。出力としてリソース ID、クライアント ID、プリンシパル ID を公開（PostgreSQL 管理者、AKS ワークロード ID、ロール割り当てで利用）。
-    - [x] `postgres-flexible.bicep`（サーバー、パラメーター、`Microsoft.Entra` 管理者リソース）を実装 *(2025-10-10)*
+   - [x] `postgres-flexible.bicep`（サーバー、パラメーター、`Microsoft.Entra` 管理者リソース）を実装 *(2025-10-10)*
        - `infra/bicep/modules/postgres-flexible.bicep` を作成し、委任サブネット + プライベート DNS 連携、ストレージ/HA オプション、TLS 強制、Azure 拡張、マネージド ID 添付、Azure AD 管理者設定を備えた Flexible Server をプロビジョニング。
-    - [x] MI と AKS 用アクセス ポリシーを持つ `keyVault.bicep` を実装 *(2025-10-10)*
+   - [x] MI と AKS 用アクセス ポリシーを持つ `keyVault.bicep` を実装 *(2025-10-10)*
        - `infra/bicep/modules/keyVault.bicep` を追加し、パージ保護、ネットワーク ACL、柔軟なアクセス ポリシー定義（ワークロード ID を含む）をサポート。Vault URI とリソース ID を出力。
-    - [x] `acr.bicep` + ロール割り当てを実装 *(2025-10-10)*
+   - [x] `acr.bicep` + ロール割り当てを実装 *(2025-10-10)*
        - `infra/bicep/modules/acr.bicep` を作成し、SKU/パブリックアクセスを設定可能なレジストリをプロビジョニング。AKS マネージド ID、AKS kubelet ID などへの AcrPull/AcrPush/AcrDelete 割り当てをオプション提供。
    - [x] OIDC、マネージド ID、Secret Store CSI 対応の `aks.bicep` を実装 *(2025-10-10)*
       - `infra/bicep/modules/aks.bicep` を作成し、Azure CNI、RBAC、有効化されたワークロード ID + OIDC イシューア、オプションの Key Vault CSI ドライバー設定を備えたシステム割り当て MI クラスターをデプロイ。ネットワークプロファイルはサービス CIDR、DNS サービス IP、Docker ブリッジ CIDR をパラメータ化し、スクリプト既定値と一致。`bicep build infra/bicep/modules/aks.bicep` で検証（2024-04-01 API のプレビュー警告のみ）。
-    - [x] Flux + Monitoring 用 `aksExtensions.bicep` を実装。
+   - [x] Flux + Monitoring 用 `aksExtensions.bicep` を実装。
        - `infra/bicep/modules/aksExtensions.bicep` を追加し、Azure Monitor Container Insights（AAD 認証）と Flux GitOps を構成。リポジトリ範囲とカスタマイゼーションをカスタマイズ可能。`bicep build` で検証。
-    - [x] `logAnalyticsWorkspace.bicep` を実装し、診断/Container Insights を接続。
+   - [x] `logAnalyticsWorkspace.bicep` を実装し、診断/Container Insights を接続。
        - `infra/bicep/modules/logAnalyticsWorkspace.bicep` を追加し、日次クォータ制御オプションと AKS 監視向け Container Insights ソリューションを備えたワークスペースをプロビジョニング。`bicep build` で検証。
-    - [x] Graph 自動化向け `deployment-script-aad.bicep` を実装。
+   - [x] Graph 自動化向け `deployment-script-aad.bicep` を実装。
        - `infra/bicep/modules/deployment-script-aad.bicep` を追加し、マネージド ID で認証サインインアプリ登録をプロビジョニング/更新する Azure CLI デプロイスクリプトをカプセル化。再作成なしの冪等性、`requiredResourceAccess`/リダイレクト URI オプション更新、機密クライアントシークレット再生成、出力（appId、objectId、識別子 URI、`.default` スコープ、シークレット）を下流で利用。`bicep build infra/bicep/modules/deployment-script-aad.bicep` で検証完了。
-    - [x] スキーマ作成向け `deployment-script-dbinit.bicep` を実装。
+   - [x] スキーマ作成向け `deployment-script-dbinit.bicep` を実装。
        - `infra/bicep/modules/deployment-script-dbinit.bicep` を追加し、PostgreSQL クライアントをインストール、マネージド ID でサインイン、DB/スキーマ作成、ワークロード ID への権限付与、任意のポストデプロイ SQL 実行を行う Azure CLI デプロイスクリプトを追加。主権クラウド用のトークンリソース URI オーバーライドや VNet 注入実行をサポート。`bicep build` で検証。
-    - [x] `redisHelm.bicep` または GitOps 値ファイルを実装。
+   - [x] `redisHelm.bicep` または GitOps 値ファイルを実装。
        - `infra/bicep/modules/redisHelm.bicep` を追加し、Redis Helm リリースパスを対象とする専用 Flux 構成をプロビジョニング。Flux 拡張が AKS に既にインストールされていることを前提に、リポジトリパラメーターとリコンシリエーション間隔をカスタマイズ可能。`bicep build infra/bicep/modules/redisHelm.bicep` で検証。
        - Flux GitOps アーティファクト（`redis-helmrepository.yaml`、`redis-helmrelease.yaml`）を追加し、Bitnami Redis Helm チャートを認証無効・エフェメラルストレージ・既存プローブに合わせてインストール。ベースの kustomization を更新し、旧来の Deployment/Service 定義を廃止。`kubectl kustomize infra/flux/authentication-service/base` で構成を検証。
    - [x] `vpnGateway.bicep`（ゲートウェイ設定、診断）を実装。

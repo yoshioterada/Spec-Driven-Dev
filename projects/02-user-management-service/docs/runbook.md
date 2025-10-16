@@ -63,7 +63,7 @@ Detailed evidence and timeline: `docs/evidence/phase5/dr-failover-drill-2025-09-
     - Micrometer counters exported to Prometheus:
        - `user.preferences.rate_limit.allowed`
        - `user.preferences.rate_limit.rejected`
-   - Structured logs contain `Rate limit exceeded for profile ... (limiter: redis-rate-limiter)` warnings when throttling occurs.
+    - Structured logs contain `Rate limit exceeded for profile ... (limiter: redis-rate-limiter)` warnings when throttling occurs.
 2. **Operational Controls**
    - Feature toggle: set `USER_MANAGEMENT_PREFERENCE_RATE_LIMIT_ENABLED=false` in App Configuration for temporary suspension.
    - Adjust `USER_MANAGEMENT_PREFERENCE_RATE_LIMIT`, `USER_MANAGEMENT_PREFERENCE_RATE_WINDOW`, or `USER_MANAGEMENT_PREFERENCE_RATE_RETRY` for tuned behaviour (allow 5–10 minutes for refresh if using App Configuration watches).
