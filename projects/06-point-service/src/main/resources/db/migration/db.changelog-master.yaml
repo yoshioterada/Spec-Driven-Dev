@@ -177,3 +177,71 @@ databaseChangeLog:
                   name: status
               - column:
                   name: created_at
+
+  - changeSet:
+      id: 004-create-points-reservation-table
+      author: point-service
+      changes:
+        - createTable:
+            tableName: points_reservation
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: customer_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: points
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: cart_id
+                  type: VARCHAR(100)
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+                  defaultValue: 'ACTIVE'
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: finalized_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: released_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: release_reason
+                  type: VARCHAR(500)
+
+        - createIndex:
+            indexName: idx_reservation_customer_status
+            tableName: points_reservation
+            columns:
+              - column:
+                  name: customer_id
+              - column:
+                  name: status
+
+        - createIndex:
+            indexName: idx_reservation_expires
+            tableName: points_reservation
+            columns:
+              - column:
+                  name: expires_at

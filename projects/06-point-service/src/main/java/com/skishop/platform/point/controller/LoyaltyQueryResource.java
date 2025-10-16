@@ -4,6 +4,8 @@ import com.skishop.platform.point.application.LedgerApplicationService;
 import com.skishop.platform.point.domain.model.PointsJournal;
 import com.skishop.platform.point.dto.AccrualRequest;
 import com.skishop.platform.point.dto.LoyaltyBalanceDto;
+import com.skishop.platform.point.dto.RedemptionRequest;
+import com.skishop.platform.point.dto.RedemptionTokenDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -48,6 +50,24 @@ public class LoyaltyQueryResource {
             @Valid @RequestBody AccrualRequest request,
             @RequestHeader(value = "X-Performed-By", required = false, defaultValue = "system") String performedBy) {
         ledgerService.accruePoints(customerId, request, performedBy);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).build();
+    }
+
+    @PostMapping("/customers/{customerId}/redemptions")
+    @Operation(summary = "Initiate point redemption", description = "Reserve points for redemption during checkout")
+    public ResponseEntity<RedemptionTokenDto> startRedemption(
+            @PathVariable String customerId,
+            @Valid @RequestBody RedemptionRequest request) {
+        RedemptionTokenDto token = ledgerService.reservePoints(customerId, request);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(token);
+    }
+
+    @DeleteMapping("/redemptions/{reservationId}")
+    @Operation(summary = "Cancel point redemption", description = "Release reserved points and cancel the redemption")
+    public ResponseEntity<Void> cancelRedemption(
+            @PathVariable String reservationId,
+            @RequestParam(required = false, defaultValue = "User cancelled") String reason) {
+        ledgerService.releaseReservation(reservationId, reason);
         return ResponseEntity.status(HttpStatus.ACCEPTED).build();
     }
 }
