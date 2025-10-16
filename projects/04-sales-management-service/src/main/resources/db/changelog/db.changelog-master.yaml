@@ -1,3 +1,5 @@
 databaseChangeLog:
   - include:
       file: db/changelog/001-create-order-tables.yaml
+  - include:
+      file: db/changelog/002-add-order-history.yaml

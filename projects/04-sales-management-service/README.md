@@ -56,16 +56,19 @@ Body:
 }
 ```
 
-### Get Order
+### Get Order Timeline
 ```
-GET /api/v1/orders/{orderId}
+GET /api/v1/orders/{orderId}/timeline
 ```
+
+Returns the complete audit history of order state transitions.
 
 ## Database Schema
 
 - `order_header`: Main order aggregate
 - `order_line`: Order line items
 - `order_payment`: Payment tracking
+- `order_history`: Audit trail of state transitions
 - `outbox_event`: Event publishing queue
 
 ## Running Locally
@@ -113,12 +116,23 @@ Key environment variables:
 ✅ Idempotency support via cart_id
 ✅ Unit test structure
 
-### Next Steps (Phase 2)
-- [ ] Service Bus event consumers
-- [ ] Saga orchestration
-- [ ] Integration tests with Testcontainers
-- [ ] OpenAPI/AsyncAPI contracts
-- [ ] Payment and inventory integration
+## Phase 2 Implementation Status
+
+✅ Order history table and entity
+✅ Domain service for business rules
+✅ Event consumers (Payment, Inventory)
+✅ Outbox dispatcher with scheduling
+✅ Timeline API endpoint
+✅ State machine foundation
+✅ Comprehensive test coverage (18+ tests)
+
+### Next Steps (Phase 3)
+- [ ] Shipment and procurement tables
+- [ ] ShipmentPlanningService implementation
+- [ ] Admin endpoints for procurement
+- [ ] Delivery and Support event consumers
+- [ ] Split shipment logic
+- [ ] Compensation workflows
 
 ## Documentation
 
