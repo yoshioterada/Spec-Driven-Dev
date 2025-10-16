@@ -126,7 +126,7 @@ Synthetic monitor scripts live in `ops/observability/synthetic-probes/` and mirr
  export USER_MGMT_PROFILE_ID="01HX..."
  ```
 
-2. Execute the probes:
+1. Execute the probes:
 
  ```bash
  ./ops/observability/synthetic-probes/profile-healthcheck.sh
@@ -224,10 +224,10 @@ Operational playbooks for rate limiting, privacy anonymization, Service Bus boun
 ### Role Lifecycle
 
 - `POST /api/v1/users/{userId}/roles` – Grant role. Requires `Idempotency-Key`. Returns:
- 	- `201 Created` when the role is immediately active (non-elevated) with `X-Role-Granted-At` header.
- 	- `202 Accepted` when dual approval is required. Response headers include `X-Role-Approval-Expires-At` to drive reviewer SLAs.
- 	- `200 OK` on replay (`Idempotency-Replayed: true`).
- 	- Set `forceApproval=true` in the payload to force the dual-approval path even if `FEAT_USER_DUAL_APPROVAL_ROLE_GRANT` is disabled (useful for rehearsals and targeted testing).
+  - `201 Created` when the role is immediately active (non-elevated) with `X-Role-Granted-At` header.
+  - `202 Accepted` when dual approval is required. Response headers include `X-Role-Approval-Expires-At` to drive reviewer SLAs.
+  - `200 OK` on replay (`Idempotency-Replayed: true`).
+  - Set `forceApproval=true` in the payload to force the dual-approval path even if `FEAT_USER_DUAL_APPROVAL_ROLE_GRANT` is disabled (useful for rehearsals and targeted testing).
 - `POST /api/v1/users/{userId}/roles/{role}` – Approve pending elevated role requests. Requires `Idempotency-Key`. Returns `204 No Content` on first approval, `200 OK` on replay. Headers echo `X-Role-Assignment-Id` for audit traceability.
 - `DELETE /api/v1/users/{userId}/roles/{role}` – Revoke role assignment idempotently. Requires `Idempotency-Key`. Returns `204 No Content` on first revocation, `200 OK` when the request was already processed.
 
@@ -283,7 +283,7 @@ Recommended actor metadata (`requestedBy`, `approverId`, `actorId`) is validated
 ## Continuous Integration
 
 - GitHub Actions workflow: [user-management-service-ci](../../.github/workflows/user-management-service-ci.yml)
- 	- Triggered on pull requests and pushes affecting the module or shared BOM.
- 	- Runs `./mvnw -pl :user-management-service -am verify` on Temurin JDK 21 with Maven cache enabled.
+  - Triggered on pull requests and pushes affecting the module or shared BOM.
+  - Runs `./mvnw -pl :user-management-service -am verify` on Temurin JDK 21 with Maven cache enabled.
 
 Consult `imple-plan/02-User-Management-Service-PLAN.md` for upcoming milestones (Phase 2+).

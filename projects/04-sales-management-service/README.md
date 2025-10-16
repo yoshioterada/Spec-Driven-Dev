@@ -60,7 +60,7 @@ This service follows Domain-Driven Design principles with:
 
 ### Create Order
 
-```
+```http
 POST /api/v1/orders
 Headers:
   Idempotency-Key: <uuid>
@@ -83,7 +83,7 @@ Body:
 
 ### Get Order Timeline
 
-```
+```http
 GET /api/v1/orders/{orderId}/timeline
 ```
 
@@ -91,7 +91,7 @@ Returns the complete audit history of order state transitions.
 
 ### Track Order Shipments
 
-```
+```http
 GET /api/v1/shipments/order/{orderId}
 ```
 
@@ -99,7 +99,7 @@ Returns all shipments for an order with tracking details.
 
 ### Get Procurement Tasks (Admin)
 
-```
+```http
 GET /api/v1/procurement-tasks
 GET /api/v1/procurement-tasks/order/{orderId}
 ```

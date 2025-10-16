@@ -242,7 +242,7 @@
 
 - **必須環境変数**:
 
-  ```
+  ```bash
   AUTH_DB_MI_ENABLED=true
   AUTH_DB_MI_HOST=pg-ski-shop-yoshio6.postgres.database.azure.com
   AUTH_DB_MI_USER=mi-ski-shop-yoshio
@@ -288,7 +288,7 @@
 
 **JDBC URL**:
 
-```
+```text
 jdbc:postgresql://server.postgres.database.azure.com:5432/database?sslmode=require&authenticationPluginClassName=com.azure.identity.extensions.jdbc.postgresql.AzurePostgresqlAuthenticationPlugin
 ```
 
@@ -359,9 +359,10 @@ jdbc:postgresql://server.postgres.database.azure.com:5432/database?sslmode=requi
 
 ### 既存インフラの検証結果
 
-- ✅ User-Assigned MI `mi-ski-shop-yoshio` 作成済み
-- ✅ Client ID: `61b97410-e43d-42c6-9990-01f25aa6c6d9`
-- ✅ Workload Identity アノテーション設定済み
+1. **Managed Identity 状況**:
+   - ✅ User-Assigned MI `mi-ski-shop-yoshio` 作成済み
+   - ✅ Client ID: `61b97410-e43d-42c6-9990-01f25aa6c6d9`
+   - ✅ Workload Identity アノテーション設定済み
 
 2. **Kubernetes リソース状況**:
    - ✅ Namespace `authentication-service` 作成済み
@@ -400,13 +401,13 @@ jdbc:postgresql://server.postgres.database.azure.com:5432/database?sslmode=requi
 
 ### Phase 2: Kubernetes 設定の修正 (高優先度) - Phase 1 完了後即座
 
-4. **デプロイメントマニフェストの修正** - 正しいイメージ参照
-5. **シークレット値の検証と更新** - 既存 Secret の内容確認
-6. **現在のポッド削除と再デプロイ** - 問題のあるポッドのクリーンアップ
+1. **デプロイメントマニフェストの修正** - 正しいイメージ参照
+2. **シークレット値の検証と更新** - 既存 Secret の内容確認
+3. **現在のポッド削除と再デプロイ** - 問題のあるポッドのクリーンアップ
 
 ### Phase 3: データベース接続 (中優先度)
 
-7. PostgreSQL 接続テスト ✅
+1. PostgreSQL 接続テスト ✅
 
 - 2025-10-09 (午前): Workload Identity を使った検証 Pod (`python:3.12-slim`) で `SELECT current_database(), current_user, now();` を実行。Managed Identity トークン取得までは成功したが、PostgreSQL 側から `FATAL: password authentication failed for user "mi-ski-shop-yoshio"` が返却。サーバー側で当該 MI のロール／特権割当を再確認する必要あり。
 - 2025-10-09 (午後): 以下を実施し、Managed Identity 経由の接続が成功することを確認。
@@ -415,7 +416,7 @@ jdbc:postgresql://server.postgres.database.azure.com:5432/database?sslmode=requi
     3. `psql`（Terada 管理者トークン）で `auth_service` データベースを新規作成し、`auth` スキーマ／デフォルト権限を MI に委譲。
     4. Workload Identity 対応 Python Pod から再テストし、`[RESULT] ('auth_service', 'mi-ski-shop-yoshio', <UTC>)` が返ることを確認。現在は MI トークンによる TLS 接続が正常に完了。
 
-8. Flyway マイグレーション実行確認 ✅
+1. Flyway マイグレーション実行確認 ✅
 
 - 2025-10-09: 認証サービスのソースに含まれる `src/main/resources/db/migration` (V1〜V6) をマウントした一時 Pod (`ghcr.io/flyway/flyway:10-alpine`) を Workload Identity サービスアカウントで起動し、Managed Identity トークンを `PGPASSWORD=$(az account get-access-token --resource-type oss-rdbms --query accessToken -o tsv)` から注入して `flyway migrate` を実行。
 - Flyway ログで以下を確認済み。
@@ -425,7 +426,7 @@ jdbc:postgresql://server.postgres.database.azure.com:5432/database?sslmode=requi
   - `Successfully applied 6 migrations (execution time 00:03.415s)`
 - `auth.flyway_schema_history` を `psql` で参照し、`SUCCESS` ステータスで V1〜V6 が登録されていることを確認。`auth.users`, `auth.oauth_clients` などのテーブルが作成され、`CURRENT_USER` が `mi-ski-shop-yoshio` であることも確認済み。
 
-9. Managed Identity 権限設定 ✅
+1. Managed Identity 権限設定 ✅
 
 - 2025-10-09: `auth_service` データベースの所有者を `mi-ski-shop-yoshio` に設定し直し、`ALTER DATABASE auth_service OWNER TO "mi-ski-shop-yoshio";` を実行。
 - `psql` から以下を実行して、Managed Identity が必要なスキーマ／テーブル操作を全て行えることを確認。
@@ -439,20 +440,20 @@ jdbc:postgresql://server.postgres.database.azure.com:5432/database?sslmode=requi
 
 ### Phase 4: 検証とテスト (中優先度)
 
-10. ローカル統合テスト ✅
+1. ローカル統合テスト ✅
 
 - 2025-10-09: `docker compose -f docker/docker-compose.auth-management.yml up -d` で PostgreSQL / Redis / Keycloak / Service Bus / 認証サービスを立ち上げ。`OAuthClientConfiguration` の `authorizationCodeExchangeClient` に `@Qualifier("azureOAuthWebClient")` を付与し、複数 `WebClient` 定義がある場合でもコンテキスト初期化が成功するよう修正。
 - 同日: `AUTH_TEST_POSTGRES_JDBC_URL=jdbc:postgresql://localhost:5432/auth_service` などを指定して `./mvnw -pl projects/01-authentication-service -am verify` を実行。合計 41 件のテスト（リポジトリ/メッセージング/アプリケーションコンテキスト含む）が成功し、`target/surefire-reports` に結果を保存。
 - コンテナ経由で `curl http://localhost:8080/actuator/health` を実施し、`{"status":"UP"}` を確認した後、`docker compose ... down` でスタックを停止しクリーンアップ済み。
 
-11. AKS 環境でのスモークテスト ✅ 完了
+1. AKS 環境でのスモークテスト ✅ 完了
 
 - 2025-10-09 23:20-23:30 JST: `kubectl get pods -n authentication-service` で新しい Pod (`authentication-service-64dd598bd8-q8cds`) が `Running` であることを確認。
 - Redis 健全性が `localhost:6379` にフォールバックしていたため、`kubectl set env deployment/authentication-service -n authentication-service SPRING_REDIS_HOST=redis.authentication-service.svc.cluster.local` および `SPRING_DATA_REDIS_HOST=redis.authentication-service.svc.cluster.local` を追加し、`kubectl rollout status ...` で更新を完了。
 - `kubectl exec -n authentication-service deployment/authentication-service -- curl -sv http://127.0.0.1:8080/actuator/health` を実施し、最終的に `HTTP/1.1 200` / `{"status":"UP","groups":["liveness","readiness"]}` を確認。`/api/v1/auth/healthcheck` は認証必須のため `401` 応答になることを記録（想定挙動）。
 - 追加確認: `kubectl exec ... -- curl -s http://127.0.0.1:8080/actuator/health/readiness` および `.../liveness` がいずれも `{"status":"UP"}` を返却。Redis Pod (`redis-59b986f6cd-ggn4q`) の `kubectl run ... redis-cli ping` も `PONG` を返し、依存サービスが正常であることを合わせて確認。
 
-12. ヘルスチェック確認 ✅ 完了
+1. ヘルスチェック確認 ✅ 完了
 
 - 2025-10-09 23:28 JST: 上記スモークテスト中に `/actuator/health`・`/actuator/health/readiness`・`/actuator/health/liveness` の 3 系統を `kubectl exec` 経由で呼び出し、全て `UP` ステータスであることを取得。`/actuator/health` が `503` → `200` に回復したことを確認。
 - Redis ヘルス監視が継続的に成功していることを `kubectl logs deployment/authentication-service --since=2m` で再確認し、以降の WARN ログが出ていないことを記録。
@@ -460,9 +461,9 @@ jdbc:postgresql://server.postgres.database.azure.com:5432/database?sslmode=requi
 
 ### Phase 5: 本格稼働準備 (低優先度)
 
-13. 監視とアラート設定
-14. パフォーマンステスト
-15. 災害復旧手順の整備
+1. 監視とアラート設定
+2. パフォーマンステスト
+3. 災害復旧手順の整備
 
 ## 既知のリスク要因
 

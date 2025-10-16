@@ -158,7 +158,7 @@ order_history:
 
 ### Event Flow
 
-```
+```text
 Order Created → Outbox Event → Outbox Dispatcher → Event Publisher (stub)
                                                            ↓
 Payment Service → Payment.Payment.Authorized → PaymentEventConsumer

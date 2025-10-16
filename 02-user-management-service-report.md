@@ -49,38 +49,38 @@
 ### Profile lifecycle
 
 - **Create (`POST /api/v1/profiles`)**
- 	- First call returned `201 Created`, `Location: /api/v1/profiles/{ulid}`, and an entity representation containing `profileId`, `email`, `firstName`, `lastName`, and `metadata`. Response headers included `Idempotency-Replayed: false` and a strong `ETag`.
- 	- Issuing the same payload and idempotency key yielded a cached `200 OK` response with `Idempotency-Replayed: true` and identical body, confirming ledger correctness.
+  - First call returned `201 Created`, `Location: /api/v1/profiles/{ulid}`, and an entity representation containing `profileId`, `email`, `firstName`, `lastName`, and `metadata`. Response headers included `Idempotency-Replayed: false` and a strong `ETag`.
+  - Issuing the same payload and idempotency key yielded a cached `200 OK` response with `Idempotency-Replayed: true` and identical body, confirming ledger correctness.
 - **Get (`GET /api/v1/profiles/{profileId}`)**
- 	- Returned `200 OK` with the latest document. The `ETag` matched the value from the most recent mutating call, satisfying optimistic concurrency expectations.
+  - Returned `200 OK` with the latest document. The `ETag` matched the value from the most recent mutating call, satisfying optimistic concurrency expectations.
 - **Update (`PUT /api/v1/profiles/{profileId}`)**
- 	- With `If-Match` set to the previous `ETag`, the service responded `200 OK`, delivered updated fields, and emitted a new `ETag` along with `X-Data-Stale: false` (indicating live read-model freshness).
- 	- Replaying the identical request/idempotency key produced `200 OK` plus `Idempotency-Replayed: true`, with the same representation as the original update.
+  - With `If-Match` set to the previous `ETag`, the service responded `200 OK`, delivered updated fields, and emitted a new `ETag` along with `X-Data-Stale: false` (indicating live read-model freshness).
+  - Replaying the identical request/idempotency key produced `200 OK` plus `Idempotency-Replayed: true`, with the same representation as the original update.
 - **Delete (`DELETE /api/v1/profiles/{profileId}`)**
- 	- Initial submission returned `202 Accepted`, `Deletion-Request-Queued: true`, and `Retry-After: 5` (seconds) signaling asynchronous fulfillment. Response body echoed a tracking ULID.
- 	- Replay surfaced an immediate `200 OK` acknowledgement carrying the cached deletion receipt, again with `Idempotency-Replayed: true`.
+  - Initial submission returned `202 Accepted`, `Deletion-Request-Queued: true`, and `Retry-After: 5` (seconds) signaling asynchronous fulfillment. Response body echoed a tracking ULID.
+  - Replay surfaced an immediate `200 OK` acknowledgement carrying the cached deletion receipt, again with `Idempotency-Replayed: true`.
 
 ### Preference management
 
 - **List (`GET /api/v1/profiles/{profileId}/preferences`)**
- 	- Returned `200 OK` with an array reflecting prior state (empty before upsert, single record afterwards). Pagination metadata defaulted to size 20.
+  - Returned `200 OK` with an array reflecting prior state (empty before upsert, single record afterwards). Pagination metadata defaulted to size 20.
 - **Upsert (`PUT /api/v1/profiles/{profileId}/preferences/email`)**
- 	- First call produced `200 OK` with the persisted preference (`channel`, `enabled`, `updatedAt`). Headers: `Idempotency-Replayed: false`, `Cache-Control: no-store`.
- 	- Replay yielded `200 OK` with `Idempotency-Replayed: true`, verifying deduplication ledger read-through from Redis.
+  - First call produced `200 OK` with the persisted preference (`channel`, `enabled`, `updatedAt`). Headers: `Idempotency-Replayed: false`, `Cache-Control: no-store`.
+  - Replay yielded `200 OK` with `Idempotency-Replayed: true`, verifying deduplication ledger read-through from Redis.
 - **Delete (`DELETE /api/v1/profiles/{profileId}/preferences/email`)**
- 	- Initial call returned `204 No Content` and evicted the preference.
- 	- Replay produced `200 OK`, echoing a cached acknowledgement payload and `Idempotency-Replayed: true`, matching the documented behavior.
+  - Initial call returned `204 No Content` and evicted the preference.
+  - Replay produced `200 OK`, echoing a cached acknowledgement payload and `Idempotency-Replayed: true`, matching the documented behavior.
 
 ### Role administration
 
 - **Grant (`POST /api/v1/profiles/{profileId}/roles`)**
- 	- With payload `{"role":"ROLE_STAFF","forceApproval":true}`, initial call returned `202 Accepted`, `X-Role-Assignment-Id: {ulid}`, indicating background completion path. `Idempotency-Replayed: false` confirmed new ledger entry.
- 	- Replay returned `200 OK` with the same assignment payload, `Idempotency-Replayed: true`, and the cached assignment ULID.
+  - With payload `{"role":"ROLE_STAFF","forceApproval":true}`, initial call returned `202 Accepted`, `X-Role-Assignment-Id: {ulid}`, indicating background completion path. `Idempotency-Replayed: false` confirmed new ledger entry.
+  - Replay returned `200 OK` with the same assignment payload, `Idempotency-Replayed: true`, and the cached assignment ULID.
 - **Approve (`POST /api/v1/profiles/{profileId}/roles/{assignmentId}/approve`)**
- 	- First approval completed synchronously (`200 OK`) because the prior grant used `forceApproval=true`. Ledger replay returned the same payload with `Idempotency-Replayed: true`.
+  - First approval completed synchronously (`200 OK`) because the prior grant used `forceApproval=true`. Ledger replay returned the same payload with `Idempotency-Replayed: true`.
 - **Revoke (`POST /api/v1/profiles/{profileId}/roles/{assignmentId}/revoke`)**
- 	- Response pattern mirrored grant: `202 Accepted` on first submission with the assignment ULID and `Idempotency-Replayed: false`.
- 	- Replay delivered `200 OK`, `Idempotency-Replayed: true`, and a cached confirmation document.
+  - Response pattern mirrored grant: `202 Accepted` on first submission with the assignment ULID and `Idempotency-Replayed: false`.
+  - Replay delivered `200 OK`, `Idempotency-Replayed: true`, and a cached confirmation document.
 
 ### Additional assurances
 

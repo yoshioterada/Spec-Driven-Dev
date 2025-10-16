@@ -523,7 +523,7 @@ kubectl scale deployment/sales-management-service --replicas=3
 
 **Before Rollout:**
 
-```
+```text
 📢 **Sales Management Service Rollout Starting**
 
 Starting progressive rollout of Sales Management Service v2.0.0
@@ -544,7 +544,7 @@ IC: @john-doe
 
 **During Rollout (hourly updates):**
 
-```
+```text
 ✅ **Stage 2 Complete** (5% traffic)
 
 Metrics:
@@ -557,7 +557,7 @@ Next stage (10%) at 13:00 UTC
 
 **Rollback Alert:**
 
-```
+```text
 🚨 **ROLLBACK IN PROGRESS** 
 
 Rolling back Sales Management Service due to high error rate (3.2%)
@@ -595,7 +595,7 @@ Next update in 15 minutes.
 
 **Email to Business Stakeholders:**
 
-```
+```text
 Subject: Sales Management Service Rollout - Day 2, 50% Complete
 
 Team,

@@ -412,7 +412,7 @@ If the service stores no direct PII (only hashed or aggregate identifiers), you 
 
 Canonical Inline Note (copy & adapt first line service-specific tail only):
 
-```
+```text
 Anonymization Note: This service stores no direct PII—only hashed (salted, non-reversible) customer identifiers or aggregate references.
 Platform anonymization & erasure pipeline requirements (ADR-0009) remain fully applicable.
 Because no persisted user-attributable fields exist, a dedicated Anonymization & PII Handling section is intentionally concise.

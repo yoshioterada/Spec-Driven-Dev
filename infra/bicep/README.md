@@ -14,7 +14,7 @@ Before deploying, ensure the following:
 
 ## Directory layout
 
-```
+```text
 infra/bicep/
 ├── main.bicep                 # Root orchestration template
 ├── modules/                   # Reusable modules (networking, AKS, PostgreSQL, Key Vault, etc.)
@@ -41,7 +41,7 @@ infra/bicep/
 
 - `createStorageAccount` provisions a storage account for deployment scripts. When enabled, also set `storageAccountName`/`storageAccountSkuName`; otherwise provide `storageAccountResourceId`.
 
-3. **Secure parameters**: avoid storing production secrets in plain JSON. Instead, override on the command line:
+1. **Secure parameters**: avoid storing production secrets in plain JSON. Instead, override on the command line:
 
    ```bash
    az deployment group create \

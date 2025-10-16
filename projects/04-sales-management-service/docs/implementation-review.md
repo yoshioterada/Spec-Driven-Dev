@@ -381,19 +381,19 @@ While the implementation is production-ready, the following enhancements could b
 
 ### Technical Enhancements
 
-5. **Integration Tests**: Testcontainers-based integration tests with full event flow
-6. **Contract Tests**: Pact or Spring Cloud Contract for API/event contracts
-7. **AsyncAPI Specification**: Formalized event contract documentation
-8. **OpenAPI Enhancement**: Complete OpenAPI 3.1 spec with all endpoints
-9. **Feature Flag Integration**: Azure App Configuration integration
-10. **Service Bus Integration**: Replace stub EventPublisher with actual Azure Service Bus client
+1. **Integration Tests**: Testcontainers-based integration tests with full event flow
+2. **Contract Tests**: Pact or Spring Cloud Contract for API/event contracts
+3. **AsyncAPI Specification**: Formalized event contract documentation
+4. **OpenAPI Enhancement**: Complete OpenAPI 3.1 spec with all endpoints
+5. **Feature Flag Integration**: Azure App Configuration integration
+6. **Service Bus Integration**: Replace stub EventPublisher with actual Azure Service Bus client
 
 ### Operational Enhancements
 
-11. **Chaos Engineering**: Implement chaos experiments (ToxiProxy/Chaos Mesh)
-12. **Synthetic Monitoring**: Health check probes and synthetic transactions
-13. **Load Testing Automation**: Automated k6 tests in CI/CD pipeline
-14. **Blue-Green Deployment**: Infrastructure automation for rollout strategy
+1. **Chaos Engineering**: Implement chaos experiments (ToxiProxy/Chaos Mesh)
+2. **Synthetic Monitoring**: Health check probes and synthetic transactions
+3. **Load Testing Automation**: Automated k6 tests in CI/CD pipeline
+4. **Blue-Green Deployment**: Infrastructure automation for rollout strategy
 
 ---
 

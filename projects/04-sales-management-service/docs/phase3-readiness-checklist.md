@@ -150,7 +150,7 @@ Enable split shipments, partial fulfillment, procurement tasks, preorder release
 
 ### Shipment Workflow
 
-```
+```text
 Delivery Service → Shipment.Created Event → DeliveryEventConsumer
                                                     ↓
                                           Create OrderShipment
@@ -162,7 +162,7 @@ Delivery Service → Shipment.Delivered → Update Timestamp → History
 
 ### Procurement Workflow
 
-```
+```text
 Inventory Shortage → Create ProcurementTask → PENDING
                                     ↓
                           Admin Assigns Vendor → ORDERED
@@ -176,7 +176,7 @@ Inventory Shortage → Create ProcurementTask → PENDING
 
 ### Return Workflow
 
-```
+```text
 Support Service → RMA.Created Event → SupportEventConsumer
                                               ↓
                                     Record RMA in History

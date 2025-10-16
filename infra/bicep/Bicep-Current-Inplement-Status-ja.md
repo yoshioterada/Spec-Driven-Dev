@@ -28,7 +28,7 @@
 
 ## 3. 目標となる Bicep アーキテクチャ
 
-```
+```text
 infra/bicep/
 ├── main.bicep                       # モジュールを統括するエントリーポイント
 ├── modules/

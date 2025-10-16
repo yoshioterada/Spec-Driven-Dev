@@ -28,7 +28,7 @@
 
 ## 3. Target Bicep Architecture
 
-```
+```text
 infra/bicep/
 ├── main.bicep                       # Entry point orchestrating modules
 ├── modules/

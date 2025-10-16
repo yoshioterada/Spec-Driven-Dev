@@ -267,7 +267,7 @@ Before requesting code generation that introduces or changes dependencies:
 
 Prompt Template Example:
 
-```
+```text
 Context: We use a centralized BOM (see open file). Add Redis caching dependency.
 Rules: (1) Do NOT hard-code versions. (2) If property missing, propose property name <redis.client.version> with lookup command.
 Output: Provide Maven diff (BOM + service module) and explain any transitive exclusions.

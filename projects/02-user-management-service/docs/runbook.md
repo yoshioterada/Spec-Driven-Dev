@@ -246,8 +246,8 @@ Use the script `ops/messaging/replay-dlq.sh` for consistent DLQ inspection and r
 
           ```bash
           toxiproxy-cli toxic add user-mgmt-sb-chaos --name sb-timeout -t timeout -a timeout=1000 -d downstream
+          ```
 
-        ```
    4. **Success Criteria**
       - Circuit breaker `outbox-publish` opens within 3 retries.
       - `user.outbox.dispatch.failure` counter increments and Grafana alert `UM-Outbox-Failure` fires.
