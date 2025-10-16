@@ -2,6 +2,15 @@ spring:
   application:
     name: point-service
 
+  # Structured JSON logging
+  logging:
+    pattern:
+      console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %5p [%X{correlationId}] [%X{customerId}] --- [%t] %-40.40logger{39} : %m%n"
+    level:
+      com.skishop.platform.point: INFO
+      org.springframework: WARN
+      org.hibernate: WARN
+
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/pointdb}
     username: ${SPRING_DATASOURCE_USERNAME:pointuser}
@@ -115,6 +124,13 @@ loyalty:
     notification-cron: "0 0 9 * * ?"
     processing-cron: "0 0 1 * * ?"
     default-expiration-months: 12
+  # Feature flags (will be externalized to Azure App Configuration in production)
+  features:
+    tier-acceleration-enabled: false
+    bonus-campaigns-enabled: false
+    rma-adjustments-enabled: false
+    fraud-risk-check-enabled: false
+    advanced-analytics-enabled: false
 
 # Resilience4j Configuration
 resilience4j:
