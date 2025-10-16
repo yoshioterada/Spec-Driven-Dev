@@ -151,17 +151,78 @@ azure:
 - Add compensation actions
 - Create saga persistence table
 
+## Latest Implementations (2025-10-16)
+
+### 6. Cart.Cart.CheckedOut Event Listener (Item #1 - Critical) ✅
+
+**Implementation:**
+- Created `CartCheckoutEventListener` to handle cart checkout events
+- Validates idempotency using Redis before processing
+- Converts event payload to CreateOrderRequest
+- Records event processing lag for monitoring
+- Ready for `@ServiceBusListener` annotation in production
+
+**Key Files:**
+- `infrastructure/messaging/listener/CartCheckoutEventListener.java`
+- `domain/event/inbound/CartCheckedOutEvent.java`
+
+**Features:**
+- Idempotency validation via Redis
+- Event-to-order conversion logic
+- Lag metric tracking
+- Comprehensive error handling
+
+### 7. CQRS Read Model (Item #4 - High Priority) ✅
+
+**Implementation:**
+- Created `OrderView` record for denormalized order representation
+- Implemented `OrderProjectionUpdater` for Redis caching (TTL 300 seconds)
+- Added `OrderQueryController` with Redis-first lookup pattern
+- Integrated projection updates into OrderService
+
+**Key Files:**
+- `application/query/OrderView.java`
+- `application/query/OrderProjectionUpdater.java`
+- `infrastructure/rest/OrderQueryController.java`
+- `application/service/OrderService.java` (updated)
+
+**Configuration:**
+```java
+// Redis key pattern: order:view:{orderId}
+// TTL: 300 seconds as specified
+```
+
+**API Endpoint:**
+```http
+GET /api/v1/orders/{orderId}/view
+```
+
+### 8. Order Compensation Service (Item #11 - Medium Priority) ✅
+
+**Implementation:**
+- Created `OrderCompensationService` for rollback workflows
+- Implements payment void and inventory release logic
+- Integrated with `PaymentEventConsumer` for automatic compensation
+- Records compensation metrics
+
+**Key Files:**
+- `application/compensation/OrderCompensationService.java`
+- `infrastructure/messaging/consumer/PaymentEventConsumer.java` (updated)
+
+**Compensation Workflows:**
+- `compensatePaymentFailure()` - Releases inventory when payment fails
+- `compensateInventoryFailure()` - Voids payment when inventory unavailable
+- `compensateOrderCancellation()` - Full rollback for cancellations
+
 ## Remaining Work
 
 ### Critical Priority
-1. **Cart.Cart.CheckedOut Event Listener** - Need to implement Service Bus listener with saga initiation
-2. **Complete Outbound Event Emission** - Implement DomainEventFactory and emit all order lifecycle events
-3. **Saga State Machine Configuration** - Wire up full state machine with guards and actions
+1. **Complete Outbound Event Emission** - Implement DomainEventFactory and emit all order lifecycle events
+2. **Saga State Machine Configuration** - Wire up full state machine with guards and actions
 
 ### High Priority
-4. **CQRS Read Model** - Create OrderView projections with Redis caching
-5. **Additional REST Endpoints** - Add confirm-payment, cancel, split-shipment endpoints
-6. **Security/RBAC** - Implement JWT validation, @PreAuthorize annotations, PII masking
+3. **Additional REST Endpoints** - Add confirm-payment, cancel, split-shipment endpoints
+4. **Security/RBAC** - Implement JWT validation, @PreAuthorize annotations, PII masking
 
 ### Medium Priority
 7. **Feature Flag Integration** - Implement FeatureFlagService with Azure App Configuration

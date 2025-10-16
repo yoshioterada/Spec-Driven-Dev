@@ -1,6 +1,7 @@
 package com.skishop.platform.sales.infrastructure.messaging.consumer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.skishop.platform.sales.application.compensation.OrderCompensationService;
 import com.skishop.platform.sales.domain.event.PaymentAuthorizedEvent;
 import com.skishop.platform.sales.domain.event.inbound.PaymentCapturedEvent;
 import com.skishop.platform.sales.domain.event.inbound.PaymentFailedEvent;
@@ -28,15 +29,18 @@ public class PaymentEventConsumer {
     private final OrderRepository orderRepository;
     private final OrderDomainService orderDomainService;
     private final OrderMetrics orderMetrics;
+    private final OrderCompensationService compensationService;
     private final ObjectMapper objectMapper;
     
     public PaymentEventConsumer(OrderRepository orderRepository,
                                OrderDomainService orderDomainService,
                                OrderMetrics orderMetrics,
+                               OrderCompensationService compensationService,
                                ObjectMapper objectMapper) {
         this.orderRepository = orderRepository;
         this.orderDomainService = orderDomainService;
         this.orderMetrics = orderMetrics;
+        this.compensationService = compensationService;
         this.objectMapper = objectMapper;
     }
     
@@ -146,7 +150,11 @@ public class PaymentEventConsumer {
             
             orderMetrics.recordPaymentFailure();
             orderRepository.save(order);
-            log.info("Order {} payment failed, compensation required", order.getId());
+            
+            // Trigger compensation workflow
+            compensationService.compensatePaymentFailure(order);
+            
+            log.info("Order {} payment failed, compensation executed", order.getId());
         }
     }
     
