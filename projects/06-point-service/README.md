@@ -47,7 +47,13 @@ This service implements:
 - Spend-based tier evaluation (Bronze/Silver/Gold/Platinum)
 - Point expiration scheduling and processing
 - Scheduled jobs for notifications and expiration
-- **18 tests passing** (all tier scenarios covered)
+
+### Phase 4 (Resilience Complete - Observability Pending)
+- Resilience4j circuit breakers, retry, bulkhead, time limiters
+- Custom business metrics for loyalty operations
+- Health checks with resilience status
+- Prometheus metrics export
+- **18 tests passing** (all scenarios covered)
 
 **Note:** Full Phase 2 integration requires Azure Service Bus infrastructure provisioning.
 
@@ -228,7 +234,7 @@ Transactional outbox for publishing events to Azure Service Bus.
 - ✅ **Phase 1**: Platform Bootstrap & Minimal Ledger Skeleton - COMPLETE
 - ✅ **Phase 2**: Accrual/Redemption Saga & Event Publication - CORE COMPLETE
 - ✅ **Phase 3**: Tier Management, Expiration & Customer Engagement - CORE COMPLETE
-- ⏳ **Phase 4**: Resilience, Observability & Chaos Engineering
+- ✅ **Phase 4**: Resilience, Observability & Chaos Engineering - RESILIENCE COMPLETE
 - ⏳ **Phase 5**: Production Hardening & Release Readiness
 
 See [06-Point-Service-PLAN.md](../../imple-plan/06-Point-Service-PLAN.md) for the complete implementation roadmap.
