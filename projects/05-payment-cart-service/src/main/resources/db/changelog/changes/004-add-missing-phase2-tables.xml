@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- Phase 2 Missing Tables: cart_history and idempotency_key -->
+    
+    <changeSet id="004-1-create-cart-history-table" author="copilot">
+        <createTable tableName="cart_history">
+            <column name="id" type="VARCHAR(26)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="cart_id" type="VARCHAR(26)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="action" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="actor" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="before_state" type="JSONB">
+                <constraints nullable="true"/>
+            </column>
+            <column name="after_state" type="JSONB">
+                <constraints nullable="false"/>
+            </column>
+            <column name="before_hash" type="VARCHAR(64)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="after_hash" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ip_address" type="VARCHAR(45)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="trace_id" type="VARCHAR(100)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="occurred_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="004-2-create-cart-history-indexes" author="copilot">
+        <createIndex tableName="cart_history" indexName="idx_cart_history_cart">
+            <column name="cart_id"/>
+        </createIndex>
+        <createIndex tableName="cart_history" indexName="idx_cart_history_occurred">
+            <column name="occurred_at" descending="true"/>
+        </createIndex>
+        <createIndex tableName="cart_history" indexName="idx_cart_history_actor">
+            <column name="actor"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="004-3-create-idempotency-key-table" author="copilot">
+        <createTable tableName="idempotency_key">
+            <column name="id" type="VARCHAR(26)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="idempotency_key" type="VARCHAR(100)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="request_method" type="VARCHAR(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="request_path" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="request_hash" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="response_status" type="INTEGER">
+                <constraints nullable="true"/>
+            </column>
+            <column name="response_body" type="TEXT">
+                <constraints nullable="true"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expires_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="004-4-create-idempotency-key-indexes" author="copilot">
+        <createIndex tableName="idempotency_key" indexName="idx_idempotency_key_expires">
+            <column name="expires_at"/>
+        </createIndex>
+        <createIndex tableName="idempotency_key" indexName="idx_idempotency_key_created">
+            <column name="created_at" descending="true"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="004-5-add-foreign-key-cart-history" author="copilot">
+        <addForeignKeyConstraint
+                baseTableName="cart_history"
+                baseColumnNames="cart_id"
+                referencedTableName="cart"
+                referencedColumnNames="id"
+                constraintName="fk_cart_history_cart"
+                onDelete="CASCADE"/>
+    </changeSet>
+
+</databaseChangeLog>

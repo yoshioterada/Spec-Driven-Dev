@@ -8,5 +8,6 @@
     <include file="db/changelog/changes/001-initial-schema.xml"/>
     <include file="db/changelog/changes/002-phase2-schema.xml"/>
     <include file="db/changelog/changes/003-phase3-schema.xml"/>
+    <include file="db/changelog/changes/004-add-missing-phase2-tables.xml"/>
 
 </databaseChangeLog>

@@ -1,0 +1,600 @@
+openapi: 3.1.0
+info:
+  title: Payment Cart Service API
+  description: Shopping cart lifecycle management, checkout orchestration, and multi-tender payment intents for the Ski Shop E-commerce Platform
+  version: 1.0.0
+  contact:
+    name: Ski Shop Platform Team
+    email: platform-team@skishop.example.com
+
+servers:
+  - url: http://localhost:8083
+    description: Local development
+  - url: https://cart-service-dev.skishop.example.com
+    description: Development environment
+  - url: https://cart-service.skishop.example.com
+    description: Production environment
+
+tags:
+  - name: Cart Commands
+    description: Cart lifecycle and mutation operations
+  - name: Cart Queries
+    description: Cart retrieval and search operations
+  - name: Checkout
+    description: Checkout orchestration operations
+  - name: Admin
+    description: Administrative and operational tooling
+  - name: Chaos (Dev/Test Only)
+    description: Chaos engineering endpoints for testing
+
+paths:
+  /api/v1/carts:
+    post:
+      tags:
+        - Cart Commands
+      summary: Create a new shopping cart
+      operationId: createCart
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCartRequest'
+      responses:
+        '201':
+          description: Cart created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartSummaryDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      tags:
+        - Cart Queries
+      summary: List carts for a user
+      operationId: listCarts
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 26
+        - name: channel
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Channel'
+      responses:
+        '200':
+          description: List of carts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CartSummaryDto'
+
+  /api/v1/carts/{cartId}:
+    get:
+      tags:
+        - Cart Queries
+      summary: Get cart details
+      operationId: getCart
+      parameters:
+        - $ref: '#/components/parameters/CartId'
+      responses:
+        '200':
+          description: Cart details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartDetailDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/carts/{cartId}/items:
+    post:
+      tags:
+        - Cart Commands
+      summary: Add item to cart
+      operationId: addItem
+      parameters:
+        - $ref: '#/components/parameters/CartId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddItemRequest'
+      responses:
+        '200':
+          description: Item added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartDetailDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/carts/{cartId}/items/{itemId}:
+    patch:
+      tags:
+        - Cart Commands
+      summary: Update item quantity
+      operationId: updateQuantity
+      parameters:
+        - $ref: '#/components/parameters/CartId'
+        - $ref: '#/components/parameters/ItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateQuantityRequest'
+      responses:
+        '200':
+          description: Quantity updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartDetailDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Cart Commands
+      summary: Remove item from cart
+      operationId: removeItem
+      parameters:
+        - $ref: '#/components/parameters/CartId'
+        - $ref: '#/components/parameters/ItemId'
+      responses:
+        '204':
+          description: Item removed successfully
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/carts/{cartId}/checkout:
+    post:
+      tags:
+        - Checkout
+      summary: Initiate checkout with saga orchestration
+      operationId: checkout
+      parameters:
+        - $ref: '#/components/parameters/CartId'
+        - $ref: '#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+      responses:
+        '202':
+          description: Checkout initiated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/admin/carts/{cartId}/recover:
+    post:
+      tags:
+        - Admin
+      summary: Recover abandoned cart
+      operationId: recoverCart
+      parameters:
+        - $ref: '#/components/parameters/CartId'
+        - $ref: '#/components/parameters/AdminReason'
+        - $ref: '#/components/parameters/AdminUser'
+      responses:
+        '200':
+          description: Cart recovered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartDetailDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/carts/checkout-saga/{sagaId}/restart:
+    post:
+      tags:
+        - Admin
+      summary: Restart failed checkout saga
+      operationId: restartCheckoutSaga
+      parameters:
+        - name: sagaId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/AdminReason'
+        - $ref: '#/components/parameters/AdminUser'
+      responses:
+        '202':
+          description: Saga restart initiated
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/carts/outbox/replay:
+    post:
+      tags:
+        - Admin
+      summary: Replay failed outbox events
+      operationId: replayOutbox
+      parameters:
+        - $ref: '#/components/parameters/AdminReason'
+        - $ref: '#/components/parameters/AdminUser'
+      responses:
+        '202':
+          description: Replay initiated
+
+  /api/v1/admin/carts/abandoned/stats:
+    get:
+      tags:
+        - Admin
+      summary: Get abandoned cart statistics
+      operationId: getAbandonedStats
+      responses:
+        '200':
+          description: Statistics retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalAbandoned:
+                    type: integer
+                  last24Hours:
+                    type: integer
+                  recoveryEmailsSent:
+                    type: integer
+
+  /api/v1/chaos/enable:
+    post:
+      tags:
+        - Chaos (Dev/Test Only)
+      summary: Enable chaos engineering
+      operationId: enableChaos
+      responses:
+        '200':
+          description: Chaos enabled
+
+  /api/v1/chaos/disable:
+    post:
+      tags:
+        - Chaos (Dev/Test Only)
+      summary: Disable chaos engineering
+      operationId: disableChaos
+      responses:
+        '200':
+          description: Chaos disabled
+
+  /api/v1/chaos/scenario/{scenario}:
+    post:
+      tags:
+        - Chaos (Dev/Test Only)
+      summary: Set chaos scenario
+      operationId: setChaosScenario
+      parameters:
+        - name: scenario
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: 
+              - PAYMENT_LATENCY_SPIKE
+              - PAYMENT_RANDOM_FAILURES
+              - PAYMENT_TIMEOUT
+              - INVENTORY_SERVICE_DOWN
+              - INVENTORY_SLOW_RESPONSE
+              - INVENTORY_RANDOM_FAILURES
+              - COUPON_SERVICE_OUTAGE
+              - COUPON_INTERMITTENT_FAILURES
+              - SERVICE_BUS_DELAY
+              - SERVICE_BUS_MESSAGE_LOSS
+              - NONE
+      responses:
+        '200':
+          description: Scenario set
+
+  /api/v1/chaos/scenarios:
+    get:
+      tags:
+        - Chaos (Dev/Test Only)
+      summary: List all chaos scenarios
+      operationId: listChaosScenarios
+      responses:
+        '200':
+          description: List of scenarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+components:
+  parameters:
+    CartId:
+      name: cartId
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 26
+        pattern: '^[0-9A-HJKMNP-TV-Z]{26}$'
+        description: ULID identifier
+    
+    ItemId:
+      name: itemId
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 26
+    
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+        maxLength: 100
+      description: Unique key for idempotent operations (30-minute TTL)
+    
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        maxLength: 100
+      description: Correlation ID for distributed tracing
+    
+    AdminReason:
+      name: X-Admin-Reason
+      in: header
+      required: true
+      schema:
+        type: string
+        maxLength: 500
+      description: Reason for administrative action (audit trail)
+    
+    AdminUser:
+      name: X-Admin-User
+      in: header
+      required: true
+      schema:
+        type: string
+        maxLength: 100
+      description: Admin user performing action
+
+  schemas:
+    Channel:
+      type: string
+      enum: [WEB, MOBILE, STORE, API]
+    
+    CartStatus:
+      type: string
+      enum: [ACTIVE, CHECKOUT_PENDING, CHECKED_OUT, ABANDONED, EXPIRED]
+    
+    CreateCartRequest:
+      type: object
+      required:
+        - channel
+      properties:
+        channel:
+          $ref: '#/components/schemas/Channel'
+        userId:
+          type: string
+          maxLength: 26
+    
+    AddItemRequest:
+      type: object
+      required:
+        - sku
+        - quantity
+        - unitPrice
+      properties:
+        sku:
+          type: string
+          maxLength: 50
+        quantity:
+          type: integer
+          minimum: 1
+        unitPrice:
+          type: number
+          format: decimal
+    
+    UpdateQuantityRequest:
+      type: object
+      required:
+        - quantity
+      properties:
+        quantity:
+          type: integer
+          minimum: 0
+    
+    CheckoutRequest:
+      type: object
+      required:
+        - shippingAddress
+        - billingAddress
+      properties:
+        shippingAddress:
+          type: string
+          maxLength: 500
+        billingAddress:
+          type: string
+          maxLength: 500
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+    
+    CheckoutResponse:
+      type: object
+      properties:
+        checkoutToken:
+          type: string
+        status:
+          type: string
+        message:
+          type: string
+    
+    CartSummaryDto:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        channel:
+          $ref: '#/components/schemas/Channel'
+        status:
+          $ref: '#/components/schemas/CartStatus'
+        itemCount:
+          type: integer
+        payableTotal:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    
+    CartDetailDto:
+      allOf:
+        - $ref: '#/components/schemas/CartSummaryDto'
+        - type: object
+          properties:
+            lines:
+              type: array
+              items:
+                $ref: '#/components/schemas/CartLineDto'
+            coupons:
+              type: array
+              items:
+                $ref: '#/components/schemas/CartCouponDto'
+            payments:
+              type: array
+              items:
+                $ref: '#/components/schemas/CartPaymentDto'
+            merchandiseTotal:
+              type: number
+            discountTotal:
+              type: number
+            taxTotal:
+              type: number
+    
+    CartLineDto:
+      type: object
+      properties:
+        id:
+          type: string
+        sku:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          type: number
+        extendedPrice:
+          type: number
+    
+    CartCouponDto:
+      type: object
+      properties:
+        id:
+          type: string
+        couponCode:
+          type: string
+        discountAmount:
+          type: number
+        status:
+          type: string
+    
+    CartPaymentDto:
+      type: object
+      properties:
+        id:
+          type: string
+        method:
+          type: string
+        amount:
+          type: number
+        status:
+          type: string
+    
+    ProblemDetail:
+      type: object
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type:
+          type: string
+          format: uri
+          example: "https://api.skishop.example.com/problems/cart-not-found"
+        title:
+          type: string
+          example: "Cart Not Found"
+        status:
+          type: integer
+          example: 404
+        detail:
+          type: string
+          example: "Cart with ID xyz123 does not exist"
+        traceId:
+          type: string
+          example: "550e8400-e29b-41d4-a716-446655440000"
+
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    
+    NotFound:
+      description: Resource Not Found
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    
+    Conflict:
+      description: Conflict (optimistic locking or state violation)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    
+    InternalError:
+      description: Internal Server Error
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
