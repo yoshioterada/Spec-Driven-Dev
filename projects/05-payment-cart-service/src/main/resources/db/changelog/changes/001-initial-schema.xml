@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="001-create-cart-table" author="payment-cart-service">
+        <createTable tableName="cart">
+            <column name="id" type="VARCHAR(26)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="user_id" type="VARCHAR(26)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="channel" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(30)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="merchandise_total" type="DECIMAL(12, 2)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="discount_total" type="DECIMAL(12, 2)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tax_total" type="DECIMAL(12, 2)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="payable_total" type="DECIMAL(12, 2)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="INTEGER" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createIndex indexName="idx_cart_user_channel" tableName="cart">
+            <column name="user_id"/>
+            <column name="channel"/>
+        </createIndex>
+
+        <createIndex indexName="idx_cart_status_updated" tableName="cart">
+            <column name="status"/>
+            <column name="updated_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="002-create-cart-line-table" author="payment-cart-service">
+        <createTable tableName="cart_line">
+            <column name="id" type="VARCHAR(26)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="cart_id" type="VARCHAR(26)">
+                <constraints nullable="false" foreignKeyName="fk_cart_line_cart"
+                             references="cart(id)" deleteCascade="true"/>
+            </column>
+            <column name="sku" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="quantity" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="unit_price" type="DECIMAL(12, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="extended_price" type="DECIMAL(12, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reservation_id" type="VARCHAR(26)"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createIndex indexName="idx_cart_line_cart" tableName="cart_line">
+            <column name="cart_id"/>
+        </createIndex>
+
+        <createIndex indexName="idx_cart_line_sku" tableName="cart_line">
+            <column name="cart_id"/>
+            <column name="sku"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="003-create-cart-line-attribute-table" author="payment-cart-service">
+        <createTable tableName="cart_line_attribute">
+            <column name="cart_line_id" type="VARCHAR(26)">
+                <constraints nullable="false" foreignKeyName="fk_cart_line_attribute_line"
+                             references="cart_line(id)" deleteCascade="true"/>
+            </column>
+            <column name="attribute_key" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="attribute_value" type="VARCHAR(255)"/>
+        </createTable>
+
+        <addPrimaryKey tableName="cart_line_attribute"
+                       columnNames="cart_line_id, attribute_key"
+                       constraintName="pk_cart_line_attribute"/>
+    </changeSet>
+
+    <changeSet id="004-create-cart-coupon-table" author="payment-cart-service">
+        <createTable tableName="cart_coupon">
+            <column name="id" type="VARCHAR(26)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="cart_id" type="VARCHAR(26)">
+                <constraints nullable="false" foreignKeyName="fk_cart_coupon_cart"
+                             references="cart(id)" deleteCascade="true"/>
+            </column>
+            <column name="coupon_code" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="discount_amount" type="DECIMAL(12, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createIndex indexName="idx_cart_coupon_cart" tableName="cart_coupon">
+            <column name="cart_id"/>
+        </createIndex>
+
+        <createIndex indexName="idx_cart_coupon_code" tableName="cart_coupon">
+            <column name="cart_id"/>
+            <column name="coupon_code"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="005-create-cart-payment-table" author="payment-cart-service">
+        <createTable tableName="cart_payment">
+            <column name="id" type="VARCHAR(26)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="cart_id" type="VARCHAR(26)">
+                <constraints nullable="false" foreignKeyName="fk_cart_payment_cart"
+                             references="cart(id)" deleteCascade="true"/>
+            </column>
+            <column name="payment_intent_id" type="VARCHAR(100)"/>
+            <column name="method" type="VARCHAR(30)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="amount" type="DECIMAL(12, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(30)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="authorized_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createIndex indexName="idx_cart_payment_cart" tableName="cart_payment">
+            <column name="cart_id"/>
+        </createIndex>
+
+        <addUniqueConstraint tableName="cart_payment"
+                             columnNames="payment_intent_id"
+                             constraintName="uk_cart_payment_intent"/>
+    </changeSet>
+
+    <changeSet id="006-create-outbox-event-table" author="payment-cart-service">
+        <createTable tableName="outbox_event">
+            <column name="id" type="VARCHAR(26)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="aggregate_type" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="aggregate_id" type="VARCHAR(26)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="event_type" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="payload" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="occurred_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="published_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="retry_count" type="INTEGER" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="correlation_id" type="VARCHAR(100)"/>
+            <column name="trace_id" type="VARCHAR(100)"/>
+        </createTable>
+
+        <createIndex indexName="idx_outbox_status_created" tableName="outbox_event">
+            <column name="status"/>
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>
