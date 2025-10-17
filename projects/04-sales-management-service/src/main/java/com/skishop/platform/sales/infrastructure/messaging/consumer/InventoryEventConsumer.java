@@ -164,10 +164,8 @@ public class InventoryEventConsumer {
     }
     
     private Optional<Order> findOrderByReservationId(String reservationId) {
-        return orderRepository.findAll().stream()
-            .filter(order -> order.getLines().stream()
-                .anyMatch(line -> reservationId.equals(line.getReservationId())))
-            .findFirst();
+        // Use indexed query to avoid full table scan
+        return orderRepository.findByLines_ReservationId(reservationId);
     }
     
     private OrderLine findLineByReservationId(Order order, String reservationId) {

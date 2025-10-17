@@ -32,4 +32,11 @@ public interface OrderRepository extends JpaRepository<Order, String> {
      */
     @Query("SELECT DISTINCT o FROM Order o JOIN o.payments p WHERE p.paymentIntentId = :paymentIntentId")
     Optional<Order> findByPayments_PaymentIntentId(String paymentIntentId);
+    
+    /**
+     * Find order by reservation ID to avoid full table scans.
+     * Requires database index on order_lines.reservation_id for performance.
+     */
+    @Query("SELECT DISTINCT o FROM Order o JOIN o.lines l WHERE l.reservationId = :reservationId")
+    Optional<Order> findByLines_ReservationId(String reservationId);
 }

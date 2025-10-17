@@ -2,6 +2,8 @@ package com.skishop.platform.sales.infrastructure.messaging.publisher;
 
 import com.azure.messaging.servicebus.ServiceBusMessage;
 import com.azure.messaging.servicebus.ServiceBusSenderClient;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.skishop.platform.sales.domain.model.OutboxEvent;
 import io.micrometer.tracing.Tracer;
 import org.slf4j.Logger;
@@ -29,16 +31,22 @@ public class AzureServiceBusEventPublisher implements EventPublisher {
     
     private final ServiceBusSenderClient serviceBusSender;
     private final Tracer tracer;
+    private final ObjectMapper objectMapper;
     
     @Value("${azure.servicebus.signing.key-id:key-001}")
     private String signingKeyId;
     
-    @Value("${azure.servicebus.signing.secret:changeme-in-production}")
+    @Value("${azure.servicebus.signing.secret}")
     private String signingSecret;
     
-    public AzureServiceBusEventPublisher(ServiceBusSenderClient serviceBusSender, Tracer tracer) {
+    public AzureServiceBusEventPublisher(
+        ServiceBusSenderClient serviceBusSender, 
+        Tracer tracer,
+        ObjectMapper objectMapper
+    ) {
         this.serviceBusSender = serviceBusSender;
         this.tracer = tracer;
+        this.objectMapper = objectMapper;
     }
     
     @Override
@@ -113,14 +121,15 @@ public class AzureServiceBusEventPublisher implements EventPublisher {
      * Uses orderId if present in payload for maintaining order-level sequencing.
      */
     private String extractPartitionKey(OutboxEvent event) {
-        // Simple extraction - in production, parse JSON to get orderId
-        String payload = event.getPayload();
-        if (payload.contains("\"orderId\"")) {
-            int start = payload.indexOf("\"orderId\"") + 11;
-            int end = payload.indexOf("\"", start);
-            if (end > start) {
-                return payload.substring(start, end);
+        // Use ObjectMapper to reliably extract orderId from JSON payload
+        try {
+            JsonNode root = objectMapper.readTree(event.getPayload());
+            JsonNode orderIdNode = root.get("orderId");
+            if (orderIdNode != null && !orderIdNode.isNull()) {
+                return orderIdNode.asText();
             }
+        } catch (Exception e) {
+            log.warn("Failed to parse JSON payload for partition key extraction: {}", e.getMessage());
         }
         // Fallback to correlation ID
         return event.getCorrelationId();

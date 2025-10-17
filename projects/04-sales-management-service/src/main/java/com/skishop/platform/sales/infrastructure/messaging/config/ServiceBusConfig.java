@@ -4,6 +4,7 @@ import com.azure.identity.DefaultAzureCredentialBuilder;
 import com.azure.messaging.servicebus.ServiceBusClientBuilder;
 import com.azure.messaging.servicebus.ServiceBusSenderClient;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -24,6 +25,10 @@ public class ServiceBusConfig {
     private String orderTopicName;
     
     @Bean
+    @ConditionalOnProperty(
+        value = {"azure.servicebus.namespace", "azure.servicebus.connection-string"}, 
+        matchIfMissing = false
+    )
     public ServiceBusSenderClient orderTopicSender() {
         ServiceBusClientBuilder builder = new ServiceBusClientBuilder();
         
@@ -49,7 +54,9 @@ public class ServiceBusConfig {
                 .buildClient();
         }
         
-        // Return a stub for local testing without Azure infrastructure
-        return null;
+        throw new IllegalStateException(
+            "Azure Service Bus configuration missing. " +
+            "Provide either 'azure.servicebus.namespace' or 'azure.servicebus.connection-string'"
+        );
     }
 }
