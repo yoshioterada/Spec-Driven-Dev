@@ -108,9 +108,11 @@ public class PaymentEventConsumer {
         if (payment != null) {
             payment.markCaptured(ZonedDateTime.now());
             
+            // Use PAYMENT_CAPTURED status instead of COMPLETED to preserve saga flow
+            // Order still needs inventory allocation and fulfillment (Spec §3.1, §3.2)
             orderDomainService.transitionOrderStatus(
                 order,
-                OrderStatus.COMPLETED,
+                OrderStatus.PAYMENT_CAPTURED,
                 "system",
                 "Payment captured: " + event.capturedAmount() + " " + event.currency()
             );
@@ -158,11 +160,11 @@ public class PaymentEventConsumer {
         }
     }
     
+    /**
+     * Find order by payment intent ID using indexed query to avoid full table scan.
+     */
     private Optional<Order> findOrderByPaymentIntentId(String paymentIntentId) {
-        return orderRepository.findAll().stream()
-            .filter(order -> order.getPayments().stream()
-                .anyMatch(p -> paymentIntentId.equals(p.getPaymentIntentId())))
-            .findFirst();
+        return orderRepository.findByPayments_PaymentIntentId(paymentIntentId);
     }
     
     private OrderPayment findPaymentByIntentId(Order order, String paymentIntentId) {

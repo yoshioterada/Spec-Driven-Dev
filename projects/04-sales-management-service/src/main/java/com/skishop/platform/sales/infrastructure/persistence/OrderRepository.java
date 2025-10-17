@@ -25,4 +25,11 @@ public interface OrderRepository extends JpaRepository<Order, String> {
     Page<Order> findByStatus(String status, Pageable pageable);
     
     Page<Order> findByCustomerIdAndStatus(String customerId, String status, Pageable pageable);
+    
+    /**
+     * Find order by payment intent ID to avoid full table scans.
+     * Requires database index on payments.payment_intent_id for performance.
+     */
+    @Query("SELECT DISTINCT o FROM Order o JOIN o.payments p WHERE p.paymentIntentId = :paymentIntentId")
+    Optional<Order> findByPayments_PaymentIntentId(String paymentIntentId);
 }

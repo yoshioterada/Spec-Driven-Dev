@@ -82,6 +82,22 @@ public class RestExceptionHandler {
         return problem;
     }
     
+    @ExceptionHandler(IdempotencyConflictException.class)
+    public ProblemDetail handleIdempotencyConflict(IdempotencyConflictException ex, HttpServletRequest request) {
+        log.warn("Idempotency conflict: {}", ex.getMessage());
+        
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+            HttpStatus.CONFLICT,
+            ex.getMessage()
+        );
+        problem.setType(URI.create("https://api.skishop.com/problems/idempotency-conflict"));
+        problem.setTitle("Idempotency Key Conflict");
+        problem.setProperty("idempotencyKey", ex.getIdempotencyKey());
+        addTraceId(problem);
+        
+        return problem;
+    }
+    
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGenericException(Exception ex, HttpServletRequest request) {
         log.error("Unexpected error processing request", ex);

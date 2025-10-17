@@ -3,6 +3,8 @@ package com.skishop.platform.sales.infrastructure.rest;
 import com.skishop.platform.sales.application.query.OrderProjectionUpdater;
 import com.skishop.platform.sales.application.query.OrderView;
 import com.skishop.platform.sales.application.service.OrderService;
+import com.skishop.platform.sales.domain.model.Order;
+import com.skishop.platform.sales.infrastructure.persistence.OrderRepository;
 import com.skishop.platform.sales.infrastructure.rest.exception.ResourceNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,18 +30,18 @@ public class OrderQueryController {
     private static final Logger log = LoggerFactory.getLogger(OrderQueryController.class);
     
     private final OrderProjectionUpdater projectionUpdater;
-    private final OrderService orderService;
+    private final OrderRepository orderRepository;
     
     public OrderQueryController(
             OrderProjectionUpdater projectionUpdater,
-            OrderService orderService) {
+            OrderRepository orderRepository) {
         this.projectionUpdater = projectionUpdater;
-        this.orderService = orderService;
+        this.orderRepository = orderRepository;
     }
     
     /**
      * Get order by ID with Redis-first lookup.
-     * Falls back to database if not in cache.
+     * Falls back to database if not in cache (Spec §1.2, §3.1).
      */
     @GetMapping("/{orderId}/view")
     public ResponseEntity<OrderView> getOrderView(@PathVariable String orderId) {
@@ -52,8 +54,25 @@ public class OrderQueryController {
             return ResponseEntity.ok(cachedView.get());
         }
         
-        // Fallback to database - order view not found
-        log.debug("Order view not in cache, database fallback not implemented: {}", orderId);
-        throw new ResourceNotFoundException("Order view", orderId);
+        // Fallback to database and rebuild projection (Spec §1.2, §3.1)
+        log.debug("Order view not in cache, falling back to database: {}", orderId);
+        Optional<Order> orderOpt = orderRepository.findById(orderId);
+        
+        if (orderOpt.isEmpty()) {
+            throw new ResourceNotFoundException("Order", orderId);
+        }
+        
+        Order order = orderOpt.get();
+        // Rebuild projection from order aggregate
+        projectionUpdater.updateProjection(order);
+        
+        // Fetch the newly created projection
+        Optional<OrderView> rebuiltView = projectionUpdater.getProjection(orderId);
+        if (rebuiltView.isEmpty()) {
+            log.error("Failed to rebuild projection for order: {}", orderId);
+            throw new ResourceNotFoundException("Order view", orderId);
+        }
+        
+        return ResponseEntity.ok(rebuiltView.get());
     }
 }

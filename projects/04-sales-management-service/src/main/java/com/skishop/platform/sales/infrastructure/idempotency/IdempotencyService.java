@@ -1,6 +1,7 @@
 package com.skishop.platform.sales.infrastructure.idempotency;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.skishop.platform.sales.infrastructure.rest.exception.IdempotencyConflictException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -55,8 +56,8 @@ public class IdempotencyService {
             String currentHash = hashRequest(requestBody);
             if (!currentHash.equals(record.requestHash())) {
                 log.warn("Idempotency key {} reused with different request body", idempotencyKey);
-                // Return empty to force a new processing - this is a different request
-                return Optional.empty();
+                // Throw 409 Conflict to prevent semantic replay issues (Spec §4)
+                throw new IdempotencyConflictException(idempotencyKey);
             }
             
             log.debug("Found existing idempotency record for key: {}", idempotencyKey);
