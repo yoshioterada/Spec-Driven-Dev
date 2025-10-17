@@ -49,10 +49,7 @@ public class CouponDeactivatedListener {
                 event.couponCode(), event.reason());
             
             // Find all carts with this coupon
-            List<Cart> affectedCarts = cartRepository.findAll().stream()
-                .filter(cart -> cart.getCoupons().stream()
-                    .anyMatch(c -> c.getCouponCode().equals(event.couponCode())))
-                .toList();
+            List<Cart> affectedCarts = cartRepository.findByCouponCode(event.couponCode());
             
             log.info("Found {} carts affected by coupon deactivation: {}", 
                 affectedCarts.size(), event.couponCode());
