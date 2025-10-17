@@ -388,3 +388,23 @@ databaseChangeLog:
                   name: correlation_id
                   type: VARCHAR(100)
                   remarks: Correlation ID for tracking events across services
+
+  - changeSet:
+      id: 008-add-metadata-to-outbox-event
+      author: point-service
+      changes:
+        - addColumn:
+            tableName: outbox_event
+            columns:
+              - column:
+                  name: trace_id
+                  type: VARCHAR(100)
+                  remarks: Distributed trace ID for observability
+              - column:
+                  name: producer
+                  type: VARCHAR(100)
+                  remarks: Name of the service that produced the event
+              - column:
+                  name: schema_version
+                  type: VARCHAR(20)
+                  remarks: Event schema version for evolution tracking

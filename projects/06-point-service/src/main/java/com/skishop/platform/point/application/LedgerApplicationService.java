@@ -11,6 +11,8 @@ import com.skishop.platform.point.dto.AccrualRequest;
 import com.skishop.platform.point.dto.LoyaltyBalanceDto;
 import com.skishop.platform.point.dto.RedemptionRequest;
 import com.skishop.platform.point.dto.RedemptionTokenDto;
+import com.skishop.platform.point.messaging.EventEnvelope;
+import com.skishop.platform.point.messaging.EventEnvelopeBuilder;
 import com.skishop.platform.point.observability.MetricsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +37,7 @@ public class LedgerApplicationService {
     private final PointsReservationRepository reservationRepository;
     private final ObjectMapper objectMapper;
     private final MetricsService metricsService;
+    private final EventEnvelopeBuilder envelopeBuilder;
 
     public LedgerApplicationService(
             PointsBalanceRepository balanceRepository,
@@ -42,13 +45,15 @@ public class LedgerApplicationService {
             OutboxEventRepository outboxRepository,
             PointsReservationRepository reservationRepository,
             ObjectMapper objectMapper,
-            MetricsService metricsService) {
+            MetricsService metricsService,
+            EventEnvelopeBuilder envelopeBuilder) {
         this.balanceRepository = balanceRepository;
         this.journalRepository = journalRepository;
         this.outboxRepository = outboxRepository;
         this.reservationRepository = reservationRepository;
         this.objectMapper = objectMapper;
         this.metricsService = metricsService;
+        this.envelopeBuilder = envelopeBuilder;
     }
 
     @Transactional
@@ -219,16 +224,26 @@ public class LedgerApplicationService {
 
     private void createAccrualEvent(String journalId, String customerId, Long points, Long newBalance, TierLevel tier) {
         try {
-            String eventId = UlidCreator.getMonotonicUlid().toLowerCase();
             Map<String, Object> payload = new HashMap<>();
             payload.put("journalId", journalId);
             payload.put("customerId", customerId);
             payload.put("points", points);
             payload.put("balance", newBalance);
             payload.put("tier", tier.name());
+            // Note: orderId should be added when available from context
             
-            String payloadJson = objectMapper.writeValueAsString(payload);
-            OutboxEvent event = new OutboxEvent(eventId, "Loyalty.Points.Accrued", payloadJson);
+            EventEnvelope envelope = envelopeBuilder.buildEnvelope("Loyalty.Points.Accrued", payload);
+            String envelopeJson = envelopeBuilder.serializeEnvelope(envelope);
+            
+            OutboxEvent event = new OutboxEvent(
+                envelope.getId(),
+                envelope.getType(),
+                envelopeJson,
+                envelope.getCorrelationId(),
+                envelope.getTraceId(),
+                envelope.getProducer(),
+                envelope.getSchemaVersion()
+            );
             outboxRepository.save(event);
         } catch (Exception e) {
             logger.error("Failed to create outbox event", e);
@@ -238,7 +253,6 @@ public class LedgerApplicationService {
 
     private void createReservationEvent(String reservationId, String customerId, Long points, String cartId, OffsetDateTime expiresAt) {
         try {
-            String eventId = UlidCreator.getMonotonicUlid().toLowerCase();
             Map<String, Object> payload = new HashMap<>();
             payload.put("reservationId", reservationId);
             payload.put("customerId", customerId);
@@ -246,8 +260,18 @@ public class LedgerApplicationService {
             payload.put("cartId", cartId);
             payload.put("expiresAt", expiresAt.toString());
             
-            String payloadJson = objectMapper.writeValueAsString(payload);
-            OutboxEvent event = new OutboxEvent(eventId, "Loyalty.Points.Reserved", payloadJson);
+            EventEnvelope envelope = envelopeBuilder.buildEnvelope("Loyalty.Points.Reserved", payload);
+            String envelopeJson = envelopeBuilder.serializeEnvelope(envelope);
+            
+            OutboxEvent event = new OutboxEvent(
+                envelope.getId(),
+                envelope.getType(),
+                envelopeJson,
+                envelope.getCorrelationId(),
+                envelope.getTraceId(),
+                envelope.getProducer(),
+                envelope.getSchemaVersion()
+            );
             outboxRepository.save(event);
         } catch (Exception e) {
             logger.error("Failed to create reservation outbox event", e);
@@ -257,15 +281,24 @@ public class LedgerApplicationService {
 
     private void createReservationReleaseEvent(String reservationId, String customerId, Long points, String reason) {
         try {
-            String eventId = UlidCreator.getMonotonicUlid().toLowerCase();
             Map<String, Object> payload = new HashMap<>();
             payload.put("reservationId", reservationId);
             payload.put("customerId", customerId);
             payload.put("points", points);
             payload.put("reason", reason);
             
-            String payloadJson = objectMapper.writeValueAsString(payload);
-            OutboxEvent event = new OutboxEvent(eventId, "Loyalty.Points.ReservationReleased", payloadJson);
+            EventEnvelope envelope = envelopeBuilder.buildEnvelope("Loyalty.Points.ReservationReleased", payload);
+            String envelopeJson = envelopeBuilder.serializeEnvelope(envelope);
+            
+            OutboxEvent event = new OutboxEvent(
+                envelope.getId(),
+                envelope.getType(),
+                envelopeJson,
+                envelope.getCorrelationId(),
+                envelope.getTraceId(),
+                envelope.getProducer(),
+                envelope.getSchemaVersion()
+            );
             outboxRepository.save(event);
         } catch (Exception e) {
             logger.error("Failed to create reservation release outbox event", e);
@@ -275,16 +308,26 @@ public class LedgerApplicationService {
 
     private void createDeductionEvent(String journalId, String customerId, Long points, Long newBalance, TierLevel tier) {
         try {
-            String eventId = UlidCreator.getMonotonicUlid().toLowerCase();
             Map<String, Object> payload = new HashMap<>();
             payload.put("journalId", journalId);
             payload.put("customerId", customerId);
             payload.put("points", points);
             payload.put("balance", newBalance);
             payload.put("tier", tier.name());
+            payload.put("reason", "Redemption finalized");
             
-            String payloadJson = objectMapper.writeValueAsString(payload);
-            OutboxEvent event = new OutboxEvent(eventId, "Loyalty.Points.Deducted", payloadJson);
+            EventEnvelope envelope = envelopeBuilder.buildEnvelope("Loyalty.Points.Deducted", payload);
+            String envelopeJson = envelopeBuilder.serializeEnvelope(envelope);
+            
+            OutboxEvent event = new OutboxEvent(
+                envelope.getId(),
+                envelope.getType(),
+                envelopeJson,
+                envelope.getCorrelationId(),
+                envelope.getTraceId(),
+                envelope.getProducer(),
+                envelope.getSchemaVersion()
+            );
             outboxRepository.save(event);
         } catch (Exception e) {
             logger.error("Failed to create deduction outbox event", e);
