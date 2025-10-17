@@ -20,6 +20,7 @@
         <module>projects/05-payment-cart-service</module>
         <module>projects/06-point-service</module>
         <module>projects/07-coupon-service</module>
+        <module>projects/10-support-service</module>
     </modules>
 
     <properties>
