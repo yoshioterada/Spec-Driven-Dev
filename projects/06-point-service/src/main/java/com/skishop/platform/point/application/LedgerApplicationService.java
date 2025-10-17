@@ -108,6 +108,17 @@ public class LedgerApplicationService {
         return journalRepository.findByCustomerIdOrderByOccurredAtDesc(customerId, pageable);
     }
 
+    @Transactional(readOnly = true)
+    public Optional<RedemptionTokenDto> getReservation(String reservationId) {
+        return reservationRepository.findById(reservationId)
+                .map(reservation -> new RedemptionTokenDto(
+                    reservation.getId(),
+                    reservation.getCustomerId(),
+                    reservation.getPoints(),
+                    reservation.getExpiresAt()
+                ));
+    }
+
     @Transactional
     public RedemptionTokenDto reservePoints(String customerId, RedemptionRequest request) {
         logger.info("Reserving {} points for customer {}", request.getPoints(), customerId);

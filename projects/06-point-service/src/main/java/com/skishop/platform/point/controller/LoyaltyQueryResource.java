@@ -105,4 +105,38 @@ public class LoyaltyQueryResource {
         tierService.evaluateTier(customerId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).build();
     }
+
+    @PostMapping("/customers/{customerId}/deductions")
+    @PreAuthorize("hasAuthority('SCOPE_loyalty.write') and (hasRole('STAFF') or hasRole('ADMIN'))")
+    @Operation(summary = "Deduct points (admin)", description = "Manually deduct points from a customer")
+    public ResponseEntity<Void> deductPoints(
+            @PathVariable String customerId,
+            @Valid @RequestBody AccrualRequest request,
+            @RequestHeader(value = "X-Performed-By", required = false, defaultValue = "system") String performedBy) {
+        // Deduction is performed by passing negative points to accruePoints
+        AccrualRequest deductionRequest = new AccrualRequest(
+            -Math.abs(request.getPoints()),
+            request.getReason(),
+            request.getReferenceId()
+        );
+        ledgerService.accruePoints(customerId, deductionRequest, performedBy);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).build();
+    }
+
+    @GetMapping("/customers/{customerId}/expirations")
+    @PreAuthorize("hasAuthority('SCOPE_loyalty.read')")
+    @Operation(summary = "Get upcoming expirations", description = "Retrieves upcoming point expirations for a customer")
+    public ResponseEntity<?> getExpirations(@PathVariable String customerId) {
+        // This will be fully implemented when expiration tracking is enhanced
+        return ResponseEntity.ok(java.util.List.of());
+    }
+
+    @GetMapping("/reservations/{reservationId}")
+    @PreAuthorize("hasAuthority('SCOPE_loyalty.read')")
+    @Operation(summary = "Get reservation status", description = "Retrieves details of a specific reservation")
+    public ResponseEntity<RedemptionTokenDto> getReservation(@PathVariable String reservationId) {
+        return ledgerService.getReservation(reservationId)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
 }
