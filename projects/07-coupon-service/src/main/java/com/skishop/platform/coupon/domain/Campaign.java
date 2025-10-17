@@ -1,6 +1,5 @@
 package com.skishop.platform.coupon.domain;
 
-import com.github.f4b6a3.ulid.Ulid;
 import com.github.f4b6a3.ulid.UlidCreator;
 import jakarta.persistence.*;
 import org.springframework.data.annotation.CreatedBy;
