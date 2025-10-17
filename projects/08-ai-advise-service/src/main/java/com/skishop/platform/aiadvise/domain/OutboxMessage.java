@@ -16,7 +16,7 @@ import java.util.Map;
  * for reliable event publishing to Azure Service Bus.
  */
 @Entity
-@Table(name = "outbox_message", schema = "aiadv",
+@Table(name = "outbox_message",
        indexes = {
            @Index(name = "idx_outbox_status_created", columnList = "status,created_at")
        })

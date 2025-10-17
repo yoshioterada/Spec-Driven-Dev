@@ -17,7 +17,7 @@ import java.util.Map;
  * for AI-powered recommendation generation.
  */
 @Entity
-@Table(name = "feature_profile", schema = "aiadv",
+@Table(name = "feature_profile",
        uniqueConstraints = @UniqueConstraint(columnNames = "customer_hash"))
 @EntityListeners(AuditingEntityListener.class)
 public class RecommendationProfile {

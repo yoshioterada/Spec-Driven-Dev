@@ -16,7 +16,7 @@ import java.util.Map;
  * that feed recommendation profiling and retraining.
  */
 @Entity
-@Table(name = "behavior_event", schema = "aiadv",
+@Table(name = "behavior_event",
        indexes = {
            @Index(name = "idx_behavior_profile_occurred", columnList = "profile_id,occurred_at DESC")
        })

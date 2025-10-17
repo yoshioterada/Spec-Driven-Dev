@@ -20,6 +20,7 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: false
+        default_schema: aiadv
         jdbc:
           time_zone: UTC
     open-in-view: false

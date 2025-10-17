@@ -1,15 +1,20 @@
 package com.skishop.platform.aiadvise.repository;
 
+import com.skishop.platform.aiadvise.config.TestContainersConfiguration;
 import com.skishop.platform.aiadvise.domain.RecommendationProfile;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @ActiveProfiles("test")
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import(TestContainersConfiguration.class)
 class RecommendationProfileRepositoryTest {
 
     @Autowired

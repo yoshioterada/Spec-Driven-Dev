@@ -5,9 +5,15 @@ spring:
     password: test
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        default_schema: public
+        jdbc:
+          lob:
+            non_contextual_creation: true
   liquibase:
-    enabled: true
+    enabled: false
   data:
     redis:
       host: localhost
@@ -33,3 +39,4 @@ logging:
   level:
     root: INFO
     com.skishop.platform.aiadvise: DEBUG
+    org.hibernate.SQL: DEBUG
