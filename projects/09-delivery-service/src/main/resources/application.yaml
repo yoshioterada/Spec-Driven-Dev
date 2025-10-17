@@ -95,6 +95,16 @@ delivery:
   features:
     pickup:
       enabled: ${DELIVERY_PICKUP_ENABLED:true}
+  
+  consumers:
+    payment:
+      enabled: ${DELIVERY_CONSUMER_PAYMENT_ENABLED:true}
+    order:
+      enabled: ${DELIVERY_CONSUMER_ORDER_ENABLED:true}
+    support:
+      enabled: ${DELIVERY_CONSUMER_SUPPORT_ENABLED:true}
+    notification:
+      enabled: ${DELIVERY_CONSUMER_NOTIFICATION_ENABLED:true}
 
 # Resilience4j configuration
 resilience4j:
