@@ -203,7 +203,7 @@ public class CampaignApplicationService {
             ));
             
             OutboxEvent event = new OutboxEvent();
-            event.setType("Campaign.Rule.Versioned");
+            event.setEventType("Campaign.Rule.Versioned");
             event.setPayload(payload);
             event.setStatus(OutboxStatus.PENDING);
             
