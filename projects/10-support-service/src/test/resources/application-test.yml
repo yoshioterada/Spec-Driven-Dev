@@ -48,3 +48,4 @@ support:
     max-attempts: 3
   attachment:
     max-size-bytes: 25000000
+    allowed-types: image/jpeg,image/png,image/gif,application/pdf,text/plain

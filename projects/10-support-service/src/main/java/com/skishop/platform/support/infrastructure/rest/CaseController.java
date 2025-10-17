@@ -1,7 +1,9 @@
 package com.skishop.platform.support.infrastructure.rest;
 
 import com.skishop.platform.support.application.command.*;
+import com.skishop.platform.support.application.dto.AttachmentUploadResponse;
 import com.skishop.platform.support.application.dto.CaseResponse;
+import com.skishop.platform.support.application.service.AttachmentService;
 import com.skishop.platform.support.application.service.CaseApplicationService;
 import com.skishop.platform.support.application.service.CaseQueryService;
 import com.skishop.platform.support.domain.entity.SupportCase;
@@ -30,13 +32,16 @@ public class CaseController {
 
     private final CaseApplicationService applicationService;
     private final CaseQueryService queryService;
+    private final AttachmentService attachmentService;
 
     public CaseController(
         CaseApplicationService applicationService,
-        CaseQueryService queryService
+        CaseQueryService queryService,
+        AttachmentService attachmentService
     ) {
         this.applicationService = applicationService;
         this.queryService = queryService;
+        this.attachmentService = attachmentService;
     }
 
     /**
@@ -203,6 +208,29 @@ public class CaseController {
 
         SupportCase supportCase = applicationService.updateCase(command);
         CaseResponse response = CaseResponse.from(supportCase);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Prepare attachment upload by generating pre-signed URL.
+     */
+    @PostMapping("/{caseId}/attachments:prepare")
+    @Operation(summary = "Prepare attachment upload", description = "Generates a pre-signed URL for uploading attachments")
+    public ResponseEntity<AttachmentUploadResponse> prepareAttachmentUpload(
+        @Parameter(description = "Case ID") @PathVariable String caseId,
+        @Parameter(description = "File name") @RequestParam String fileName,
+        @Parameter(description = "Content type") @RequestParam String contentType,
+        @Parameter(description = "File size in bytes") @RequestParam Long sizeBytes
+    ) {
+        PrepareAttachmentCommand command = new PrepareAttachmentCommand(
+            caseId,
+            fileName,
+            contentType,
+            sizeBytes
+        );
+
+        AttachmentUploadResponse response = attachmentService.prepareAttachmentUpload(command);
 
         return ResponseEntity.ok(response);
     }
