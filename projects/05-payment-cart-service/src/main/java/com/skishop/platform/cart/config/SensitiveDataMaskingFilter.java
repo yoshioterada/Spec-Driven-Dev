@@ -46,15 +46,15 @@ public class SensitiveDataMaskingFilter extends Filter<ILoggingEvent> {
         String masked = message;
         
         // Mask payment tokens
-        masked = PAYMENT_TOKEN_PATTERN.matcher(masked).replaceAll(match -> {
-            String token = match.group();
+        masked = PAYMENT_TOKEN_PATTERN.matcher(masked).replaceAll(matchResult -> {
+            String token = matchResult.group();
             String prefix = token.substring(0, Math.min(7, token.length()));
             return prefix + "_" + hashValue(token.substring(prefix.length()));
         });
         
         // Mask email addresses
-        masked = EMAIL_PATTERN.matcher(masked).replaceAll(match -> {
-            String email = match.group();
+        masked = EMAIL_PATTERN.matcher(masked).replaceAll(matchResult -> {
+            String email = matchResult.group();
             int atIndex = email.indexOf('@');
             if (atIndex > 0) {
                 return email.substring(0, 1) + "***@" + hashValue(email.substring(atIndex + 1));
@@ -63,13 +63,13 @@ public class SensitiveDataMaskingFilter extends Filter<ILoggingEvent> {
         });
         
         // Mask phone numbers
-        masked = PHONE_PATTERN.matcher(masked).replaceAll(match -> {
-            return "phone_" + hashValue(match.group());
+        masked = PHONE_PATTERN.matcher(masked).replaceAll(matchResult -> {
+            return "phone_" + hashValue(matchResult.group());
         });
         
         // Mask credit card numbers
-        masked = CC_PATTERN.matcher(masked).replaceAll(match -> {
-            String cc = match.group().replaceAll("[\\s-]", "");
+        masked = CC_PATTERN.matcher(masked).replaceAll(matchResult -> {
+            String cc = matchResult.group().replaceAll("[\\s-]", "");
             return "****-****-****-" + cc.substring(cc.length() - 4);
         });
         

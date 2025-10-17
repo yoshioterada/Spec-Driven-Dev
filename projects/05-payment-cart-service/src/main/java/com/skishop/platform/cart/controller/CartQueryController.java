@@ -8,6 +8,7 @@ import com.skishop.platform.cart.service.CartService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -40,6 +41,7 @@ public class CartQueryController {
     @Operation(
         summary = "Get cart details", 
         description = "Retrieves detailed cart information with cache-first strategy")
+    @PreAuthorize("hasAuthority('SCOPE_cart.read')")
     public ResponseEntity<CartDetailDto> getCart(@PathVariable String cartId) {
         CartDetailDto cart = projectionService.getCartView(cartId)
             .orElseThrow(() -> new CartNotFoundException("Cart not found: " + cartId));
@@ -52,6 +54,7 @@ public class CartQueryController {
      */
     @GetMapping
     @Operation(summary = "List user carts", description = "Lists all carts for a specific user")
+    @PreAuthorize("hasAuthority('SCOPE_cart.read')")
     public ResponseEntity<List<CartSummaryDto>> listCarts(
             @RequestParam String userId) {
         List<CartSummaryDto> carts = cartService.listCarts(userId);
@@ -64,6 +67,7 @@ public class CartQueryController {
      */
     @GetMapping("/{cartId}/totals")
     @Operation(summary = "Get cart totals", description = "Retrieves pricing totals for the cart")
+    @PreAuthorize("hasAuthority('SCOPE_cart.read')")
     public ResponseEntity<CartTotalsDto> getCartTotals(@PathVariable String cartId) {
         CartDetailDto cart = projectionService.getCartView(cartId)
             .orElseThrow(() -> new CartNotFoundException("Cart not found: " + cartId));
@@ -84,6 +88,7 @@ public class CartQueryController {
      */
     @GetMapping("/{cartId}/audit")
     @Operation(summary = "Get audit history", description = "Retrieves cart audit history")
+    @PreAuthorize("hasAuthority('SCOPE_cart.read')")
     public ResponseEntity<CartAuditResponse> getAuditHistory(
             @PathVariable String cartId,
             @RequestParam(required = false, defaultValue = "json") String format) {
