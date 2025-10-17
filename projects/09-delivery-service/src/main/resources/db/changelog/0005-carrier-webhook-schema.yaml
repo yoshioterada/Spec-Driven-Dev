@@ -1,0 +1,113 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0005-carrier-webhook-schema
+      author: delivery-service
+      changes:
+        - createTable:
+            tableName: carrier_webhook_log
+            columns:
+              - column:
+                  name: webhook_id
+                  type: VARCHAR(100)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: carrier_name
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_type
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: shipment_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tracking_number
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: payload
+                  type: JSONB
+                  constraints:
+                    nullable: true
+              - column:
+                  name: signature
+                  type: VARCHAR(500)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: key_id
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: processing_status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: error_message
+                  type: TEXT
+                  constraints:
+                    nullable: true
+              - column:
+                  name: received_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: processed_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: true
+        
+        - addForeignKeyConstraint:
+            baseTableName: carrier_webhook_log
+            baseColumnNames: shipment_id
+            referencedTableName: shipment
+            referencedColumnNames: id
+            constraintName: fk_carrier_webhook_log_shipment
+            onDelete: SET NULL
+        
+        - createIndex:
+            indexName: idx_carrier_webhook_log_carrier_name
+            tableName: carrier_webhook_log
+            columns:
+              - column:
+                  name: carrier_name
+        
+        - createIndex:
+            indexName: idx_carrier_webhook_log_event_type
+            tableName: carrier_webhook_log
+            columns:
+              - column:
+                  name: event_type
+        
+        - createIndex:
+            indexName: idx_carrier_webhook_log_processing_status
+            tableName: carrier_webhook_log
+            columns:
+              - column:
+                  name: processing_status
+        
+        - createIndex:
+            indexName: idx_carrier_webhook_log_received_at
+            tableName: carrier_webhook_log
+            columns:
+              - column:
+                  name: received_at
+                  descending: true
+        
+        - createIndex:
+            indexName: idx_carrier_webhook_log_shipment_id
+            tableName: carrier_webhook_log
+            columns:
+              - column:
+                  name: shipment_id

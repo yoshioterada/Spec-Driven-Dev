@@ -105,6 +105,10 @@ delivery:
       enabled: ${DELIVERY_CONSUMER_SUPPORT_ENABLED:true}
     notification:
       enabled: ${DELIVERY_CONSUMER_NOTIFICATION_ENABLED:true}
+  
+  webhooks:
+    enabled: ${DELIVERY_WEBHOOKS_ENABLED:true}
+    signing-key: ${DELIVERY_WEBHOOK_SIGNING_KEY:default-webhook-secret-key-change-in-production}
 
 # Resilience4j configuration
 resilience4j:
