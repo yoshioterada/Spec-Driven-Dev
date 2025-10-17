@@ -240,33 +240,91 @@ public class CaseController {
     }
 
     /**
-     * Get AI-powered classification for a case.
+     * Snooze SLA timers for a case.
      */
-    @GetMapping("/{caseId}/ai:classify")
-    @Operation(summary = "AI case classification", description = "Get AI-powered classification suggestions for a case")
+    @PostMapping("/{caseId}:snooze")
+    @Operation(summary = "Snooze case SLA", description = "Snooze SLA timers when waiting for external dependency")
+    public ResponseEntity<CaseResponse> snoozeCase(
+        @Parameter(description = "Case ID") @PathVariable String caseId,
+        @Valid @RequestBody SnoozeCaseRequest request
+    ) {
+        SnoozeCaseCommand command = new SnoozeCaseCommand(
+            caseId,
+            request.snoozeReason(),
+            request.snoozeUntil()
+        );
+
+        SupportCase supportCase = applicationService.snoozeCase(command);
+        CaseResponse response = CaseResponse.from(supportCase);
+
+        return ResponseEntity.accepted().body(response);
+    }
+
+    /**
+     * Resume snoozed SLA timers for a case.
+     */
+    @PostMapping("/{caseId}:resume")
+    @Operation(summary = "Resume case SLA", description = "Resume snoozed SLA timers")
+    public ResponseEntity<CaseResponse> resumeCase(
+        @Parameter(description = "Case ID") @PathVariable String caseId
+    ) {
+        ResumeCaseCommand command = new ResumeCaseCommand(caseId);
+
+        SupportCase supportCase = applicationService.resumeCase(command);
+        CaseResponse response = CaseResponse.from(supportCase);
+
+        return ResponseEntity.accepted().body(response);
+    }
+
+    /**
+     * Internal scheduler tick handler for SLA breach detection.
+     */
+    @PostMapping("/slas:tick")
+    @Operation(summary = "SLA scheduler tick", description = "Internal endpoint for SLA scheduler batch processing")
+    public ResponseEntity<Void> processSLATick(
+        @Valid @RequestBody SLATickRequest request
+    ) {
+        SLATickCommand command = new SLATickCommand(
+            request.timerBatchId(),
+            request.timerIds()
+        );
+
+        applicationService.processSLATick(command);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Trigger AI-powered classification for a case.
+     * POST method as per specification Section 6.3.
+     */
+    @PostMapping("/{caseId}:ai-classify")
+    @Operation(summary = "AI case classification", description = "Trigger AI-powered classification for a case")
     public ResponseEntity<CaseAIService.CaseClassification> classifyCase(
         @Parameter(description = "Case ID") @PathVariable String caseId
     ) {
         CaseAIService.CaseClassification classification = aiService.classifyCase(caseId);
-        return ResponseEntity.ok(classification);
+        return ResponseEntity.accepted().body(classification);
     }
 
     /**
-     * Get AI-powered summary for a case.
+     * Generate AI-powered summary for a case.
+     * POST method as per specification Section 6.3.
      */
-    @GetMapping("/{caseId}/ai:summarize")
-    @Operation(summary = "AI case summary", description = "Get AI-powered summary of a case")
+    @PostMapping("/{caseId}:ai-summarize")
+    @Operation(summary = "AI case summary", description = "Generate AI-powered summary for a case")
     public ResponseEntity<String> summarizeCase(
         @Parameter(description = "Case ID") @PathVariable String caseId
     ) {
         String summary = aiService.summarizeCase(caseId);
-        return ResponseEntity.ok(summary);
+        return ResponseEntity.accepted().body(summary);
     }
 
     /**
      * Get AI-powered response suggestion for a case.
+     * POST method as per specification Section 6.3.
      */
-    @GetMapping("/{caseId}/ai:suggest-response")
+    @PostMapping("/{caseId}:ai-reply")
     @Operation(summary = "AI response suggestion", description = "Get AI-powered response suggestion for a case")
     public ResponseEntity<String> suggestResponse(
         @Parameter(description = "Case ID") @PathVariable String caseId

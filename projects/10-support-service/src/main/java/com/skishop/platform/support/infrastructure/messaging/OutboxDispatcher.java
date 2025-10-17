@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * Dispatcher service that processes outbox events and publishes them to Azure Service Bus.
- * Implements the transactional outbox pattern for reliable message delivery.
+ * Implements the transactional outbox pattern for reliable message delivery with event signing.
  */
 @Service
 public class OutboxDispatcher {
@@ -22,6 +22,7 @@ public class OutboxDispatcher {
 
     private final OutboxEventRepository outboxRepository;
     private final ServiceBusPublisher serviceBusPublisher;
+    private final EventSigningService eventSigningService;
 
     @Value("${support.outbox.batch-size:50}")
     private int batchSize;
@@ -31,10 +32,12 @@ public class OutboxDispatcher {
 
     public OutboxDispatcher(
         OutboxEventRepository outboxRepository,
-        ServiceBusPublisher serviceBusPublisher
+        ServiceBusPublisher serviceBusPublisher,
+        EventSigningService eventSigningService
     ) {
         this.outboxRepository = outboxRepository;
         this.serviceBusPublisher = serviceBusPublisher;
+        this.eventSigningService = eventSigningService;
     }
 
     /**
@@ -83,13 +86,33 @@ public class OutboxDispatcher {
     }
 
     /**
-     * Publish a single event to Service Bus.
+     * Publish a single event to Service Bus with event signing.
      */
     private void publishEvent(OutboxEvent event) {
+        // Sign the event if signing is enabled
+        String signature = null;
+        String keyId = null;
+        
+        if (eventSigningService.isSigningEnabled()) {
+            try {
+                // Convert payload to JSON string for signing
+                String payloadJson = event.getPayload().toString();
+                signature = eventSigningService.signEvent(payloadJson);
+                keyId = eventSigningService.getActiveKeyId();
+                
+                log.debug("Signed event {} with key ID {}", event.getEventId(), keyId);
+            } catch (Exception e) {
+                log.error("Failed to sign event {}", event.getEventId(), e);
+                throw new RuntimeException("Event signing failed", e);
+            }
+        }
+        
         serviceBusPublisher.publish(
             event.getEventType(),
             event.getAggregateId(),
-            event.getPayload()
+            event.getPayload(),
+            signature,
+            keyId
         );
     }
 

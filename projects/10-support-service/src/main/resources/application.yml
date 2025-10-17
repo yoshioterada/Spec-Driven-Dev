@@ -117,6 +117,14 @@ support:
     max-tokens: 500
     model: gpt-4o-mini
     temperature: 0.7
+  event:
+    signing:
+      enabled: ${SUPPORT_EVENT_SIGNING_ENABLED:false}
+      key-id: ${SUPPORT_EVENT_KEY_ID:key-001}
+      secret: ${SUPPORT_EVENT_SIGNING_SECRET:changeme-in-production}
+  feature-flags:
+    ai-classification: ${FEAT_SUPPORT_AI_CLASSIFICATION:false}
+    read-only-mode: ${SAFE_SUPPORT_READ_ONLY_MODE:false}
 
 # Resilience4j configuration
 resilience4j:

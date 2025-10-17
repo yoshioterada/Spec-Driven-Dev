@@ -9,6 +9,7 @@ import java.util.Map;
 
 /**
  * Service Bus publisher for sending events to Azure Service Bus topics.
+ * Supports event signing per ADR-0008.
  * In production, this would integrate with Azure Service Bus SDK.
  * For local development, this logs events instead.
  */
@@ -23,26 +24,47 @@ public class ServiceBusPublisher {
     }
 
     /**
-     * Publish an event to Service Bus.
+     * Publish an event to Service Bus without signature (legacy).
      * 
      * @param eventType The type of event (e.g., "Support.Case.Opened")
      * @param aggregateId The ID of the aggregate
      * @param payload The event payload
      */
     public void publish(String eventType, String aggregateId, Map<String, Object> payload) {
+        publish(eventType, aggregateId, payload, null, null);
+    }
+
+    /**
+     * Publish an event to Service Bus with optional signature.
+     * 
+     * @param eventType The type of event (e.g., "Support.Case.Opened")
+     * @param aggregateId The ID of the aggregate
+     * @param payload The event payload
+     * @param signature The HMAC-SHA256 signature (optional)
+     * @param keyId The signing key ID (optional)
+     */
+    public void publish(String eventType, String aggregateId, Map<String, Object> payload, 
+                       String signature, String keyId) {
         try {
             // In production, this would use Azure Service Bus SDK to publish
             // For now, we'll log the event for local development
             String payloadJson = objectMapper.writeValueAsString(payload);
             
-            log.info("Publishing event to Service Bus: type={}, aggregateId={}, payload={}", 
-                eventType, aggregateId, payloadJson);
+            log.info("Publishing event to Service Bus: type={}, aggregateId={}, signature={}, keyId={}", 
+                eventType, aggregateId, signature != null ? "present" : "none", keyId);
+            log.debug("Event payload: {}", payloadJson);
             
             // TODO: Integrate with Azure Service Bus:
             // ServiceBusMessage message = new ServiceBusMessage(payloadJson);
             // message.setContentType("application/json");
             // message.setSubject(eventType);
             // message.getApplicationProperties().put("aggregateId", aggregateId);
+            // 
+            // if (signature != null && keyId != null) {
+            //     message.getApplicationProperties().put("X-Event-Signature", signature);
+            //     message.getApplicationProperties().put("X-Event-Key-Id", keyId);
+            // }
+            // 
             // serviceBusSenderClient.sendMessage(message);
             
         } catch (Exception e) {

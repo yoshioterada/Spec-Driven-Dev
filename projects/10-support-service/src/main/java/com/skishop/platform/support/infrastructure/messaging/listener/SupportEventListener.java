@@ -318,6 +318,67 @@ public class SupportEventListener {
     }
 
     /**
+     * Handle notification message dead-lettered events from Notification Service.
+     * Logs communication failure and may requeue notification via saga.
+     */
+    public void onNotificationDeadLettered(NotificationMessageDeadLetteredEvent event) {
+        String idempotencyKey = "event:notification:dlq:" + event.messageId();
+        
+        if (isAlreadyProcessed(idempotencyKey)) {
+            log.debug("Event {} already processed, skipping", event.messageId());
+            return;
+        }
+
+        try {
+            log.info("Processing notification DLQ event for message {} on channel {}", 
+                event.messageId(), event.channel());
+
+            // Find case by correlation ID if available
+            // For now, just log the issue - full saga coordination would be implemented here
+            log.warn("Notification failure: messageId={}, channel={}, failureDetail={}, correlationId={}", 
+                event.messageId(), event.channel(), event.failureDetail(), event.correlationId());
+
+            // Could create a case or add a note to existing case based on correlationId
+            // This would require enhancing the case model to support correlation tracking
+
+            markAsProcessed(idempotencyKey);
+        } catch (Exception e) {
+            log.error("Error processing notification DLQ event {}", event.messageId(), e);
+            throw new RuntimeException("Failed to process notification DLQ event", e);
+        }
+    }
+
+    /**
+     * Handle recommendation model inference logged events from AI Advise Service.
+     * Feeds AI quality metrics for feature flag threshold adjustments.
+     */
+    public void onRecommendationInferenceLogged(RecommendationModelInferenceLoggedEvent event) {
+        String idempotencyKey = "event:recommendation:inference:" + event.caseId() + ":" + event.occurredAt();
+        
+        if (isAlreadyProcessed(idempotencyKey)) {
+            log.debug("Event for case {} already processed, skipping", event.caseId());
+            return;
+        }
+
+        try {
+            log.info("Processing recommendation inference event for model {} on case {}", 
+                event.modelName(), event.caseId());
+
+            // Log AI quality metrics
+            log.info("AI Inference - model={}, caseId={}, feedbackRating={}, promptHash={}", 
+                event.modelName(), event.caseId(), event.feedbackRating(), event.promptHash());
+
+            // This data would feed into AI feature flag threshold adjustments
+            // Future enhancement: adjust FEAT_SUPPORT_AI_CLASSIFICATION based on feedback ratings
+
+            markAsProcessed(idempotencyKey);
+        } catch (Exception e) {
+            log.error("Error processing recommendation inference event", e);
+            throw new RuntimeException("Failed to process recommendation inference event", e);
+        }
+    }
+
+    /**
      * Check if an event has already been processed (idempotency).
      */
     private boolean isAlreadyProcessed(String idempotencyKey) {
