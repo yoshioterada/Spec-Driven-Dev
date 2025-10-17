@@ -86,7 +86,7 @@ public class EventPublisher {
                 // Simulated publishing when Service Bus is not available
                 logger.info("Simulated publish: event {} of type {} with signature (key: {})", 
                         event.getId(), event.getType(), keyId);
-                logger.debug("Event payload: {}", event.getPayload());
+                logger.debug("Simulated event published: id={}, type={}", event.getId(), event.getType());
             }
         } catch (Exception e) {
             logger.error("Failed to publish event {}", event.getId(), e);
