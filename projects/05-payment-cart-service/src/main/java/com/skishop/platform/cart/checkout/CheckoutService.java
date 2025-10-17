@@ -9,6 +9,7 @@ import com.skishop.platform.cart.repository.CartRepository;
 import com.skishop.platform.cart.repository.CheckoutSagaRepository;
 import com.skishop.platform.cart.repository.OutboxEventRepository;
 import com.skishop.platform.cart.service.CartNotFoundException;
+import io.micrometer.core.annotation.Timed;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +46,7 @@ public class CheckoutService {
      * Initiate checkout process for a cart.
      */
     @Transactional
+    @Timed(value = "cart.checkout.initiate", description = "Time to initiate cart checkout", percentiles = {0.5, 0.95, 0.99})
     public CheckoutResponse initiateCheckout(String cartId, CheckoutRequest request, String correlationId) {
         logger.info("Initiating checkout for cart {} with correlation {}", cartId, correlationId);
 
@@ -134,6 +136,7 @@ public class CheckoutService {
     /**
      * Authorize payment (placeholder implementation).
      */
+    @Timed(value = "cart.payment.authorize", description = "Time to authorize payment", percentiles = {0.5, 0.95, 0.99})
     private String authorizePayment(Cart cart, String correlationId) {
         logger.info("Authorizing payment for cart {} (placeholder)", cart.getId());
         // In Phase 3, this will integrate with payment gateway
@@ -157,6 +160,7 @@ public class CheckoutService {
     /**
      * Reserve inventory (placeholder implementation).
      */
+    @Timed(value = "cart.inventory.reserve", description = "Time to reserve inventory", percentiles = {0.5, 0.95, 0.99})
     private String reserveInventory(Cart cart, String correlationId) {
         logger.info("Reserving inventory for cart {} (placeholder)", cart.getId());
         // In Phase 2, this will publish event to inventory service
