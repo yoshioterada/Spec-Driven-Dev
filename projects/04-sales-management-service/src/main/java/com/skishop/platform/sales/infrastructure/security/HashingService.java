@@ -43,20 +43,32 @@ public class HashingService {
      * Hash user ID for logging.
      */
     public String hashUserId(String userId) {
-        return "user:" + sha256WithSalt(userId).substring(0, 16);
+        if (userId == null) {
+            return null;
+        }
+        String hash = sha256WithSalt(userId);
+        return hash != null ? "user:" + hash.substring(0, 16) : null;
     }
     
     /**
      * Hash email for logging.
      */
     public String hashEmail(String email) {
-        return "email:" + sha256WithSalt(email).substring(0, 16);
+        if (email == null) {
+            return null;
+        }
+        String hash = sha256WithSalt(email);
+        return hash != null ? "email:" + hash.substring(0, 16) : null;
     }
     
     /**
      * Hash phone for logging.
      */
     public String hashPhone(String phone) {
-        return "phone:" + sha256WithSalt(phone).substring(0, 16);
+        if (phone == null) {
+            return null;
+        }
+        String hash = sha256WithSalt(phone);
+        return hash != null ? "phone:" + hash.substring(0, 16) : null;
     }
 }
