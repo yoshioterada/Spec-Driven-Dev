@@ -19,6 +19,7 @@ This document summarizes the improvements made to align the Sales Management Ser
 - `infrastructure/metrics/OrderMetrics.java` (updated)
 
 **Configuration:**
+
 ```yaml
 spring:
   data:
@@ -28,6 +29,7 @@ spring:
 ```
 
 **Usage:**
+
 ```bash
 curl -X POST http://localhost:8084/api/v1/orders \
   -H "Content-Type: application/json" \
@@ -51,6 +53,7 @@ curl -X POST http://localhost:8084/api/v1/orders \
 - `infrastructure/messaging/config/ServiceBusConfig.java`
 
 **Configuration:**
+
 ```yaml
 # For local development (connection string)
 azure:
@@ -124,6 +127,7 @@ azure:
 - `infrastructure/rest/exception/ResourceNotFoundException.java`
 
 **Example Response:**
+
 ```json
 {
   "type": "https://api.skishop.com/problems/not-found",
@@ -197,12 +201,14 @@ azure:
 - `application/service/OrderService.java` (updated)
 
 **Configuration:**
+
 ```java
 // Redis key pattern: order:view:{orderId}
 // TTL: 300 seconds as specified
 ```
 
 **API Endpoint:**
+
 ```http
 GET /api/v1/orders/{orderId}/view
 ```
@@ -287,6 +293,7 @@ GET /api/v1/orders/{orderId}/view
 - PII hashing with SHA-256 + salt
 
 **Protected Endpoints:**
+
 ```java
 @PreAuthorize("isAuthenticated()")  // All authenticated users
 /api/v1/orders/**
@@ -382,30 +389,30 @@ GET /api/v1/orders/{orderId}/view
 ## Remaining Work
 
 ### High Priority
+
 1. **Additional REST Endpoints** - Add confirm-payment, cancel, split-shipment endpoints
 2. **Event Schema Documentation** - Create JSON schemas under /docs/events/
 
 ### Medium Priority (Completed in this update)
+
 - ~~Feature flag integration~~ ✅
 - ~~Return/RMA handling~~ ✅
 
 ### Low Priority (Completed in this update)
+
 - ~~Complete observability implementation~~ ✅
 - ~~Admin API and runbooks~~ ✅
 
 ### Medium Priority
-7. **Feature Flag Integration** - Implement FeatureFlagService with Azure App Configuration
-8. **Event Envelope & Signing** - Create EventEnvelopeBuilder and KeyVaultSigningService
-9. **Compensation Logic** - Implement OrderCompensationService with payment void and inventory release
-10. **Return/RMA Handling** - Create ReturnEventListener with refund workflows
 
+1. **Feature Flag Integration** - Implement FeatureFlagService with Azure App Configuration2. **Event Envelope & Signing** - Create EventEnvelopeBuilder and KeyVaultSigningService3. **Compensation Logic** - Implement OrderCompensationService with payment void and inventory release4. **Return/RMA Handling** - Create ReturnEventListener with refund workflows
 ### Low Priority
-11. **Observability** - TracingPropagationFilter, MDC integration, saga step metrics
-12. **Admin API** - Guard with SCOPE_sales.admin, audit logging, runbook documentation
 
+1. **Observability** - TracingPropagationFilter, MDC integration, saga step metrics2. **Admin API** - Guard with SCOPE_sales.admin, audit logging, runbook documentation
 ## Testing
 
 All existing tests pass with the new implementations:
+
 ```bash
 ./mvnw -pl :sales-management-service test
 ```
@@ -441,28 +448,33 @@ The service can run without Azure Service Bus - it will use `LoggingEventPublish
 ## Architectural Compliance
 
 ### Spec §4: API & Event Contract Policies ✅
+
 - REST paths follow `/api/v{major}/{resource}` pattern
 - Errors return RFC7807 Problem+JSON with type, title, status, detail, traceId
 - Idempotency-Key header enforced with 30-minute TTL
 - Event envelope includes: id, type, occurred_at, producer, schema_version, correlation_id, trace_id
 
 ### Spec §7: Security ✅ (Partial)
+
 - PII logging is still pending (need HashingService implementation)
 - RBAC enforcement pending
 - Event signing implemented with HMAC-SHA256
 
 ### Spec §8: Observability ✅ (Partial)
+
 - Metrics implemented: order.created, order.idempotency.duplicate, inventory.reservation.failure, payment.authorization.failure
 - Trace propagation implemented with W3C traceparent
 - Structured logging pending MDC integration
 
 ### Spec §9: Resilience ✅
+
 - Existing circuit breakers and retries configured in application.yaml
 - Bulkheads and timeouts defined for payment and inventory services
 
 ## Migration Notes
 
 No database migrations required for current changes. Future work will need:
+
 - `order_saga` table for saga state persistence
 - `order_view` table/materialized view for CQRS read model
 

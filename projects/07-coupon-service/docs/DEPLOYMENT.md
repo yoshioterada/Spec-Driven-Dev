@@ -1,11 +1,13 @@
 # Coupon Service Deployment Guide
 
 ## Overview
+
 This guide covers deploying the Coupon Service to production environments (Azure Kubernetes Service).
 
 ## Prerequisites
 
 ### Infrastructure
+
 - Azure Kubernetes Service (AKS) cluster
 - Azure Database for PostgreSQL (Flexible Server)
 - Azure Redis Cache
@@ -15,6 +17,7 @@ This guide covers deploying the Coupon Service to production environments (Azure
 - Azure Monitor
 
 ### Access Requirements
+
 - Azure CLI installed and authenticated
 - kubectl configured for target AKS cluster
 - Azure RBAC roles: Contributor on resource group
@@ -23,6 +26,7 @@ This guide covers deploying the Coupon Service to production environments (Azure
 ## Pre-Deployment Checklist
 
 ### 1. Database Setup
+
 ```bash
 # Run migrations
 export DB_URL="jdbc:postgresql://<server>.postgres.database.azure.com:5432/<db>"
@@ -33,20 +37,25 @@ export DB_PASSWORD="<from-keyvault>"
 ```
 
 ### 2. Key Vault Configuration
+
 Required secrets:
+
 - `coupon-service-db-password` - PostgreSQL password
 - `coupon-service-redis-key` - Redis access key
 - `coupon-service-servicebus-connection` - Service Bus connection string
 - `coupon-service-jwt-signing-key` - JWT validation key
 
 ```bash
+
 # Set secrets
+
 az keyvault secret set --vault-name <vault> \
   --name coupon-service-db-password \
   --value "<password>"
 ```
 
 ### 3. Service Bus Setup
+
 ```bash
 # Create topic for coupon events
 az servicebus topic create \
@@ -63,6 +72,7 @@ az servicebus topic subscription create \
 ```
 
 ### 4. Feature Flags (Azure App Configuration)
+
 ```bash
 # Enable progressive rollout flag
 az appconfig feature set \
@@ -71,6 +81,7 @@ az appconfig feature set \
   --yes
 
 # Set rollout percentage
+
 az appconfig feature filter add \
   --name <appconfig> \
   --feature coupon-service-enabled \
@@ -81,8 +92,11 @@ az appconfig feature filter add \
 ## Build & Package
 
 ### 1. Build Docker Image
+
 ```bash
+
 # From repository root
+
 cd projects/07-coupon-service
 
 # Build image
@@ -94,6 +108,7 @@ docker push <acr>.azurecr.io/coupon-service:v1.0.0
 ```
 
 ### 2. Update Kubernetes Manifests
+
 ```yaml
 # k8s/deployment.yaml
 apiVersion: apps/v1
@@ -160,6 +175,7 @@ spec:
 ## Progressive Rollout Strategy
 
 ### Phase 1: Canary (1% traffic)
+
 ```bash
 # Deploy canary
 kubectl apply -f k8s/canary-deployment.yaml
@@ -171,9 +187,11 @@ kubectl apply -f k8s/canary-deployment.yaml
 # - No SEV incidents
 
 # If successful, proceed to Phase 2
+
 ```
 
 ### Phase 2: 10% Traffic
+
 ```bash
 # Update feature flag
 az appconfig feature filter update \
@@ -183,10 +201,13 @@ az appconfig feature filter update \
   --filter-parameters '{"Value": 10}'
 
 # Monitor for 4 hours
+
 # Verify downstream integrations (Cart, Point services)
+
 ```
 
 ### Phase 3: 25% Traffic
+
 ```bash
 # Update feature flag to 25%
 # Monitor for 6 hours
@@ -194,15 +215,21 @@ az appconfig feature filter update \
 ```
 
 ### Phase 4: 50% Traffic
+
 ```bash
+
 # Update feature flag to 50%
+
 # Monitor for 12 hours
 # Verify budget enforcement under load
 ```
 
 ### Phase 5: 100% Traffic
+
 ```bash
+
 # Update feature flag to 100%
+
 # Monitor for 24 hours
 # Declare general availability
 ```
@@ -210,8 +237,11 @@ az appconfig feature filter update \
 ## Rollback Procedures
 
 ### Immediate Rollback (< 5 minutes)
+
 ```bash
+
 # Disable feature flag
+
 az appconfig feature set \
   --name <appconfig> \
   --feature coupon-service-enabled \
@@ -222,6 +252,7 @@ kubectl rollout undo deployment/coupon-service
 ```
 
 ### Database Rollback
+
 ```bash
 # Rollback last migration (if schema change)
 ./mvnw liquibase:rollback -Dliquibase.rollbackCount=1 \
@@ -231,12 +262,15 @@ kubectl rollout undo deployment/coupon-service
 ## Monitoring Setup
 
 ### 1. Grafana Dashboards
+
 Import dashboards from `docs/grafana/`:
+
 - `coupon-validation-dashboard.json`
 - `campaign-budget-ops-dashboard.json`
 - `fraud-monitoring-dashboard.json`
 
 ### 2. Alerts
+
 ```yaml
 # Alert rules (Prometheus)
 groups:
@@ -262,6 +296,7 @@ groups:
 ## Post-Deployment Validation
 
 ### 1. Smoke Tests
+
 ```bash
 # Health check
 curl https://api.skishop.com/coupon/actuator/health
@@ -280,12 +315,14 @@ curl -X POST https://api.skishop.com/coupon/api/v1/coupons/validate \
 ```
 
 ### 2. Integration Tests
+
 - Verify Cart service can validate coupons
 - Verify Order cancellations trigger redemption reversals
 - Verify Point service receives coupon redeemed events
 - Check analytics pipeline ingesting events
 
 ### 3. Performance Validation
+
 ```bash
 # Run k6 load test
 k6 run --vus 100 --duration 5m perf/validation-test.js
@@ -294,17 +331,20 @@ k6 run --vus 100 --duration 5m perf/validation-test.js
 ## Troubleshooting
 
 ### Pods Not Starting
+
 1. Check logs: `kubectl logs -l app=coupon-service`
 2. Verify secrets: `kubectl get secret coupon-service-secrets`
 3. Check database connectivity
 4. Review resource limits
 
 ### High Memory Usage
+
 1. Check heap dump: `kubectl exec <pod> -- jcmd 1 GC.heap_dump /tmp/heap.hprof`
 2. Review HikariCP pool settings
 3. Check for memory leaks in custom code
 
 ### Slow Response Times
+
 1. Check database query performance
 2. Review Redis cache hit ratios
 3. Verify circuit breakers not open
@@ -313,12 +353,14 @@ k6 run --vus 100 --duration 5m perf/validation-test.js
 ## Maintenance
 
 ### Regular Tasks
+
 - **Daily**: Review error logs and metrics
 - **Weekly**: Check outbox backlog, verify alerts firing correctly
 - **Monthly**: Rotate signing keys, review rate limits, chaos engineering drill
 - **Quarterly**: Disaster recovery drill, security scan, dependency updates
 
 ### Scaling Guidelines
+
 - Scale horizontally when CPU > 70% sustained
 - Increase database connection pool if connections maxed
 - Add Redis read replicas for cache-heavy workloads
@@ -327,6 +369,7 @@ k6 run --vus 100 --duration 5m perf/validation-test.js
 ## Security
 
 ### Secrets Rotation
+
 ```bash
 # Rotate database password
 az postgres flexible-server update \
@@ -344,18 +387,20 @@ kubectl rollout restart deployment/coupon-service
 ```
 
 ### Certificate Management
+
 - JWT signing certificates rotated every 180 days
 - TLS certificates auto-renewed via cert-manager
 - Service Bus connection strings reviewed quarterly
 
 ## Support Contacts
 
-- **Platform Team**: platform-team@skishop.com
-- **Security Team**: security@skishop.com
+- **Platform Team**: <platform-team@skishop.com>
+- **Security Team**: <security@skishop.com>
 - **On-Call**: PagerDuty "Coupon Service" rotation
 - **Slack**: #coupon-service-support
 
 ## References
+
 - [Runbook: Coupon Issuance Failure](runbooks/01-coupon-issuance-failure.md)
 - [Runbook: Outbox Backlog Growth](runbooks/02-outbox-backlog-growth.md)
 - [Runbook: Fraud Spike Detection](runbooks/03-fraud-spike-detection.md)

@@ -8,9 +8,10 @@
 ## What Was Delivered
 
 ### Saga Implementation ✅
+
 Implemented a complete redemption saga pattern with happy path and compensation:
 
-```
+```text
 Reserve Points (Happy Path)
 ├─ Lock customer balance (pessimistic)
 ├─ Check sufficient available points
@@ -37,13 +38,16 @@ Release Reservation (Payment Failure - Compensation)
 ```
 
 ### Database Schema ✅
+
 Added `points_reservation` table with:
+
 - Lifecycle tracking (ACTIVE → FINALIZED/RELEASED)
 - Expiration timestamp for TTL enforcement
 - Cart ID linkage for traceability
 - Indexes for customer lookups and expiration queries
 
 ### Event Infrastructure ✅
+
 **OutboxDispatcher:**
 - Scheduled background processor (@Scheduled every 5s)
 - Batch processing (100 events per cycle)
@@ -58,7 +62,9 @@ Added `points_reservation` table with:
 - Ready for Azure Service Bus integration
 
 ### Event Consumers ✅
+
 Created `LoyaltyEventConsumer` with handlers:
+
 - `onOrderCompleted()` - Accrue points from purchases
 - `onOrderCanceled()` - Reverse accruals (structure ready)
 - `onPaymentCaptured()` - Finalize redemptions
@@ -66,7 +72,9 @@ Created `LoyaltyEventConsumer` with handlers:
 - `onCartCheckedOut()` - Informational tracking
 
 ### REST API ✅
+
 Two new endpoints:
+
 ```
 POST   /api/v1/loyalty/customers/{customerId}/redemptions
   Body: { points, cartId, ttlSeconds }
@@ -77,6 +85,7 @@ DELETE /api/v1/loyalty/redemptions/{reservationId}?reason=...
 ```
 
 ### Testing ✅
+
 **6 new comprehensive tests:**
 1. `testReservePoints_Success` - Happy path reservation
 2. `testReservePoints_InsufficientBalance` - Error handling
@@ -98,15 +107,17 @@ All tests use transactional rollback for isolation.
 ## Key Design Decisions
 
 ### 1. Combined Service Approach
+
 **Decision:** Integrated redemption logic into `LedgerApplicationService` rather than creating separate `RedemptionSagaService`.
 
-**Rationale:** 
+**Rationale:**
 - Simpler transactional boundaries
 - All ledger operations in one place
 - Reduced service coupling
 - Easier to maintain consistency
 
 ### 2. Outbox Pattern
+
 **Decision:** All events go through transactional outbox.
 
 **Benefits:**
@@ -116,6 +127,7 @@ All tests use transactional rollback for isolation.
 - Enables replay capability
 
 ### 3. Pessimistic Locking
+
 **Decision:** Use `findByCustomerIdForUpdate()` for balance updates.
 
 **Rationale:**
@@ -124,6 +136,7 @@ All tests use transactional rollback for isolation.
 - Clear error messages for conflicts
 
 ### 4. Reservation TTL
+
 **Decision:** Configurable expiration (default 30 minutes).
 
 **Benefits:**
@@ -134,12 +147,14 @@ All tests use transactional rollback for isolation.
 ## Integration Points
 
 ### Ready for Integration ✅
+
 - Event payload structures defined
 - Signature generation working
 - Consumer handlers implemented
 - Configuration externalized
 
 ### Awaiting Infrastructure 🚧
+
 - Azure Service Bus namespace
 - Topic configuration
 - Sender/receiver clients
@@ -148,12 +163,14 @@ All tests use transactional rollback for isolation.
 ## Metrics & Observability
 
 ### Implemented
+
 - Structured logging with correlation IDs
 - Transaction boundaries logged
 - Error scenarios logged with context
 - Event publication logged
 
 ### To Be Added (Phase 4)
+
 - Custom Micrometer metrics
 - Saga duration tracking
 - Reservation expiration metrics
@@ -162,6 +179,7 @@ All tests use transactional rollback for isolation.
 ## Documentation
 
 Created comprehensive documentation:
+
 1. **phase2-readiness-checklist.md** - Detailed status tracking
 2. **PHASE2-SUMMARY.md** - This document
 3. **README.md** - Updated with Phase 2 features
@@ -182,14 +200,18 @@ These items are explicitly deferred to later phases or infrastructure:
 ## Migration Path
 
 ### From Phase 1 to Phase 2
+
 No breaking changes. Phase 2 adds:
+
 - New table (points_reservation)
 - New endpoints
 - New event types
 - Backward compatible with Phase 1 operations
 
 ### To Phase 3
+
 Phase 2 provides foundation for:
+
 - Tier evaluation (uses existing journal data)
 - Expiration scheduling (references reservation pattern)
 - Customer engagement (uses outbox for notifications)
@@ -197,11 +219,13 @@ Phase 2 provides foundation for:
 ## Performance Characteristics
 
 ### Measured (Local Tests)
+
 - Reservation creation: < 100ms (p95)
 - Balance query: < 50ms (p95)
 - Outbox dispatch: 100 events in < 2s
 
 ### Expected (Production)
+
 - Redemption p95 target: < 450ms
 - Peak load: 1000 reservations/second
 - Outbox lag: < 10s at peak
@@ -218,12 +242,14 @@ These limitations are acceptable for Phase 2 and will be addressed in subsequent
 ## Dependencies for Next Phase
 
 To complete full Phase 2 integration:
+
 1. Azure Service Bus namespace provisioning
 2. Topic creation with appropriate partitioning
 3. Managed identity configuration
 4. Connection string/credentials
 
 Once infrastructure is ready:
+
 - Inject ServiceBusSenderClient into EventPublisher
 - Configure @ServiceBusListener in LoyaltyEventConsumer
 - Execute integration tests
@@ -240,6 +266,7 @@ Once infrastructure is ready:
 ## Next Steps
 
 ### Immediate (Complete Phase 2 Integration)
+
 1. Infrastructure team: Provision Service Bus
 2. DevOps: Configure managed identity
 3. Development: Wire Service Bus clients
@@ -247,6 +274,7 @@ Once infrastructure is ready:
 5. Performance: Run k6 validation
 
 ### Future (Phase 3)
+
 1. Implement tier evaluation logic
 2. Add expiration scheduling
 3. Create notification integration

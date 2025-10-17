@@ -32,6 +32,7 @@ This runbook provides procedures for recovering the Point Service from various d
 **Recovery Steps:**
 
 1. **Assess the Situation** (2 minutes)
+
    ```bash
    # Check database status
    psql -h ${DB_HOST} -U ${DB_USER} -c "SELECT 1"
@@ -41,6 +42,7 @@ This runbook provides procedures for recovering the Point Service from various d
    ```
 
 2. **Initiate Failover to Replica** (3 minutes)
+
    ```bash
    # Promote read replica to primary
    az postgres flexible-server replica promote \
@@ -55,6 +57,7 @@ This runbook provides procedures for recovering the Point Service from various d
    ```
 
 3. **Restart Service** (2 minutes)
+
    ```bash
    # Rolling restart to pick up new connection string
    kubectl rollout restart deployment/point-service
@@ -64,6 +67,7 @@ This runbook provides procedures for recovering the Point Service from various d
    ```
 
 4. **Verify Recovery** (3 minutes)
+
    ```bash
    # Check health endpoint
    curl http://point-service/actuator/health
@@ -92,6 +96,7 @@ This runbook provides procedures for recovering the Point Service from various d
 **Recovery Steps:**
 
 1. **Determine Recovery Point** (5 minutes)
+
    ```sql
    -- Find last known good timestamp
    SELECT MAX(created_at) FROM points_journal 
@@ -99,18 +104,21 @@ This runbook provides procedures for recovering the Point Service from various d
    ```
 
 2. **Create Backup of Current State** (5 minutes)
+
    ```bash
    pg_dump -h ${DB_HOST} -U ${DB_USER} -d point_service \
      > backup_before_pitr_$(date +%Y%m%d_%H%M%S).sql
    ```
 
 3. **Stop Write Traffic** (2 minutes)
+
    ```bash
    # Scale service to zero
    kubectl scale deployment point-service --replicas=0
    ```
 
 4. **Perform PITR** (10 minutes)
+
    ```bash
    # Restore from backup to recovery timestamp
    az postgres flexible-server restore \
@@ -121,6 +129,7 @@ This runbook provides procedures for recovering the Point Service from various d
    ```
 
 5. **Validate Restored Data** (5 minutes)
+
    ```sql
    -- Check row counts
    SELECT 'points_balance' AS table_name, COUNT(*) FROM points_balance
@@ -135,6 +144,7 @@ This runbook provides procedures for recovering the Point Service from various d
    ```
 
 6. **Restart Service** (3 minutes)
+
    ```bash
    kubectl scale deployment point-service --replicas=3
    kubectl rollout status deployment/point-service
@@ -159,12 +169,14 @@ This runbook provides procedures for recovering the Point Service from various d
 **Recovery Steps:**
 
 1. **Verify Fallback Working** (1 minute)
+
    ```bash
    # Service should fallback to database
    curl http://point-service/actuator/health
    ```
 
 2. **Restart Redis Instance** (3 minutes)
+
    ```bash
    # Azure Cache for Redis restart
    az redis restart \
@@ -173,6 +185,7 @@ This runbook provides procedures for recovering the Point Service from various d
    ```
 
 3. **Monitor Cache Warming** (5 minutes)
+
    ```bash
    # Check cache hit rate recovery
    curl http://point-service/actuator/metrics/cache.gets | grep result
@@ -196,6 +209,7 @@ This runbook provides procedures for recovering the Point Service from various d
 **Recovery Steps:**
 
 1. **Verify Events Being Stored** (2 minutes)
+
    ```sql
    SELECT status, COUNT(*) FROM outbox_event GROUP BY status;
    ```
@@ -206,6 +220,7 @@ This runbook provides procedures for recovering the Point Service from various d
    - Monitor Azure Service Bus status page
 
 3. **Resume Event Publishing** (automatic)
+
    ```bash
    # OutboxDispatcher will automatically resume
    # Monitor recovery
@@ -213,6 +228,7 @@ This runbook provides procedures for recovering the Point Service from various d
    ```
 
 4. **Manual Replay if Needed** (if backlog > 10,000)
+
    ```bash
    curl -X POST http://point-service/admin/v1/loyalty/replay-outbox \
      -H "Authorization: Bearer ${ADMIN_TOKEN}"
@@ -231,6 +247,7 @@ This runbook provides procedures for recovering the Point Service from various d
 **Recovery Steps:**
 
 1. **Activate DR Site** (10 minutes)
+
    ```bash
    # Promote secondary region database to primary
    az postgres flexible-server geo-restore \
@@ -240,6 +257,7 @@ This runbook provides procedures for recovering the Point Service from various d
    ```
 
 2. **Update DNS** (5 minutes)
+
    ```bash
    # Point traffic to DR region
    az network traffic-manager endpoint update \
@@ -251,6 +269,7 @@ This runbook provides procedures for recovering the Point Service from various d
    ```
 
 3. **Deploy Service in DR Region** (10 minutes)
+
    ```bash
    # Deploy using blue-green deployment
    kubectl apply -f k8s/dr-deployment.yaml
@@ -258,6 +277,7 @@ This runbook provides procedures for recovering the Point Service from various d
    ```
 
 4. **Verify Service Health** (5 minutes)
+
    ```bash
    # Check all endpoints
    ./scripts/smoke-test.sh ${DR_ENDPOINT}
@@ -277,6 +297,7 @@ This runbook provides procedures for recovering the Point Service from various d
 After any recovery procedure, validate the following:
 
 ### Functional Validation
+
 - [ ] Health endpoint returns 200 OK
 - [ ] Sample balance query succeeds
 - [ ] Sample accrual succeeds
@@ -285,6 +306,7 @@ After any recovery procedure, validate the following:
 - [ ] Tier evaluation working
 
 ### Data Integrity Validation
+
 - [ ] Balance = Journal sum for sample customers
 - [ ] No negative balances
 - [ ] Active reservations valid
@@ -292,12 +314,14 @@ After any recovery procedure, validate the following:
 - [ ] Outbox backlog reasonable
 
 ### Performance Validation
+
 - [ ] Latency within SLO (p95 < 450ms)
 - [ ] Error rate < 1%
 - [ ] Database connection pool healthy
 - [ ] Cache hit rate > 80%
 
 ### Monitoring Validation
+
 - [ ] Metrics being exported
 - [ ] Alerts configured and active
 - [ ] Dashboards displaying data
@@ -326,12 +350,15 @@ After any recovery procedure, validate the following:
 ### Configuration Backups
 
 **Application Config:**
+
 ```bash
 # Backup Key Vault secrets
 az keyvault secret backup \
+
   --vault-name ${VAULT_NAME} \
   --name ${SECRET_NAME} \
   --file backup_${SECRET_NAME}.blob
+
 ```
 
 **Infrastructure as Code:**
@@ -391,10 +418,12 @@ az keyvault secret backup \
 ## Contact Information
 
 ### On-Call Rotation
+
 - **PagerDuty**: Point Service Escalation Policy
 - **Slack**: `#point-service-ops`
 
 ### Key Contacts
+
 - **Database Team**: `dba-team@skishop.com`
 - **Infrastructure Team**: `infrastructure@skishop.com`
 - **Security Team**: `security@skishop.com`

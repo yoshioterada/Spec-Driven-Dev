@@ -14,6 +14,7 @@ When the service is running, you can access:
 ### Loyalty Query Endpoints
 
 #### Get Customer Balance
+
 ```
 GET /api/v1/loyalty/customers/{customerId}/balance
 ```
@@ -21,6 +22,7 @@ GET /api/v1/loyalty/customers/{customerId}/balance
 Returns the current point balance and tier for a customer.
 
 **Response:**
+
 ```json
 {
   "customerId": "01h3k4n5m6p7q8r9s0t1u2v3w4",
@@ -32,6 +34,7 @@ Returns the current point balance and tier for a customer.
 ```
 
 #### Get Journal Entries
+
 ```
 GET /api/v1/loyalty/customers/{customerId}/journal?page=0&size=20
 ```
@@ -41,6 +44,7 @@ Returns paginated journal entries showing all point transactions for a customer.
 ### Loyalty Command Endpoints
 
 #### Accrue Points (Admin)
+
 ```
 POST /api/v1/loyalty/customers/{customerId}/accruals
 Content-Type: application/json
@@ -60,12 +64,14 @@ Manually accrue points for a customer. This is typically used by admin users or 
 ## Domain Models
 
 ### TierLevel
+
 - `BRONZE` - Entry level
 - `SILVER` - Intermediate level
 - `GOLD` - Advanced level
 - `PLATINUM` - Premium level
 
 ### JournalType
+
 - `ACCRUAL` - Points added
 - `DEDUCTION` - Points removed
 - `REVERSAL` - Transaction reversed

@@ -46,6 +46,7 @@ This document outlines the phased rollout strategy for the Point Service to prod
 **Traffic Allocation:** 1% of requests to new version
 
 **Feature Flags:**
+
 ```yaml
 FEAT_LOYALTY_ENABLED: 1%
 FEAT_LOYALTY_ACCRUAL: 1%
@@ -54,6 +55,7 @@ FEAT_LOYALTY_TIER_EVAL: 1%
 ```
 
 **Deployment:**
+
 ```bash
 # Deploy canary with 1 replica
 kubectl apply -f k8s/canary-1pct.yaml
@@ -70,6 +72,7 @@ kubectl get pods -l app=point-service,version=canary
 - Outbox dispatcher processing events
 
 **Key Metrics to Watch:**
+
 ```
 loyalty.points.accrual.latency.p95 < 450ms
 loyalty.reservation.failure.rate < 2%
@@ -88,6 +91,7 @@ http.server.requests.error.rate < 1%
 **Traffic Allocation:** 10% of requests
 
 **Feature Flags:**
+
 ```yaml
 FEAT_LOYALTY_ENABLED: 10%
 FEAT_LOYALTY_ACCRUAL: 10%
@@ -96,6 +100,7 @@ FEAT_LOYALTY_TIER_EVAL: 10%
 ```
 
 **Deployment:**
+
 ```bash
 # Scale canary to 10%
 kubectl apply -f k8s/canary-10pct.yaml
@@ -125,6 +130,7 @@ kubectl apply -f k8s/canary-10pct.yaml
 **Traffic Allocation:** 25% of requests
 
 **Feature Flags:**
+
 ```yaml
 FEAT_LOYALTY_ENABLED: 25%
 FEAT_LOYALTY_ACCRUAL: 25%
@@ -133,6 +139,7 @@ FEAT_LOYALTY_TIER_EVAL: 25%
 ```
 
 **Deployment:**
+
 ```bash
 # Scale canary to 25%
 kubectl apply -f k8s/canary-25pct.yaml
@@ -160,6 +167,7 @@ kubectl apply -f k8s/canary-25pct.yaml
 **Traffic Allocation:** 50% of requests
 
 **Feature Flags:**
+
 ```yaml
 FEAT_LOYALTY_ENABLED: 50%
 FEAT_LOYALTY_ACCRUAL: 50%
@@ -168,6 +176,7 @@ FEAT_LOYALTY_TIER_EVAL: 50%
 ```
 
 **Deployment:**
+
 ```bash
 # Scale canary to 50%
 kubectl apply -f k8s/canary-50pct.yaml
@@ -197,6 +206,7 @@ kubectl apply -f k8s/canary-50pct.yaml
 **Traffic Allocation:** 100% of requests
 
 **Feature Flags:**
+
 ```yaml
 FEAT_LOYALTY_ENABLED: 100%
 FEAT_LOYALTY_ACCRUAL: 100%
@@ -205,6 +215,7 @@ FEAT_LOYALTY_TIER_EVAL: 100%
 ```
 
 **Deployment:**
+
 ```bash
 # Complete rollout
 kubectl apply -f k8s/production.yaml
@@ -248,6 +259,7 @@ kubectl delete deployment point-service-old
 **Execution Time:** < 5 minutes
 
 1. **Immediate Action:**
+
    ```bash
    # Set feature flags to 0%
    az appconfig kv set \
@@ -258,6 +270,7 @@ kubectl delete deployment point-service-old
    ```
 
 2. **Revert Traffic:**
+
    ```bash
    # Scale down canary
    kubectl scale deployment point-service-canary --replicas=0
@@ -267,6 +280,7 @@ kubectl delete deployment point-service-old
    ```
 
 3. **Verify Rollback:**
+
    ```bash
    # Check health
    curl http://point-service/actuator/health
@@ -342,6 +356,7 @@ kubectl delete deployment point-service-old
 ## Success Criteria
 
 ### Technical Criteria
+
 - [ ] All 18 unit tests passing
 - [ ] Integration tests passing in production
 - [ ] Error rate < 1% sustained
@@ -351,6 +366,7 @@ kubectl delete deployment point-service-old
 - [ ] Events publishing successfully
 
 ### Business Criteria
+
 - [ ] Customer checkout success rate unchanged
 - [ ] Support tickets related to loyalty < 5 per day
 - [ ] Balance queries completing successfully
@@ -358,6 +374,7 @@ kubectl delete deployment point-service-old
 - [ ] No customer complaints about points
 
 ### Operational Criteria
+
 - [ ] Monitoring and alerting working
 - [ ] Operations team comfortable with runbooks
 - [ ] Rollback procedure validated
@@ -368,24 +385,28 @@ kubectl delete deployment point-service-old
 ## Post-Rollout Activities
 
 ### Day 1
+
 - [ ] Hourly monitoring of key metrics
 - [ ] Balance reconciliation check
 - [ ] Review logs for errors or warnings
 - [ ] Support team check-in
 
 ### Week 1
+
 - [ ] Daily metrics review
 - [ ] Customer feedback analysis
 - [ ] Performance optimization opportunities identified
 - [ ] Update runbooks based on learnings
 
 ### Week 2-4
+
 - [ ] Retrospective meeting
 - [ ] Document lessons learned
 - [ ] Plan next iteration improvements
 - [ ] Remove feature flags (make permanent)
 
 ### Month 2
+
 - [ ] Chaos engineering drills
 - [ ] Load test with production data
 - [ ] Compliance re-audit

@@ -24,6 +24,7 @@ This runbook provides operational procedures for Sales Management Service admini
 Admin operations require `SCOPE_sales.admin` authority in JWT token.
 
 **Example JWT Claims:**
+
 ```json
 {
   "scp": "sales.admin sales.read",
@@ -47,6 +48,7 @@ All admin endpoints are protected with `@PreAuthorize("hasAuthority('SCOPE_sales
 **Use Case:** Events stuck in DLQ due to transient failures
 
 **Command:**
+
 ```bash
 curl -X POST https://api.skishop.com/api/v1/admin/outbox/retry \
   -H "Authorization: Bearer ${ADMIN_TOKEN}" \
@@ -55,6 +57,7 @@ curl -X POST https://api.skishop.com/api/v1/admin/outbox/retry \
 ```
 
 **Expected Response:**
+
 ```json
 {
   "retriedCount": 2,
@@ -74,12 +77,14 @@ curl -X POST https://api.skishop.com/api/v1/admin/outbox/retry \
 **Use Case:** Investigate DLQ events
 
 **Command:**
+
 ```bash
 curl -X GET https://api.skishop.com/api/v1/admin/outbox/failed \
   -H "Authorization: Bearer ${ADMIN_TOKEN}"
 ```
 
 **Expected Response:**
+
 ```json
 [
   {
@@ -98,6 +103,7 @@ curl -X GET https://api.skishop.com/api/v1/admin/outbox/failed \
 **Use Case:** Permanently remove invalid/corrupted event
 
 **Command:**
+
 ```bash
 curl -X DELETE https://api.skishop.com/api/v1/admin/outbox/event-123 \
   -H "Authorization: Bearer ${ADMIN_TOKEN}"
@@ -124,7 +130,7 @@ curl -X DELETE https://api.skishop.com/api/v1/admin/outbox/event-123 \
 5. Review logs for exceptions
 
 **Escalation:**
-- On-call: ops-team@skishop.com
+- On-call: <ops-team@skishop.com>
 - Slack: #incident-response
 
 ### SEV2: Inventory Sync Lag
@@ -180,16 +186,19 @@ curl -X DELETE https://api.skishop.com/api/v1/admin/outbox/event-123 \
 ### Log Queries (Kibana)
 
 **Failed Order Creations:**
+
 ```
 service:sales-management-service AND level:ERROR AND message:"Order creation failed"
 ```
 
 **Payment Failures:**
+
 ```
 service:sales-management-service AND event.type:"Payment.Payment.Failed"
 ```
 
 **Compensation Executions:**
+
 ```
 service:sales-management-service AND action:"compensate"
 ```
@@ -235,13 +244,14 @@ service:sales-management-service AND action:"compensate"
 
 ## Emergency Contacts
 
-- **On-Call Engineer:** ops-team@skishop.com
-- **Platform Team:** platform-team@skishop.com
-- **Security Team:** security@skishop.com
+- **On-Call Engineer:** <ops-team@skishop.com>
+- **Platform Team:** <platform-team@skishop.com>
+- **Security Team:** <security@skishop.com>
 
 ## Audit Log Access
 
 All admin operations are logged with:
+
 - **Actor Hash:** SHA-256 of user ID
 - **Action:** Operation performed
 - **Resource:** Affected resource
@@ -249,6 +259,7 @@ All admin operations are logged with:
 - **Before/After Hash:** State changes
 
 **Query Audit Logs:**
+
 ```
 index:audit-logs AND service:sales-management-service AND actor_hash:${USER_HASH}
 ```

@@ -1,7 +1,9 @@
 # PCI-DSS Compliance Documentation
+
 ## Payment Cart Service
 
 ### Document Control
+
 | Attribute | Value |
 |-----------|-------|
 | Version | 1.0 |
@@ -15,6 +17,7 @@
 ## Executive Summary
 
 The Payment Cart Service is designed to minimize PCI-DSS scope by:
+
 1. **Never storing raw payment card data** - Only tokenized payment references
 2. **Segregating payment processing** - External PCI-compliant payment gateway
 3. **Implementing defense-in-depth** - Multiple layers of security controls
@@ -30,7 +33,9 @@ The Payment Cart Service is designed to minimize PCI-DSS scope by:
 ## 1. Cardholder Data Handling
 
 ### 1.1 What We DO Store
+
 ✅ **Permitted Data** (No PCI restrictions):
+
 - Payment gateway transaction IDs
 - Payment authorization codes
 - Tokenized payment references
@@ -40,7 +45,9 @@ The Payment Cart Service is designed to minimize PCI-DSS scope by:
 - Cart total amounts
 
 ### 1.2 What We DO NOT Store
+
 ❌ **Prohibited Data** (PCI Requirement 3.2):
+
 - Primary Account Number (PAN) - full credit card number
 - Card Verification Value/Code (CVV/CVC)
 - PIN data
@@ -50,6 +57,7 @@ The Payment Cart Service is designed to minimize PCI-DSS scope by:
 ### 1.3 Data Storage Locations
 
 **Database Tables**:
+
 ```sql
 -- payment_allocation table
 CREATE TABLE payment_allocation (
@@ -68,6 +76,7 @@ CREATE TABLE payment_allocation (
 ```
 
 **Example Data**:
+
 ```json
 {
   "paymentMethod": "CREDIT_CARD",
@@ -92,6 +101,7 @@ CREATE TABLE payment_allocation (
 - No direct internet access from pods
 
 **Evidence**:
+
 ```yaml
 # Network Policy
 apiVersion: networking.k8s.io/v1
@@ -141,6 +151,7 @@ spec:
 - Access controls on payment-related data
 
 **Validation**:
+
 ```bash
 # Database schema review - no PAN fields
 psql payment_cart <<EOF
@@ -164,6 +175,7 @@ EOF
 - No SSLv2/v3, TLS 1.0/1.1 allowed
 
 **Evidence**:
+
 ```yaml
 # TLS Configuration
 server:
@@ -200,6 +212,7 @@ server:
 - No shared credentials
 
 **Evidence**:
+
 ```java
 // Admin endpoint security
 @PostMapping("/admin/carts/{cartId}/recover")
@@ -239,6 +252,7 @@ public ResponseEntity<CartDetailDto> recoverCart(
 - Configuration changes
 
 **Example Log Entry**:
+
 ```json
 {
   "timestamp": "2025-10-16T12:00:00.000Z",
@@ -292,6 +306,7 @@ public ResponseEntity<CartDetailDto> recoverCart(
 **Gateway**: Stripe (PCI-DSS Level 1 Service Provider)
 
 **Token Flow**:
+
 ```
 Customer → Frontend → Stripe Checkout (PCI Scope)
                           ↓
@@ -311,6 +326,7 @@ Frontend → Payment Cart Service (Token Only, OUT OF PCI SCOPE)
 **Requirement**: PCI-DSS 3.3 - Mask PAN when displayed
 
 **Implementation**:
+
 ```java
 public static String maskGiftCardNumber(String cardNumber) {
     if (cardNumber == null || cardNumber.length() < 4) {
@@ -322,6 +338,7 @@ public static String maskGiftCardNumber(String cardNumber) {
 ```
 
 **Storage**:
+
 ```sql
 -- Only masked version stored
 INSERT INTO payment_allocation (masked_number) 
@@ -368,6 +385,7 @@ None required - all PCI-DSS requirements met through standard controls.
 **Storage**: Azure Blob Storage (immutable, 7-year retention)
 
 **Retrieval**:
+
 ```bash
 # Download evidence package
 az storage blob download \

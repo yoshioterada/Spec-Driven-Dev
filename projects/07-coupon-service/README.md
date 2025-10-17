@@ -35,11 +35,12 @@ The Coupon Service manages the full lifecycle of promotional campaigns, includin
 1. Set up environment variables or use defaults in `application.yml`
 
 2. Build the service:
+
 ```bash
 ../../mvnw clean package
 ```
 
-3. Run the service:
+1. Run the service:
 ```bash
 ../../mvnw spring-boot:run
 ```
@@ -161,6 +162,7 @@ This phase includes:
 ## Testing
 
 Run tests with:
+
 ```bash
 ../../mvnw test
 ```

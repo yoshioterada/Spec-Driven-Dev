@@ -1,6 +1,7 @@
 # Disaster Recovery Playbook
 
 ## Overview
+
 This playbook covers disaster recovery procedures for the Payment Cart Service, including database recovery, service restoration, and data consistency validation.
 
 ## Recovery Time Objectives (RTO) and Recovery Point Objectives (RPO)
@@ -19,13 +20,15 @@ This playbook covers disaster recovery procedures for the Payment Cart Service, 
 **Severity**: SEV1 - Complete service outage
 
 #### Detection
+
 - Database health check failing
 - All checkout operations failing with connection errors
 - PostgreSQL pods not running
 
 #### Recovery Steps
 
-**1. Assess Scope**
+### 1. Assess Scope
+
 ```bash
 # Check database pod status
 kubectl get pods -n payment-cart | grep postgres
@@ -40,7 +43,8 @@ az postgres flexible-server backup list \
   --output table
 ```
 
-**2. Initiate Point-in-Time Recovery**
+### 2. Initiate Point-in-Time Recovery
+
 ```bash
 # Restore to 5 minutes before incident
 RESTORE_TIME=$(date -u -d '5 minutes ago' +"%Y-%m-%dT%H:%M:%SZ")
@@ -54,7 +58,8 @@ az postgres flexible-server restore \
 
 **Expected Duration**: 10-15 minutes
 
-**3. Update Service Configuration**
+### 3. Update Service Configuration
+
 ```bash
 # Update connection string secret
 kubectl create secret generic payment-cart-db-secret \
@@ -67,7 +72,8 @@ kubectl create secret generic payment-cart-db-secret \
 kubectl rollout restart deployment/payment-cart-service -n payment-cart
 ```
 
-**4. Verify Data Integrity**
+### 4. Verify Data Integrity
+
 ```bash
 # Connect to restored database
 kubectl exec -it payment-cart-db-restored-0 -n payment-cart -- psql -U payment_cart_user payment_cart
@@ -83,7 +89,8 @@ SELECT MAX(created_at) FROM cart;
 SELECT MAX(created_at) FROM checkout_saga;
 ```
 
-**5. Replay Lost Transactions**
+### 5. Replay Lost Transactions
+
 ```bash
 # Identify carts created in data loss window
 curl http://localhost:8083/api/v1/admin/carts/data-loss-window \
@@ -93,6 +100,7 @@ curl http://localhost:8083/api/v1/admin/carts/data-loss-window \
 ```
 
 #### Post-Recovery Actions
+
 - Document data loss window (should be <5 minutes)
 - Review backup frequency and adjust if needed
 - Conduct postmortem on database failure cause
@@ -105,13 +113,15 @@ curl http://localhost:8083/api/v1/admin/carts/data-loss-window \
 **Severity**: SEV1 - Complete service outage in primary region
 
 #### Detection
+
 - Azure region status shows outage
 - All health checks failing
 - Customer traffic not reaching service
 
 #### Recovery Steps
 
-**1. Activate DR Region**
+### 1. Activate DR Region
+
 ```bash
 # Verify DR region database is up-to-date
 az postgres flexible-server geo-restore \
@@ -129,7 +139,8 @@ az postgres flexible-server show \
 
 **Expected Duration**: 20 minutes
 
-**2. Update Traffic Management**
+### 2. Update Traffic Management
+
 ```bash
 # Switch Traffic Manager to DR endpoint
 az network traffic-manager endpoint update \
@@ -147,7 +158,8 @@ az network traffic-manager endpoint update \
   --endpoint-status Enabled
 ```
 
-**3. Deploy Service to DR Region**
+### 3. Deploy Service to DR Region
+
 ```bash
 # Apply Kubernetes manifests to DR cluster
 kubectl config use-context payment-cart-dr-cluster
@@ -160,7 +172,8 @@ kubectl get deployments -n payment-cart
 kubectl get pods -n payment-cart
 ```
 
-**4. Validate Service Health**
+### 4. Validate Service Health
+
 ```bash
 # Health check in DR region
 curl https://payment-cart-dr.example.com/actuator/health
@@ -171,7 +184,8 @@ curl https://payment-cart-dr.example.com/actuator/health
 
 #### Failback Procedure (When Primary Region Recovers)
 
-**1. Sync Data from DR to Primary**
+### 1. Sync Data from DR to Primary
+
 ```bash
 # Dump DR database
 kubectl exec -it payment-cart-db-dr-0 -n payment-cart -- \
@@ -182,7 +196,8 @@ kubectl exec -i payment-cart-db-0 -n payment-cart -- \
   psql -U payment_cart_user payment_cart < dr_backup.sql
 ```
 
-**2. Switch Traffic Back**
+### 2. Switch Traffic Back
+
 ```bash
 # Re-enable primary endpoint
 az network traffic-manager endpoint update \
@@ -206,13 +221,15 @@ az network traffic-manager endpoint update \
 **Severity**: SEV2 - Degraded performance, not a complete outage
 
 #### Detection
+
 - Increased cache miss rate
 - Inconsistent cart data between cache and database
 - Redis health check failing
 
 #### Recovery Steps
 
-**1. Isolate Corrupted Cache**
+### 1. Isolate Corrupted Cache
+
 ```bash
 # Stop writes to Redis
 kubectl scale deployment redis-cart -n payment-cart --replicas=0
@@ -223,7 +240,8 @@ curl -X POST http://localhost:8083/api/v1/admin/config/disable-cache \
   -H "X-Admin-User: oncall@example.com"
 ```
 
-**2. Flush and Rebuild Cache**
+### 2. Flush and Rebuild Cache
+
 ```bash
 # Connect to Redis
 kubectl exec -it redis-cart-0 -n payment-cart -- redis-cli
@@ -240,7 +258,8 @@ curl -X POST http://localhost:8083/api/v1/admin/cache/rebuild \
   -H "X-Admin-User: oncall@example.com"
 ```
 
-**3. Re-enable Redis**
+### 3. Re-enable Redis
+
 ```bash
 # Scale Redis back up
 kubectl scale deployment redis-cart -n payment-cart --replicas=1
@@ -251,7 +270,8 @@ curl -X POST http://localhost:8083/api/v1/admin/config/enable-cache \
   -H "X-Admin-User: oncall@example.com"
 ```
 
-**4. Monitor Cache Health**
+### 4. Monitor Cache Health
+
 ```bash
 # Watch cache hit rate recover
 watch -n 5 'curl -s http://localhost:8083/actuator/prometheus | \
@@ -272,6 +292,7 @@ watch -n 5 'curl -s http://localhost:8083/actuator/prometheus | \
 ## DR Drill Checklist
 
 ### Pre-Drill
+
 - [ ] Schedule drill with all stakeholders
 - [ ] Prepare test environment
 - [ ] Notify customers (if using production-like data)
@@ -279,6 +300,7 @@ watch -n 5 'curl -s http://localhost:8083/actuator/prometheus | \
 - [ ] Assign roles (commander, scribe, timekeepers)
 
 ### During Drill
+
 - [ ] Record start time
 - [ ] Follow runbook steps exactly
 - [ ] Document deviations
@@ -286,6 +308,7 @@ watch -n 5 'curl -s http://localhost:8083/actuator/prometheus | \
 - [ ] Capture any errors
 
 ### Post-Drill
+
 - [ ] Verify data integrity
 - [ ] Compare actual RTO/RPO to targets
 - [ ] Debrief with team
@@ -295,6 +318,7 @@ watch -n 5 'curl -s http://localhost:8083/actuator/prometheus | \
 ## Backup Validation
 
 ### Weekly Automated Checks
+
 ```bash
 #!/bin/bash
 # Validate latest backup
@@ -319,17 +343,19 @@ az postgres flexible-server restore \
 
 | Role | Contact | Phone |
 |------|---------|-------|
-| Incident Commander | oncall@example.com | +1-555-0100 |
-| Database Administrator | dba@example.com | +1-555-0101 |
+| Incident Commander | <oncall@example.com> | +1-555-0100 |
+| Database Administrator | <dba@example.com> | +1-555-0101 |
 | Azure Support | Premium Support Ticket | +1-800-AZURE |
-| DevOps Lead | devops-lead@example.com | +1-555-0102 |
+| DevOps Lead | <devops-lead@example.com> | +1-555-0102 |
 
 ## Related Documents
+
 - [Payment Gateway Degradation Runbook](./payment-gateway-degradation.md)
 - [Azure Region Failover Guide](./azure-region-failover.md)
 - [Data Integrity Validation](./data-integrity-validation.md)
 
 ## Revision History
+
 | Date | Author | Changes |
 |------|--------|---------|
 | 2025-10-16 | Copilot | Initial version |

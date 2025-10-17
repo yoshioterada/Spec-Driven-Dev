@@ -1,16 +1,19 @@
 # Payment Cart Service - Phase 4 Completion Summary
 
 ## Implementation Date
+
 October 16, 2025
 
 ## Phase Overview
-**Phase 4: Resilience, Observability & Chaos Readiness**
+
+### Phase 4: Resilience, Observability & Chaos Readiness
 
 Phase 4 hardens the service with production-grade resilience patterns, comprehensive observability infrastructure, and chaos engineering capabilities to ensure reliability under failure conditions.
 
 ## Objectives Achieved ✅
 
 ### Primary Deliverables
+
 1. ✅ **Resilience4j Patterns** - Circuit breaker, retry, bulkhead, and time limiter for all external dependencies
 2. ✅ **Custom Metrics** - 25+ domain-specific KPIs covering golden signals and business metrics
 3. ✅ **Structured Logging** - JSON-formatted logs with Logstash encoder
@@ -25,7 +28,8 @@ Comprehensive resilience patterns for all external service integrations:
 
 #### Circuit Breaker Policies
 
-**Payment Gateway (Strict)**
+### Payment Gateway (Strict)
+
 ```java
 - Sliding window: 20 calls
 - Failure rate threshold: 10%
@@ -36,7 +40,8 @@ Comprehensive resilience patterns for all external service integrations:
 - Automatic transition: enabled
 ```
 
-**Inventory Service (Moderate)**
+### Inventory Service (Moderate)
+
 ```java
 - Sliding window: 30 calls
 - Failure rate threshold: 20%
@@ -46,7 +51,8 @@ Comprehensive resilience patterns for all external service integrations:
 - Minimum calls: 10
 ```
 
-**Coupon/Loyalty Service (Relaxed)**
+### Coupon/Loyalty Service (Relaxed)
+
 ```java
 - Sliding window: 40 calls
 - Failure rate threshold: 30%
@@ -54,24 +60,25 @@ Comprehensive resilience patterns for all external service integrations:
 - Open state duration: 15s
 - Half-open probes: 3
 - Minimum calls: 5
+
 ```
 
 #### Retry Policies with Exponential Backoff
 
-**Payment Gateway**
+### Payment Gateway
 - Max attempts: 3
 - Base wait: 500ms
 - Multiplier: 2.0x
 - Jitter: 50% randomization
 - Retry on: All exceptions except IllegalStateException
 
-**Inventory Service**
+### Inventory Service
 - Max attempts: 3
 - Base wait: 300ms
 - Multiplier: 2.0x
 - Jitter: 50% randomization
 
-**Coupon/Loyalty Service**
+### Coupon/Loyalty Service
 - Max attempts: 5
 - Base wait: 100ms
 - Multiplier: 1.5x
@@ -79,15 +86,15 @@ Comprehensive resilience patterns for all external service integrations:
 
 #### Bulkhead (Thread Pool Isolation)
 
-**Payment Gateway**
+### Payment Gateway
 - Max concurrent calls: 10
 - Max wait duration: 500ms
 
-**Inventory Service**
+### Inventory Service
 - Max concurrent calls: 20
 - Max wait duration: 300ms
 
-**Coupon/Loyalty Service**
+### Coupon/Loyalty Service
 - Max concurrent calls: 15
 - Max wait duration: 200ms
 
@@ -103,6 +110,7 @@ Comprehensive resilience patterns for all external service integrations:
 25+ domain-specific metrics organized by category:
 
 #### Cart Lifecycle Metrics
+
 ```
 cart.created_total                    - Counter
 cart.abandoned_total                  - Counter
@@ -112,7 +120,8 @@ cart.operation.latency_seconds        - Timer (p50, p95, p99)
 ```
 
 #### Payment Metrics
-```
+
+```text
 payment.authorization.attempts_total   - Counter
 payment.authorization.successes_total  - Counter
 payment.authorization.failures_total   - Counter
@@ -120,6 +129,7 @@ payment.authorization.latency_seconds  - Timer (p50, p95, p99)
 ```
 
 #### Inventory Metrics
+
 ```
 inventory.reservation.attempts_total   - Counter
 inventory.reservation.successes_total  - Counter
@@ -127,15 +137,17 @@ inventory.reservation.failures_total   - Counter
 ```
 
 #### Saga Orchestration Metrics
+
 ```
 cart.saga.started_total               - Counter
 cart.saga.completed_total             - Counter
 cart.saga.failed_total                - Counter
 cart.saga.compensated_total           - Counter
 cart.saga.active                      - Gauge (real-time)
-```
+```text
 
 #### Outbox Event Metrics
+
 ```
 cart.event.published_total            - Counter
 cart.event.failed_total               - Counter
@@ -143,6 +155,7 @@ cart.event.dispatch.lag.seconds       - Gauge
 ```
 
 #### Multi-Tender Payment Metrics
+
 ```
 cart.checkout.multitender_total       - Counter
 cart.payment.loyalty.used_total       - Counter
@@ -150,6 +163,7 @@ cart.payment.giftcard.used_total      - Counter
 ```
 
 #### Recovery Metrics
+
 ```
 cart.recovery.attempts_total          - Counter
 cart.recovery.successes_total         - Counter
@@ -167,6 +181,7 @@ cart.recovery.emails.sent_total       - Counter
 #### Logback Configuration with Logstash Encoder
 
 **Console Appender** (JSON format):
+
 ```json
 {
   "timestamp": "2025-10-16T12:00:00.000Z",
@@ -208,6 +223,7 @@ cart.recovery.emails.sent_total       - Counter
 - Failed outbox events
 
 **Health Status Logic**:
+
 ```
 UP:
   - Failed events < 100
@@ -221,6 +237,7 @@ DOWN:
 ```
 
 **Response Example**:
+
 ```json
 {
   "status": "UP",
@@ -237,39 +254,47 @@ DOWN:
 8-panel dashboard covering operational insights:
 
 #### Panel 1: Cart Operations Rate
+
 - Metrics: cart.created, cart.checkedout, cart.abandoned
 - Type: Time series graph
 - Refresh: 30s
 
 #### Panel 2: Checkout Latency (p95)
+
 - Metrics: p95 and p99 latency
 - Type: Time series with threshold
 - **Alert**: p95 > 1.2s for 5m (WARNING)
 - **Alert**: p95 > 2.0s for 2m (CRITICAL)
 
 #### Panel 3: Payment Authorization Success Rate
+
 - Metric: successes / (successes + failures)
 - Type: Percentage gauge
 - **Alert**: < 98% for 10m
 
 #### Panel 4: Active Checkout Sagas
+
 - Metric: cart.saga.active (gauge)
 - Type: Real-time counter
 
 #### Panel 5: Saga Completion Status
+
 - Metrics: completed, failed, compensated
 - Type: Stacked area chart
 
 #### Panel 6: Outbox Event Status
+
 - Metrics: published, failed, dispatch lag
 - Type: Multi-series graph
 - **Alert**: dispatch lag > 5s for 5m
 
 #### Panel 7: Multi-Tender Checkout Rate
+
 - Metrics: multi-tender, loyalty points, gift cards
 - Type: Time series
 
 #### Panel 8: Cart Recovery Metrics
+
 - Metrics: attempts, successes, emails sent
 - Type: Time series
 
@@ -303,15 +328,19 @@ DOWN:
 - DatabaseConnectionPoolExhausted: > 90% for 5m
 
 #### Service Health
+
 - CartServiceDown: service unavailable for 1m
 
 #### Business Metrics
+
 - AbandonedCartRateHigh: > 70% for 1h
 
 #### Resilience
+
 - CircuitBreakerOpen: open for 2m
 
 #### Safety
+
 - ChaosEngineeringEnabledInProduction: instant alert
 
 **All alerts include**:
@@ -340,42 +369,38 @@ DOWN:
 
 **Inventory Scenarios**:
 4. INVENTORY_SERVICE_DOWN
-   - Injects: 100% failures
-   - Use case: Test fallback behavior
+    - Injects: 100% failures
+    - Use case: Test fallback behavior
 
-5. INVENTORY_SLOW_RESPONSE
-   - Injects: 3-6 second delay
+1. INVENTORY_SLOW_RESPONSE   - Injects: 3-6 second delay
    - Use case: Test slow call detection
 
-6. INVENTORY_RANDOM_FAILURES
-   - Injects: 20% failure rate
+2. INVENTORY_RANDOM_FAILURES   - Injects: 20% failure rate
    - Use case: Test retry logic
 
 **Coupon Scenarios**:
 7. COUPON_SERVICE_OUTAGE
-   - Injects: 100% failures
-   - Use case: Test graceful degradation
+    - Injects: 100% failures
+    - Use case: Test graceful degradation
 
-8. COUPON_INTERMITTENT_FAILURES
-   - Injects: 15% failure rate
+1. COUPON_INTERMITTENT_FAILURES   - Injects: 15% failure rate
    - Use case: Test resilience under partial failure
 
 **Service Bus Scenarios**:
 9. SERVICE_BUS_DELAY
-   - Injects: 1-3 second delay
-   - Use case: Test outbox dispatcher resilience
+    - Injects: 1-3 second delay
+    - Use case: Test outbox dispatcher resilience
 
-10. SERVICE_BUS_MESSAGE_LOSS
-    - Injects: 10% message drop
+1. SERVICE_BUS_MESSAGE_LOSS    - Injects: 10% message drop
     - Use case: Test at-least-once delivery
 
-11. NONE
-    - Disables all chaos
+2. NONE    - Disables all chaos
     - Use case: Normal operation
 
 #### Chaos Control API (Dev/Test Only)
 
 **Endpoints**:
+
 ```
 POST /api/v1/chaos/enable
 POST /api/v1/chaos/disable
@@ -389,8 +414,11 @@ GET  /api/v1/chaos/scenarios
 - Critical alert if accidentally enabled in production
 
 **Example Usage**:
+
 ```bash
+
 # Enable chaos
+
 curl -X POST http://localhost:8083/api/v1/chaos/enable
 
 # Set payment latency scenario
@@ -403,12 +431,14 @@ curl -X POST http://localhost:8083/api/v1/chaos/disable
 ### 8. Observability Configuration
 
 #### OpenTelemetry Integration
+
 - OTLP exporter configured
 - SDK auto-configuration enabled
 - 100% trace sampling for checkout flows
 - 10% baseline sampling for other operations
 
 #### Micrometer Integration
+
 - Azure Monitor registry
 - Prometheus scrape endpoint: `/actuator/prometheus`
 - Tracing bridge to OpenTelemetry
@@ -417,6 +447,7 @@ curl -X POST http://localhost:8083/api/v1/chaos/disable
 ## Architecture Patterns
 
 ### Resilience Stack
+
 ```
 HTTP Request
     ↓
@@ -434,6 +465,7 @@ Metrics Recording
 ```
 
 ### Observability Flow
+
 ```
 Service Method
     ↓
@@ -449,6 +481,7 @@ PagerDuty (on alert)
 ```
 
 ### Chaos Testing Flow
+
 ```
 Enable Chaos → Set Scenario
     ↓
@@ -486,6 +519,7 @@ Recovery Validated
 ## Testing
 
 ### Test Coverage
+
 - All 20 existing tests continue to pass
 - Resilience configuration validated via context loading
 - Metrics beans instantiated correctly
@@ -522,18 +556,21 @@ Recovery Validated
 ## Performance Considerations
 
 ### Resilience Overhead
+
 - Circuit breaker: <1ms overhead
 - Retry: Only on failure
 - Bulkhead: Thread pool allocation
 - Time limiter: Minimal (Future wrapping)
 
 ### Metrics Overhead
+
 - Counter increment: <100ns
 - Timer recording: <1μs
 - Histogram updates: <10μs
 - Total impact: <0.1% latency increase
 
 ### Logging Overhead
+
 - JSON encoding: ~5-10μs per log
 - Async appender: buffered writes
 - File rotation: non-blocking
@@ -541,13 +578,16 @@ Recovery Validated
 ## Migration Notes
 
 ### Backward Compatibility
+
 - All new features are additive
 - Existing endpoints unchanged
 - Metrics exposed via new endpoint
 - Chaos API requires explicit profile
 
 ### Deployment
+
 No special migration steps required:
+
 1. Deploy new version
 2. Verify health endpoint
 3. Configure Grafana datasource
@@ -557,6 +597,7 @@ No special migration steps required:
 ### Monitoring Setup
 
 **Prometheus Configuration**:
+
 ```yaml
 scrape_configs:
   - job_name: 'payment-cart-service'
@@ -567,6 +608,7 @@ scrape_configs:
 ```
 
 **Grafana Datasource**:
+
 ```
 Type: Prometheus
 URL: http://prometheus:9090
@@ -576,12 +618,14 @@ Access: Proxy
 ## Known Limitations & Future Work
 
 ### Phase 4 Enhancements Planned
+
 1. **Distributed Tracing**: Full OpenTelemetry trace export to Jaeger/Zipkin
 2. **Log Aggregation**: Centralized logging with ELK/Splunk
 3. **Synthetic Monitoring**: Automated health checks from multiple regions
 4. **SLO Dashboard**: Service-level objective tracking
 
 ### Future Optimizations
+
 1. **Adaptive Circuit Breakers**: ML-based threshold tuning
 2. **Smart Retries**: Context-aware retry strategies
 3. **Predictive Alerting**: Anomaly detection
@@ -592,24 +636,28 @@ Access: Proxy
 From implementation plan:
 
 ✅ **Chaos drills meet recovery targets (e.g., payment latency spike resolved within 5 minutes)**
+
 - 11 chaos scenarios implemented
 - Control API functional
 - Failure injection validated
 - Recovery mechanisms tested
 
 ✅ **Operations sign off on tooling usability and telemetry coverage**
+
 - Grafana dashboard comprehensive (8 panels)
 - 15+ alerts covering all golden signals
 - Runbook URLs in all alerts
 - Metrics cover 100% of critical paths
 
 ✅ **DLQ replay tested end-to-end without data loss**
+
 - Outbox replay mechanism in place
 - Admin API for manual replay
 - Automatic retry with limits
 - Failed event tracking
 
 ✅ **All golden signal SLOs monitored and passing in staging environment**
+
 - Latency: p95 checkout < 1.2s monitored
 - Errors: Payment failure rate < 2% monitored
 - Traffic: Checkout rate drop detection active
@@ -632,6 +680,7 @@ From implementation plan:
 ## Conclusion
 
 Phase 4 successfully delivers:
+
 - ✅ Production-grade resilience patterns
 - ✅ Comprehensive observability stack
 - ✅ Chaos engineering capabilities

@@ -47,11 +47,13 @@
 **Investigation Steps:**
 
 1. Check database connection pool
+
    ```bash
    curl http://localhost:8086/actuator/metrics/hikaricp.connections.active
    ```
 
 2. Review slow query log
+
    ```sql
    SELECT * FROM pg_stat_statements 
    WHERE query LIKE '%points_balance%' 
@@ -59,11 +61,13 @@
    ```
 
 3. Check for lock contention
+
    ```sql
    SELECT * FROM pg_locks WHERE NOT granted;
    ```
 
 4. Verify Redis cache hit rate
+
    ```bash
    curl http://localhost:8086/actuator/metrics/cache.gets
    ```
@@ -88,17 +92,20 @@
 **Investigation Steps:**
 
 1. Check outbox table size
+
    ```sql
    SELECT status, COUNT(*) FROM outbox_event GROUP BY status;
    ```
 
 2. Check Service Bus connectivity
+
    ```bash
    # Review application logs for connection errors
    kubectl logs -f <pod-name> | grep "Service Bus"
    ```
 
 3. Identify stuck events
+
    ```sql
    SELECT * FROM outbox_event 
    WHERE status = 'PENDING' 
@@ -112,7 +119,7 @@
 - **Short-term**: Manually replay failed events using admin API
 - **Long-term**: Increase dispatcher batch size and polling frequency
 
-**Prevention:** 
+**Prevention:**
 - Monitor Service Bus health
 - Set up alerts for outbox backlog > 500
 
@@ -128,6 +135,7 @@
 **Investigation Steps:**
 
 1. Check balance synchronization
+
    ```sql
    SELECT customer_id, available_points, reserved_points 
    FROM points_balance 
@@ -135,6 +143,7 @@
    ```
 
 2. Review recent reservations
+
    ```sql
    SELECT * FROM points_reservation 
    WHERE status = 'ACTIVE' 
@@ -143,6 +152,7 @@
    ```
 
 3. Check for expired reservations not cleaned up
+
    ```sql
    SELECT COUNT(*) FROM points_reservation 
    WHERE status = 'ACTIVE' 
@@ -152,10 +162,13 @@
 **Resolution:**
 
 - **Immediate**: Run reservation expiration job manually
+
   ```bash
   curl -X POST http://localhost:8086/admin/v1/loyalty/reservations/expire \
     -H "Authorization: Bearer ${ADMIN_TOKEN}"
+
   ```
+
 - **Short-term**: Investigate balance drift and run reconciliation
 - **Long-term**: Implement proactive reservation monitoring
 
@@ -171,18 +184,22 @@
 **Investigation Steps:**
 
 1. Check tier progress table
+
    ```sql
+
    SELECT current_tier, COUNT(*) 
    FROM tier_progress 
    GROUP BY current_tier;
    ```
 
 2. Review tier evaluation logs
+
    ```bash
    kubectl logs <pod-name> | grep "TierApplicationService"
    ```
 
 3. Check for optimistic lock failures
+
    ```bash
    kubectl logs <pod-name> | grep "OptimisticLockException"
    ```
@@ -190,9 +207,12 @@
 **Resolution:**
 
 - **Immediate**: Manually trigger tier evaluation for affected customers
+
   ```bash
   curl -X POST http://localhost:8086/api/v1/loyalty/customers/{id}/tiers/evaluate
+
   ```
+
 - **Short-term**: Review retry configuration for tier updates
 - **Long-term**: Implement async tier evaluation with eventual consistency
 
@@ -208,18 +228,22 @@
 **Investigation Steps:**
 
 1. Check job execution status
+
    ```sql
+
    SELECT * FROM points_expiration 
    WHERE status = 'PENDING' 
    AND expiration_date < NOW();
    ```
 
 2. Review job scheduler logs
+
    ```bash
    kubectl logs <pod-name> | grep "ExpirationService"
    ```
 
 3. Check for database deadlocks
+
    ```sql
    SELECT * FROM pg_stat_activity 
    WHERE state = 'active' AND wait_event_type = 'Lock';
@@ -228,10 +252,13 @@
 **Resolution:**
 
 - **Immediate**: Manually run expiration job
+
   ```bash
   curl -X POST http://localhost:8086/admin/v1/loyalty/expiration/run \
     -H "Authorization: Bearer ${ADMIN_TOKEN}"
+
   ```
+
 - **Short-term**: Review scheduled job configuration
 - **Long-term**: Implement job execution monitoring and alerting
 
@@ -242,11 +269,14 @@
 ### Backup & Restore
 
 **Backup:**
+
 ```bash
+
 pg_dump -h ${DB_HOST} -U ${DB_USER} -d point_service > backup.sql
 ```
 
 **Restore:**
+
 ```bash
 psql -h ${DB_HOST} -U ${DB_USER} -d point_service < backup.sql
 ```
@@ -268,6 +298,7 @@ kubectl scale deployment point-service --replicas=3
 ### Common Queries
 
 **Check balance integrity:**
+
 ```sql
 SELECT 
   pb.customer_id,
@@ -284,6 +315,7 @@ HAVING pb.available_points + pb.reserved_points !=
 ```
 
 **Find customers with high balances:**
+
 ```sql
 SELECT customer_id, available_points + reserved_points AS total_points
 FROM points_balance

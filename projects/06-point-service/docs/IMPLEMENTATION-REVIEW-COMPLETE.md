@@ -62,6 +62,7 @@ The implementation plan required:
 - `controller/AdminOperationsResource.java`
 
 **New Endpoints:**
+
 ```
 POST /admin/v1/loyalty/replay-outbox
 POST /admin/v1/loyalty/rebuild-projection
@@ -127,6 +128,7 @@ The implementation plan mentioned:
 
 **Feature Flag Configuration:**
 Added explicit feature flag placeholders for Azure App Configuration integration:
+
 - `tier-acceleration-enabled`
 - `bonus-campaigns-enabled`
 - `rma-adjustments-enabled`
@@ -202,12 +204,14 @@ Added explicit feature flag placeholders for Azure App Configuration integration
 ## Known Limitations (Non-Blocking)
 
 ### Optional Future Enhancements
+
 1. **RMA Adjustment Workflow** - Business logic deferred to future release
 2. **Bonus Campaign Multipliers** - Marketing feature for future
 3. **Advisory Locks** - Optimization for scheduled jobs (current implementation safe)
 4. **Projection Rebuild Logic** - Admin endpoint structure in place, full logic deferred
 
 ### Infrastructure Dependencies
+
 1. **Azure Service Bus** - Events created in outbox, awaiting namespace provisioning
 2. **Notification Service** - Events emitted, awaiting integration
 3. **Grafana Dashboards** - Metrics exported, awaiting Grafana instance

@@ -5,6 +5,7 @@ This directory contains load testing scripts for the Point Service.
 ## Prerequisites
 
 Install k6:
+
 ```bash
 # macOS
 brew install k6
@@ -25,6 +26,7 @@ choco install k6
 ### Basic Load Test
 
 Run with default configuration (local environment):
+
 ```bash
 k6 run load-test.js
 ```
@@ -32,6 +34,7 @@ k6 run load-test.js
 ### Production-Like Load Test
 
 Test at 1.5× projected peak load:
+
 ```bash
 k6 run --vus 100 --duration 10m load-test.js
 ```
@@ -39,6 +42,7 @@ k6 run --vus 100 --duration 10m load-test.js
 ### Custom Configuration
 
 Override base URL and duration:
+
 ```bash
 k6 run --vus 50 --duration 5m -e BASE_URL=http://point-service.staging.skishop.com load-test.js
 ```
@@ -64,7 +68,7 @@ The load test simulates realistic traffic patterns:
 
 ### Successful Test Run
 
-```
+```text
 ✓ accrual_latency........................: avg=285ms  min=120ms  med=260ms  max=890ms  p(90)=380ms p(95)=420ms
 ✓ redemption_latency......................: avg=320ms  min=150ms  med=290ms  max=1.1s   p(90)=420ms p(95)=480ms
 ✓ balance_query_latency...................: avg=42ms   min=15ms   med=38ms   max=180ms  p(90)=68ms  p(95)=85ms
@@ -76,7 +80,7 @@ The load test simulates realistic traffic patterns:
 
 ### Failed Test Run
 
-```
+```text
 ✗ accrual_latency........................: avg=680ms  min=200ms  med=620ms  max=2.3s   p(90)=920ms p(95)=1.2s
 ✗ error_rate..............................: 3.5%
 ```

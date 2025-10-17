@@ -228,15 +228,18 @@ See `docs/SPEC_COMPLIANCE_IMPROVEMENTS.md` for detailed implementation notes.
 Key environment variables:
 
 ### Database
+
 - `SPRING_DATASOURCE_URL`: PostgreSQL connection URL
 - `SPRING_DATASOURCE_USERNAME`: Database username
 - `SPRING_DATASOURCE_PASSWORD`: Database password
 
 ### Redis
+
 - `SPRING_REDIS_HOST`: Redis host (default: localhost)
 - `SPRING_REDIS_PORT`: Redis port (default: 6379)
 
 ### Azure Service Bus
+
 - `AZURE_SERVICEBUS_CONNECTION_STRING`: Connection string (local dev)
 - `AZURE_SERVICEBUS_NAMESPACE`: Namespace (production with Managed Identity)
 - `AZURE_SERVICEBUS_TOPIC_ORDER`: Order topic name (default: domain.order.v1)

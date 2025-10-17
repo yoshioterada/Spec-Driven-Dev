@@ -1,6 +1,7 @@
 # Progressive Rollout Strategy
 
 ## Overview
+
 This document outlines the progressive rollout strategy for the Payment Cart Service Phase 5 production release.
 
 ## Rollout Stages
@@ -10,6 +11,7 @@ This document outlines the progressive rollout strategy for the Payment Cart Ser
 **Objective**: Validate production behavior with minimal user impact
 
 **Actions**:
+
 ```bash
 # Deploy canary version
 kubectl apply -f deployment/canary-deployment.yaml
@@ -42,6 +44,7 @@ kubectl apply -f deployment/traffic-split-1pct.yaml
 **Objective**: Expand release to larger audience while maintaining close monitoring
 
 **Actions**:
+
 ```bash
 # Scale canary to 10%
 kubectl apply -f deployment/traffic-split-10pct.yaml
@@ -78,6 +81,7 @@ curl -X POST http://payment-cart-service/actuator/loggers/com.skishop.platform.c
 **Objective**: Validate performance under significant load
 
 **Actions**:
+
 ```bash
 # Scale to 25%
 kubectl apply -f deployment/traffic-split-25pct.yaml
@@ -86,6 +90,7 @@ kubectl apply -f deployment/traffic-split-25pct.yaml
 curl -X POST http://payment-cart-service/actuator/loggers/com.skishop.platform.cart \
   -H "Content-Type: application/json" \
   -d '{"configuredLevel":"INFO"}'
+
 ```
 
 **Success Criteria**:
@@ -95,6 +100,7 @@ curl -X POST http://payment-cart-service/actuator/loggers/com.skishop.platform.c
 - Admin tooling functional (tested by ops team)
 
 **Load Test Validation**:
+
 ```bash
 # Run load test at current traffic level
 cd loadtest
@@ -115,6 +121,7 @@ Expected: All thresholds pass
 **Objective**: Approach full production load
 
 **Actions**:
+
 ```bash
 # Scale to 50%
 kubectl apply -f deployment/traffic-split-50pct.yaml
@@ -130,6 +137,7 @@ kubectl get hpa payment-cart-service-hpa -w
 - Payment reconciliation jobs completing successfully
 
 **Stress Test**:
+
 ```bash
 # Chaos engineering validation
 curl -X POST http://payment-cart-service/api/v1/chaos/enable \
@@ -156,6 +164,7 @@ Expected: Circuit breaker triggers, service degrades gracefully, recovers after 
 **Objective**: Complete rollout to all traffic
 
 **Actions**:
+
 ```bash
 # Full rollout
 kubectl apply -f deployment/production-deployment.yaml
@@ -173,6 +182,7 @@ kubectl delete deployment payment-cart-service-canary -n payment-cart
 - No customer escalations
 
 **Final Validation**:
+
 ```bash
 # Run full load test at peak traffic
 export PEAK_VUS=200
@@ -193,8 +203,11 @@ curl http://payment-cart-service/actuator/metrics | jq
 ## Rollback Procedure
 
 ### Quick Rollback (< 5 minutes)
+
 ```bash
+
 # Immediate rollback to previous version
+
 kubectl rollout undo deployment/payment-cart-service -n payment-cart
 
 # Verify rollback
@@ -205,6 +218,7 @@ curl http://payment-cart-service/actuator/health
 ```
 
 ### Traffic Shift Rollback (< 2 minutes)
+
 ```bash
 # Shift all traffic to stable version
 kubectl apply -f deployment/traffic-split-0pct.yaml
@@ -213,6 +227,7 @@ kubectl apply -f deployment/traffic-split-0pct.yaml
 ```
 
 ### Full Rollback with Data Migration (if needed)
+
 ```bash
 # If database schema changed
 kubectl exec -it payment-cart-db-0 -- psql -U payment_cart_user payment_cart
@@ -228,18 +243,21 @@ kubectl exec -it payment-cart-db-0 -- psql -U payment_cart_user payment_cart
 During rollout, monitor:
 
 ### Golden Signals
+
 - **Latency**: Checkout p95, p99
 - **Traffic**: Requests per second
 - **Errors**: Error rate, 5xx responses
 - **Saturation**: CPU, memory, connection pools
 
 ### Business Metrics
+
 - Checkout conversion rate
 - Cart abandonment rate
 - Multi-tender usage
 - Recovery email effectiveness
 
 ### Infrastructure
+
 - Pod count (HPA behavior)
 - Database connections
 - Redis hit rate
@@ -250,18 +268,21 @@ During rollout, monitor:
 ## Communication Plan
 
 ### Pre-Rollout (1 week before)
+
 - Send release notes to stakeholders
 - Notify customer support team
 - Update status page with planned deployment window
 - Schedule war room for rollout day
 
 ### During Rollout
+
 - Slack channel: #payment-cart-rollout
 - War room: Zoom link in calendar
 - Status updates every 2 hours
 - Incident escalation path activated
 
 ### Post-Rollout
+
 - Success announcement in #general
 - Metrics summary email to stakeholders
 - Retrospective meeting scheduled
@@ -284,6 +305,7 @@ During rollout, monitor:
 ## Rollout Checklist
 
 ### Pre-Rollout
+
 - [ ] All tests passing (unit, integration, load)
 - [ ] Security scan completed (SAST, DAST)
 - [ ] Dependency vulnerabilities reviewed
@@ -295,6 +317,7 @@ During rollout, monitor:
 - [ ] Communication plan activated
 
 ### During Rollout
+
 - [ ] Stage 1 (1%) success criteria met
 - [ ] Stage 2 (10%) success criteria met
 - [ ] Stage 3 (25%) success criteria met
@@ -303,6 +326,7 @@ During rollout, monitor:
 - [ ] 24-hour soak test passed
 
 ### Post-Rollout
+
 - [ ] Release notes published
 - [ ] Metrics validated
 - [ ] Customer support handoff complete
@@ -313,6 +337,7 @@ During rollout, monitor:
 ---
 
 ## Revision History
+
 | Date | Author | Changes |
 |------|--------|---------|
 | 2025-10-16 | Copilot | Initial rollout strategy |

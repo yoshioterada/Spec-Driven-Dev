@@ -1,14 +1,17 @@
 # Payment Gateway Degradation Runbook
 
 ## Overview
+
 This runbook provides step-by-step procedures for responding to payment gateway degradation or outages affecting the Payment Cart Service.
 
 ## Severity Classification
+
 - **SEV1**: Payment gateway completely unavailable (100% failure rate)
 - **SEV2**: Payment gateway degraded (>10% failure rate or >5s latency)
 - **SEV3**: Intermittent payment issues (<10% failure rate)
 
 ## Detection
+
 **Automated Alerts:**
 - `PaymentAuthorizationFailureRateHigh` (>2% for 10m)
 - `CheckoutLatencyCritical` (p95 >2.0s for 2m)
@@ -23,6 +26,7 @@ This runbook provides step-by-step procedures for responding to payment gateway 
 ## Immediate Actions (First 5 Minutes)
 
 ### 1. Assess Impact
+
 ```bash
 # Check current failure rate
 curl http://localhost:8083/actuator/prometheus | grep payment_authorization_failures
@@ -31,16 +35,19 @@ curl http://localhost:8083/actuator/prometheus | grep payment_authorization_fail
 curl http://localhost:8083/actuator/health | jq '.components.circuitBreakers'
 
 # Check active checkout sagas
+
 curl http://localhost:8083/actuator/metrics/cart.saga.active | jq
 ```
 
 ### 2. Enable Circuit Breaker Override (If Not Auto-Triggered)
+
 ```bash
 # Manually force circuit open if needed
 curl -X POST http://localhost:8083/actuator/circuitbreakers/payment/forceOpen
 ```
 
 ### 3. Notify Stakeholders
+
 - Escalate to payment team via PagerDuty
 - Post incident in #incidents Slack channel
 - Update status page with "Checkout Degraded" message
@@ -48,8 +55,11 @@ curl -X POST http://localhost:8083/actuator/circuitbreakers/payment/forceOpen
 ## Investigation Steps
 
 ### 1. Check Payment Gateway Status
+
 ```bash
+
 # Ping payment gateway health endpoint
+
 curl https://payment-gateway.example.com/health
 
 # Review gateway status dashboard
@@ -57,6 +67,7 @@ curl https://payment-gateway.example.com/health
 ```
 
 ### 2. Review Recent Deployments
+
 ```bash
 # Check recent deployments to payment cart service
 kubectl get deployments -n payment-cart -o wide
@@ -66,6 +77,7 @@ kubectl rollout history deployment/payment-cart-service -n payment-cart
 ```
 
 ### 3. Analyze Logs
+
 ```bash
 # Search for payment authorization errors
 kubectl logs -n payment-cart deployment/payment-cart-service \
@@ -77,7 +89,9 @@ kubectl logs -n payment-cart deployment/payment-cart-service \
 ```
 
 ### 4. Check Metrics
+
 Review Grafana dashboard panels:
+
 - Payment Authorization Success Rate (should be >98%)
 - Payment Authorization Latency (p95 should be <500ms)
 - Active Circuit Breakers
@@ -85,7 +99,9 @@ Review Grafana dashboard panels:
 ## Mitigation Options
 
 ### Option 1: Wait for Circuit Breaker Recovery (SEV3)
+
 If failure rate is low and circuit breaker is functioning:
+
 - Monitor circuit breaker state transitions
 - Wait for automatic recovery (circuit moves to HALF_OPEN after 30s)
 - Verify health check success before allowing traffic
@@ -93,6 +109,7 @@ If failure rate is low and circuit breaker is functioning:
 **Timeline**: 1-2 minutes
 
 ### Option 2: Increase Circuit Breaker Thresholds (SEV2)
+
 Temporarily relax thresholds during known gateway maintenance:
 
 ```bash
@@ -114,6 +131,7 @@ kubectl rollout restart deployment/payment-cart-service -n payment-cart
 **Timeline**: 2-3 minutes
 
 ### Option 3: Enable Fallback Payment Processing (SEV1/SEV2)
+
 If gateway is down but checkout must continue:
 
 ```bash
@@ -123,12 +141,13 @@ curl -X POST http://localhost:8083/api/v1/admin/config/enable-payment-fallback \
   -H "X-Admin-User: oncall@example.com"
 ```
 
-**Note**: This allows checkouts to complete with PENDING payment status. 
+**Note**: This allows checkouts to complete with PENDING payment status.
 Payments must be processed later via batch reconciliation.
 
 **Timeline**: 1 minute
 
 ### Option 4: Rollback Recent Deployment (SEV1)
+
 If issue started after recent deployment:
 
 ```bash
@@ -147,6 +166,7 @@ curl http://payment-cart-service.payment-cart.svc.cluster.local:8083/actuator/he
 ## Recovery Verification
 
 ### 1. Monitor Success Rate
+
 ```bash
 # Watch payment success rate recover
 watch -n 5 'curl -s http://localhost:8083/actuator/prometheus | \
@@ -154,6 +174,7 @@ watch -n 5 'curl -s http://localhost:8083/actuator/prometheus | \
 ```
 
 ### 2. Check Circuit Breaker State
+
 ```bash
 # Verify circuit is CLOSED
 curl http://localhost:8083/actuator/health | \
@@ -161,6 +182,7 @@ curl http://localhost:8083/actuator/health | \
 ```
 
 ### 3. Validate Sample Checkout
+
 ```bash
 # Create test cart
 CART_ID=$(curl -X POST http://localhost:8083/api/v1/carts \
@@ -183,17 +205,21 @@ Expected: HTTP 200/202 with valid checkout token
 ## Post-Incident Actions
 
 ### 1. Process Queued Payments (If Fallback Was Used)
+
 ```bash
 # List pending payment intents
 curl http://localhost:8083/api/v1/admin/payments/pending | jq
 
 # Trigger batch reconciliation
 curl -X POST http://localhost:8083/api/v1/admin/payments/reconcile \
+
   -H "X-Admin-Reason: Processing payments from SEV1 incident ${INCIDENT_ID}" \
   -H "X-Admin-User: oncall@example.com"
+
 ```
 
 ### 2. Restore Normal Circuit Breaker Configuration
+
 If thresholds were relaxed, restore original values:
 
 ```bash
@@ -203,12 +229,14 @@ kubectl rollout restart deployment/payment-cart-service -n payment-cart
 ```
 
 ### 3. Document Incident
+
 - Create postmortem ticket
 - Document root cause
 - Identify preventive actions
 - Update runbook with lessons learned
 
 ### 4. Customer Communication
+
 - Send recovery notification if customers were notified
 - Apologize for any abandoned checkouts
 - Offer support for failed transactions
@@ -220,16 +248,19 @@ kubectl rollout restart deployment/payment-cart-service -n payment-cart
 3. **L3**: CTO → Executive escalation
 
 ## Related Runbooks
+
 - [Outbox Event Replay](./outbox-event-replay.md)
 - [Checkout Saga Restart](./checkout-saga-restart.md)
 - [Database Connection Pool Exhaustion](./database-connection-pool.md)
 
 ## Contacts
-- Payment Team: payment-team@example.com
-- Payment Gateway Support: support@payment-gateway.example.com
+
+- Payment Team: <payment-team@example.com>
+- Payment Gateway Support: <support@payment-gateway.example.com>
 - Incident Commander: +1-555-0100
 
 ## Revision History
+
 | Date | Author | Changes |
 |------|--------|---------|
 | 2025-10-16 | Copilot | Initial version |

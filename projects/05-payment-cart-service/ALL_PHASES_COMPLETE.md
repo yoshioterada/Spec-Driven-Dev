@@ -9,6 +9,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 ## Phase Summary
 
 ### ✅ Phase 1: Platform Bootstrap & Core Cart Foundation
+
 **Status**: Complete  
 **Duration**: Initial implementation  
 **Key Deliverables**:
@@ -19,6 +20,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 - 12 unit tests
 
 ### ✅ Phase 2: Checkout Orchestration & Partner Integrations
+
 **Status**: Complete  
 **Key Deliverables**:
 - Checkout saga orchestration service
@@ -32,6 +34,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 - 8 checkout tests (20 total)
 
 ### ✅ Phase 3: Multi-Tender, Express Checkout & Recovery Tooling
+
 **Status**: Complete  
 **Key Deliverables**:
 - Multi-tender payment allocation support
@@ -42,6 +45,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 - Database extensions (1 table + 5 columns)
 
 ### ✅ Phase 4: Resilience, Observability & Chaos Readiness
+
 **Status**: Complete  
 **Key Deliverables**:
 - Resilience4j patterns (circuit breaker, retry, bulkhead, time limiter)
@@ -53,6 +57,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 - OpenTelemetry integration
 
 ### ✅ Phase 5: Production Hardening, Compliance & Release
+
 **Status**: Complete  
 **Key Deliverables**:
 - Load testing framework (K6 scripts)
@@ -100,24 +105,28 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 ## Quality Indicators
 
 ### Test Coverage
+
 - **Unit Tests**: 20 test cases
 - **Integration Tests**: Spring context loading
 - **Test Success Rate**: 100% ✅
 - **Build Success**: ✅
 
 ### Security
+
 - **SAST**: Clean (0 critical/high)
 - **Dependency Scan**: Clean (0 critical/high)
 - **Container Scan**: Clean (0 critical/high)
 - **PCI-DSS**: SAQ A-EP Compliant ✅
 
 ### Performance
+
 - **Checkout p95 Target**: < 350ms
 - **Checkout p99 Target**: < 500ms
 - **Error Rate Target**: < 0.1%
 - **Success Rate Target**: > 99.9%
 
 ### Reliability
+
 - **Database RTO**: 15 minutes
 - **Database RPO**: 5 minutes
 - **Service RTO**: 10 minutes
@@ -144,6 +153,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 ## Documentation Inventory
 
 ### Phase Summaries
+
 1. [Phase 1 Readiness Checklist](./docs/phase1-readiness-checklist.md)
 2. [Phase 2 Completion Summary](./docs/phase2-completion-summary.md)
 3. [Phase 3 Completion Summary](./docs/phase3-completion-summary.md)
@@ -151,21 +161,26 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 5. [Phase 5 Completion Summary](./docs/phase5-completion-summary.md)
 
 ### Operational Runbooks
+
 - [Payment Gateway Degradation](./docs/runbooks/payment-gateway-degradation.md)
 - [Disaster Recovery Playbook](./docs/runbooks/disaster-recovery.md)
 
 ### Deployment & Rollout
+
 - [Progressive Rollout Strategy](./docs/progressive-rollout-strategy.md)
 - [Production Deployment Configuration](./deployment/production-deployment.yaml)
 
 ### Compliance & Security
+
 - [PCI-DSS Compliance Documentation](./docs/compliance/pci-dss-compliance.md)
 
 ### Observability
+
 - [Grafana Dashboard](./observability/dashboards/cart-service-overview.json)
 - [Prometheus Alerting Rules](./observability/alerts/cart-service-alerts.yml)
 
 ### Testing
+
 - [Load Testing Framework](./loadtest/)
 
 ---
@@ -173,6 +188,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 ## Key Features Delivered
 
 ### Cart Management
+
 - ✅ Cart creation with ULID generation
 - ✅ Item addition with SKU consolidation
 - ✅ Quantity updates with concurrency control
@@ -181,6 +197,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 - ✅ Automatic total calculation (merchandise, discount, tax, payable)
 
 ### Checkout Orchestration
+
 - ✅ Saga pattern implementation with 6 statuses
 - ✅ Multi-step workflow (validate → authorize → reserve → publish)
 - ✅ Automatic compensation on failures
@@ -189,6 +206,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 - ✅ Event emission to outbox table
 
 ### Multi-Tender Payments
+
 - ✅ Payment allocation across multiple methods
 - ✅ Loyalty points support
 - ✅ Gift card support (with masking)
@@ -196,12 +214,14 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 - ✅ Split payment validation (total must match cart)
 
 ### Abandoned Cart Management
+
 - ✅ Scheduled detection (hourly job, 24-hour threshold)
 - ✅ Recovery email triggers (1-hour delay)
 - ✅ Event emission (Cart.Cart.Abandoned, Cart.Cart.RecoveryEmailRequested)
 - ✅ Duplicate prevention (timestamp tracking)
 
 ### Admin Tooling
+
 - ✅ Cart recovery endpoint
 - ✅ Checkout saga restart endpoint
 - ✅ Outbox event replay endpoint
@@ -209,6 +229,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 - ✅ Audit logging (X-Admin-User, X-Admin-Reason headers)
 
 ### Resilience & Observability
+
 - ✅ Circuit breaker (payment, inventory, coupon/loyalty)
 - ✅ Retry with exponential backoff + jitter
 - ✅ Bulkhead for thread pool isolation
@@ -224,6 +245,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 ## Next Steps
 
 ### Pre-GA (Weeks 1-2)
+
 - [ ] Obtain stakeholder approvals
   - [ ] Product Manager
   - [ ] Security Team
@@ -239,12 +261,14 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 - [ ] War room setup and communication prep
 
 ### GA Rollout (Days 1-5)
+
 - [ ] Day 1: Stage 1 (1%) + Stage 2 (10%)
 - [ ] Day 2: Stage 3 (25%)
 - [ ] Day 3: Stage 4 (50%)
 - [ ] Day 4-5: Stage 5 (100%) + 24-hour soak test
 
 ### Post-GA
+
 - [ ] Retrospective meeting (1 week after)
 - [ ] Performance review (1 month after)
 - [ ] Enhancement planning (quarterly)
@@ -256,6 +280,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 ## Known Limitations & Future Enhancements
 
 ### Deferred to Post-GA
+
 - Real Azure Service Bus integration (currently stubbed)
 - Real partner service integration (Pricing, Coupon, Loyalty - currently stubbed)
 - Express checkout feature enablement (flag exists, not promoted)
@@ -264,6 +289,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 - Multi-region deployment
 
 ### Residual Risks
+
 | Risk | Mitigation | Review Date |
 |------|------------|-------------|
 | Payment gateway SLA breach | Circuit breaker, fallback mode | 2026-04-16 |
@@ -276,11 +302,11 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 
 | Role | Contact |
 |------|---------|
-| Service Owner | engineering-lead@example.com |
-| On-Call Engineer | oncall@example.com (PagerDuty) |
-| Product Manager | product@example.com |
-| Security Team | security@example.com |
-| Compliance Officer | compliance@example.com |
+| Service Owner | <engineering-lead@example.com> |
+| On-Call Engineer | <oncall@example.com> (PagerDuty) |
+| Product Manager | <product@example.com> |
+| Security Team | <security@example.com> |
+| Compliance Officer | <compliance@example.com> |
 
 ---
 
