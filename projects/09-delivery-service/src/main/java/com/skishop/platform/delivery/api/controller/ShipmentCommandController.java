@@ -1,9 +1,12 @@
 package com.skishop.platform.delivery.api.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.skishop.platform.delivery.api.dto.*;
 import com.skishop.platform.delivery.application.command.ShipmentApplicationService;
 import com.skishop.platform.delivery.domain.entity.*;
 import com.skishop.platform.delivery.domain.enums.ShipmentStatus;
+import com.skishop.platform.delivery.infrastructure.cache.ShipmentCacheService;
+import com.skishop.platform.delivery.infrastructure.idempotency.IdempotencyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -15,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -29,6 +33,9 @@ import java.util.stream.Collectors;
 public class ShipmentCommandController {
 
     private final ShipmentApplicationService shipmentApplicationService;
+    private final IdempotencyService idempotencyService;
+    private final ShipmentCacheService shipmentCacheService;
+    private final ObjectMapper objectMapper;
 
     /**
      * Create a new shipment.
@@ -47,12 +54,46 @@ public class ShipmentCommandController {
         
         log.info("Received create shipment request for order: {}", request.orderId());
         
-        // TODO: Implement idempotency key checking in Phase 2
+        // Check idempotency
+        if (idempotencyKey != null) {
+            Optional<String> cachedResponse = idempotencyService.getCachedResponse(idempotencyKey);
+            if (cachedResponse.isPresent()) {
+                try {
+                    ShipmentResponse response = objectMapper.readValue(cachedResponse.get(), ShipmentResponse.class);
+                    log.info("Returning cached response for idempotency key: {}", idempotencyKey);
+                    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+                } catch (Exception e) {
+                    log.error("Failed to deserialize cached idempotent response", e);
+                }
+            }
+            
+            // Mark as processing
+            if (!idempotencyService.markAsProcessing(idempotencyKey)) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).build();
+            }
+        }
         
-        Shipment shipment = shipmentApplicationService.createShipment(request);
-        ShipmentResponse response = toShipmentResponse(shipment);
-        
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        try {
+            Shipment shipment = shipmentApplicationService.createShipment(request);
+            ShipmentResponse response = toShipmentResponse(shipment);
+            
+            // Cache the response for idempotency
+            if (idempotencyKey != null) {
+                idempotencyService.storeResponse(idempotencyKey, response);
+                idempotencyService.releaseProcessingLock(idempotencyKey);
+            }
+            
+            // Cache the shipment projection
+            shipmentCacheService.cacheShipment(response.id(), response);
+            
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+            
+        } catch (Exception e) {
+            if (idempotencyKey != null) {
+                idempotencyService.releaseProcessingLock(idempotencyKey);
+            }
+            throw e;
+        }
     }
 
     /**
@@ -93,6 +134,9 @@ public class ShipmentCommandController {
         
         Shipment shipment = shipmentApplicationService.updateShipmentStatus(shipmentId, status);
         ShipmentResponse response = toShipmentResponse(shipment);
+        
+        // Invalidate cache on update
+        shipmentCacheService.invalidateShipment(shipmentId);
         
         return ResponseEntity.ok(response);
     }

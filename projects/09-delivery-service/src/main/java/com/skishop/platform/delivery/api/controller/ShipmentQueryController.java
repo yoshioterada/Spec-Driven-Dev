@@ -4,6 +4,7 @@ import com.skishop.platform.delivery.api.dto.ShipmentResponse;
 import com.skishop.platform.delivery.application.query.ShipmentQueryService;
 import com.skishop.platform.delivery.domain.entity.Shipment;
 import com.skishop.platform.delivery.domain.entity.ShipmentEvent;
+import com.skishop.platform.delivery.infrastructure.cache.ShipmentCacheService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -15,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -29,6 +31,7 @@ import java.util.stream.Collectors;
 public class ShipmentQueryController {
 
     private final ShipmentQueryService shipmentQueryService;
+    private final ShipmentCacheService shipmentCacheService;
 
     /**
      * Get shipment by ID.
@@ -44,8 +47,18 @@ public class ShipmentQueryController {
         
         log.info("Fetching shipment: {}", shipmentId);
         
+        // Try cache first
+        Optional<ShipmentResponse> cached = shipmentCacheService.getCachedShipment(shipmentId);
+        if (cached.isPresent()) {
+            return ResponseEntity.ok(cached.get());
+        }
+        
+        // Cache miss - fetch from database
         Shipment shipment = shipmentQueryService.getShipment(shipmentId);
         ShipmentResponse response = toShipmentResponse(shipment);
+        
+        // Update cache
+        shipmentCacheService.cacheShipment(shipmentId, response);
         
         return ResponseEntity.ok(response);
     }

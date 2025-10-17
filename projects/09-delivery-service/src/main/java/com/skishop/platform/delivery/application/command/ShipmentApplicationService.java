@@ -6,6 +6,7 @@ import com.skishop.platform.delivery.domain.repository.ShipmentRepository;
 import com.skishop.platform.delivery.domain.repository.OutboxMessageRepository;
 import com.skishop.platform.delivery.domain.repository.ShipmentEventRepository;
 import com.skishop.platform.delivery.domain.service.RoutingDomainService;
+import com.skishop.platform.delivery.infrastructure.carrier.CarrierAdapter;
 import com.skishop.platform.delivery.api.dto.CreateShipmentRequest;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -30,6 +31,7 @@ public class ShipmentApplicationService {
     private final OutboxMessageRepository outboxMessageRepository;
     private final ShipmentEventRepository shipmentEventRepository;
     private final RoutingDomainService routingDomainService;
+    private final CarrierAdapter carrierAdapter;
     private final ObjectMapper objectMapper;
 
     /**
@@ -95,15 +97,23 @@ public class ShipmentApplicationService {
         Shipment shipment = shipmentRepository.findById(shipmentId)
             .orElseThrow(() -> new IllegalArgumentException("Shipment not found: " + shipmentId));
         
-        // Update status to ready for label
-        shipment.advanceStatus(ShipmentStatus.READY_FOR_LABEL, Instant.now());
+        // Select carrier and book label
+        String carrierCode = routingDomainService.selectCarrier(shipment.getFulfillmentChannel());
+        CarrierBooking booking = carrierAdapter.bookLabel(shipmentId, shipment.getFulfillmentChannel(), carrierCode);
+        
+        // Associate booking with shipment
+        shipment.assignBooking(booking);
+        
+        // Update status to label generated
+        shipment.advanceStatus(ShipmentStatus.LABEL_GENERATED, Instant.now());
         
         Shipment savedShipment = shipmentRepository.save(shipment);
         
         // Record event and enqueue outbox
-        recordShipmentEvent(shipmentId, "LABEL_REQUESTED", shipment);
+        recordShipmentEvent(shipmentId, "LABEL_GENERATED", shipment);
+        enqueueOutboxMessage("Fulfillment.Shipment.LabelGenerated", savedShipment);
         
-        log.info("Label generation initiated for shipment: {}", shipmentId);
+        log.info("Label generated for shipment: {} with tracking: {}", shipmentId, booking.getTrackingNumber());
         return savedShipment;
     }
 
