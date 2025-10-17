@@ -211,3 +211,12 @@ resilience4j:
 
 
 # Azure Service Bus Configuration
+
+# Scheduled Job Configuration
+  jobs:
+    expiration:
+      cron: "0 0 2 * * *"  # Daily at 2 AM
+    expiration-notification:
+      cron: "0 0 10 * * *"  # Daily at 10 AM
+    reservation-cleanup:
+      interval: 300000  # Every 5 minutes

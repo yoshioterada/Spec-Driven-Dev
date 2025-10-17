@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.slf4j.MDC;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -33,10 +34,23 @@ public class LoyaltyQueryResource {
     @GetMapping("/customers/{customerId}/balance")
     @PreAuthorize("hasAuthority('SCOPE_loyalty.read')")
     @Operation(summary = "Get customer loyalty balance", description = "Retrieves the current points balance and tier for a customer")
-    public ResponseEntity<LoyaltyBalanceDto> getBalance(@PathVariable String customerId) {
-        return ledgerService.getBalance(customerId)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<LoyaltyBalanceDto> getBalance(
+            @PathVariable String customerId,
+            @RequestHeader(value = "X-Correlation-ID", required = false) String correlationId,
+            @RequestHeader(value = "X-Trace-ID", required = false) String traceId) {
+        
+        // Set MDC for logging context
+        if (correlationId != null) MDC.put("correlationId", correlationId);
+        if (traceId != null) MDC.put("traceId", traceId);
+        MDC.put("customerId", customerId);
+        
+        try {
+            return ledgerService.getBalance(customerId)
+                    .map(ResponseEntity::ok)
+                    .orElse(ResponseEntity.notFound().build());
+        } finally {
+            MDC.clear();
+        }
     }
 
     @GetMapping("/customers/{customerId}/journal")

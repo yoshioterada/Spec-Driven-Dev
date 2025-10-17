@@ -23,6 +23,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -66,71 +67,99 @@ public class LedgerApplicationService {
 
     @Transactional
     public void accruePoints(String customerId, AccrualRequest request, String performedBy) {
+        long startTime = System.currentTimeMillis();
         logger.info("Accruing {} points for customer {}", request.getPoints(), customerId);
 
-        // Lock and get or create balance
-        PointsBalance balance = balanceRepository.findByCustomerIdForUpdate(customerId)
-                .orElseGet(() -> {
-                    PointsBalance newBalance = new PointsBalance(customerId);
-                    return balanceRepository.save(newBalance);
-                });
+        try {
+            // Lock and get or create balance
+            PointsBalance balance = balanceRepository.findByCustomerIdForUpdate(customerId)
+                    .orElseGet(() -> {
+                        PointsBalance newBalance = new PointsBalance(customerId);
+                        return balanceRepository.save(newBalance);
+                    });
 
-        // Create journal entry with checksum chaining
-        PointsJournal journal = ledgerDomainService.createJournalWithChecksum(
-                customerId,
-                JournalType.ACCRUAL,
-                request.getPoints(),
-                request.getReferenceId(),
-                request.getReason(),
-                performedBy
-        );
-        journalRepository.save(journal);
+            // Create journal entry with checksum chaining
+            PointsJournal journal = ledgerDomainService.createJournalWithChecksum(
+                    customerId,
+                    JournalType.ACCRUAL,
+                    request.getPoints(),
+                    request.getReferenceId(),
+                    request.getReason(),
+                    performedBy
+            );
+            journalRepository.save(journal);
 
-        // Update balance
-        balance.accruePoints(request.getPoints());
-        balanceRepository.save(balance);
+            // Record journal entry metric
+            metricsService.recordJournalEntry("ACCRUAL");
 
-        // Create outbox event
-        createAccrualEvent(journal.getId(), customerId, request.getPoints(), balance.getAvailablePoints(), balance.getTier());
+            // Update balance
+            balance.accruePoints(request.getPoints());
+            balanceRepository.save(balance);
 
-        // Update cache after mutation
-        LoyaltyBalanceDto balanceDto = new LoyaltyBalanceDto(
-                customerId,
-                balance.getAvailablePoints(),
-                balance.getReservedPoints(),
-                balance.getTier(),
-                balance.getUpdatedAt()
-        );
-        cacheService.updateAfterMutation(customerId, balanceDto);
+            // Create outbox event
+            createAccrualEvent(journal.getId(), customerId, request.getPoints(), balance.getAvailablePoints(), balance.getTier());
 
-        logger.info("Successfully accrued {} points for customer {}, new balance: {}", 
-                request.getPoints(), customerId, balance.getAvailablePoints());
+            // Update cache after mutation
+            LoyaltyBalanceDto balanceDto = new LoyaltyBalanceDto(
+                    customerId,
+                    balance.getAvailablePoints(),
+                    balance.getReservedPoints(),
+                    balance.getTier(),
+                    balance.getUpdatedAt()
+            );
+            cacheService.updateAfterMutation(customerId, balanceDto);
+
+            // Record success metric
+            Duration duration = Duration.ofMillis(System.currentTimeMillis() - startTime);
+            metricsService.recordAccrualLatency(duration, "success");
+
+            logger.info("Successfully accrued {} points for customer {}, new balance: {}", 
+                    request.getPoints(), customerId, balance.getAvailablePoints());
+        } catch (Exception e) {
+            // Record failure metric
+            Duration duration = Duration.ofMillis(System.currentTimeMillis() - startTime);
+            metricsService.recordAccrualLatency(duration, "failure");
+            throw e;
+        }
     }
 
     @Transactional(readOnly = true)
     public Optional<LoyaltyBalanceDto> getBalance(String customerId) {
-        // Try cache first
-        Optional<LoyaltyBalanceDto> cached = cacheService.getBalance(customerId);
-        if (cached.isPresent()) {
-            return cached;
+        long startTime = System.currentTimeMillis();
+        
+        try {
+            // Try cache first
+            Optional<LoyaltyBalanceDto> cached = cacheService.getBalance(customerId);
+            if (cached.isPresent()) {
+                Duration duration = Duration.ofMillis(System.currentTimeMillis() - startTime);
+                metricsService.recordBalanceQueryLatency(duration);
+                return cached;
+            }
+            
+            // Fallback to database
+            Optional<LoyaltyBalanceDto> fromDb = balanceRepository.findByCustomerId(customerId)
+                    .map(balance -> {
+                        LoyaltyBalanceDto dto = new LoyaltyBalanceDto(
+                                balance.getCustomerId(),
+                                balance.getAvailablePoints(),
+                                balance.getReservedPoints(),
+                                balance.getTier(),
+                                balance.getUpdatedAt()
+                        );
+                        // Cache for next time
+                        cacheService.cacheBalance(customerId, dto);
+                        return dto;
+                    });
+            
+            Duration duration = Duration.ofMillis(System.currentTimeMillis() - startTime);
+            metricsService.recordBalanceQueryLatency(duration);
+            
+            return fromDb;
+        } catch (Exception e) {
+            Duration duration = Duration.ofMillis(System.currentTimeMillis() - startTime);
+            metricsService.recordBalanceQueryLatency(duration);
+            throw e;
         }
-        
-        // Fallback to database
-        Optional<LoyaltyBalanceDto> fromDb = balanceRepository.findByCustomerId(customerId)
-                .map(balance -> {
-                    LoyaltyBalanceDto dto = new LoyaltyBalanceDto(
-                            balance.getCustomerId(),
-                            balance.getAvailablePoints(),
-                            balance.getReservedPoints(),
-                            balance.getTier(),
-                            balance.getUpdatedAt()
-                    );
-                    // Cache for next time
-                    cacheService.cacheBalance(customerId, dto);
-                    return dto;
-                });
-        
-        return fromDb;
     }
 
     @Transactional(readOnly = true)
@@ -151,41 +180,53 @@ public class LedgerApplicationService {
 
     @Transactional
     public RedemptionTokenDto reservePoints(String customerId, RedemptionRequest request) {
+        long startTime = System.currentTimeMillis();
         logger.info("Reserving {} points for customer {}", request.getPoints(), customerId);
 
-        // Lock and get balance
-        PointsBalance balance = balanceRepository.findByCustomerIdForUpdate(customerId)
-                .orElseThrow(() -> new IllegalStateException("Customer balance not found"));
+        try {
+            // Lock and get balance
+            PointsBalance balance = balanceRepository.findByCustomerIdForUpdate(customerId)
+                    .orElseThrow(() -> new IllegalStateException("Customer balance not found"));
 
-        // Check if sufficient points available
-        if (balance.getAvailablePoints() < request.getPoints()) {
-            throw new IllegalStateException("Insufficient points available");
+            // Check if sufficient points available
+            if (balance.getAvailablePoints() < request.getPoints()) {
+                metricsService.recordReservationFailure("insufficient_points");
+                throw new IllegalStateException("Insufficient points available");
+            }
+
+            // Create reservation
+            String reservationId = UlidCreator.getMonotonicUlid().toLowerCase();
+            OffsetDateTime expiresAt = OffsetDateTime.now().plusSeconds(request.getTtlSeconds());
+            
+            PointsReservation reservation = new PointsReservation(
+                    reservationId, 
+                    customerId, 
+                    request.getPoints(), 
+                    request.getCartId(), 
+                    expiresAt
+            );
+            reservationRepository.save(reservation);
+
+            // Reserve points in balance
+            balance.reservePoints(request.getPoints());
+            balanceRepository.save(balance);
+
+            // Create outbox event
+            createReservationEvent(reservationId, customerId, request.getPoints(), request.getCartId(), expiresAt);
+
+            // Record success metric
+            Duration duration = Duration.ofMillis(System.currentTimeMillis() - startTime);
+            metricsService.recordRedemptionLatency(duration, "reserve", "success");
+
+            logger.info("Successfully reserved {} points for customer {}, reservation ID: {}", 
+                    request.getPoints(), customerId, reservationId);
+
+            return new RedemptionTokenDto(reservationId, customerId, request.getPoints(), expiresAt);
+        } catch (Exception e) {
+            Duration duration = Duration.ofMillis(System.currentTimeMillis() - startTime);
+            metricsService.recordRedemptionLatency(duration, "reserve", "failure");
+            throw e;
         }
-
-        // Create reservation
-        String reservationId = UlidCreator.getMonotonicUlid().toLowerCase();
-        OffsetDateTime expiresAt = OffsetDateTime.now().plusSeconds(request.getTtlSeconds());
-        
-        PointsReservation reservation = new PointsReservation(
-                reservationId, 
-                customerId, 
-                request.getPoints(), 
-                request.getCartId(), 
-                expiresAt
-        );
-        reservationRepository.save(reservation);
-
-        // Reserve points in balance
-        balance.reservePoints(request.getPoints());
-        balanceRepository.save(balance);
-
-        // Create outbox event
-        createReservationEvent(reservationId, customerId, request.getPoints(), request.getCartId(), expiresAt);
-
-        logger.info("Successfully reserved {} points for customer {}, reservation ID: {}", 
-                request.getPoints(), customerId, reservationId);
-
-        return new RedemptionTokenDto(reservationId, customerId, request.getPoints(), expiresAt);
     }
 
     @Transactional
