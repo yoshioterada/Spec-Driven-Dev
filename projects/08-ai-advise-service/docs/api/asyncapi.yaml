@@ -1,0 +1,259 @@
+asyncapi: 3.0.0
+info:
+  title: AI Advise Service - Recommendation Events
+  version: 1.0.0
+  description: |
+    AsyncAPI specification for events published by the AI Advise Service.
+    These events notify downstream consumers about recommendation generation,
+    profile updates, and inference telemetry.
+  contact:
+    name: AI Advise Service Team
+    email: ai-advise@skishop.platform
+
+servers:
+  production:
+    host: skishop-servicebus.servicebus.windows.net
+    protocol: amqp
+    description: Azure Service Bus Production
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: recommendation.telemetry.v1
+          type: topic
+          durable: true
+
+channels:
+  recommendation/suggestion:
+    address: recommendation.suggestion.generated
+    messages:
+      SuggestionGenerated:
+        $ref: '#/components/messages/RecommendationSuggestionGenerated'
+    description: Channel for recommendation suggestion events
+    bindings:
+      amqp:
+        is: routingKey
+        queue:
+          exclusive: false
+          durable: true
+
+  recommendation/inference:
+    address: recommendation.inference.logged
+    messages:
+      InferenceLogged:
+        $ref: '#/components/messages/RecommendationModelInferenceLogged'
+    description: Channel for inference telemetry events
+
+  recommendation/profile:
+    address: recommendation.profile.updated
+    messages:
+      ProfileUpdated:
+        $ref: '#/components/messages/RecommendationModelProfileUpdated'
+    description: Channel for profile update events
+
+operations:
+  publishRecommendationSuggestion:
+    action: send
+    channel:
+      $ref: '#/channels/recommendation~1suggestion'
+    summary: Publish a recommendation suggestion event
+    description: |
+      Published when a recommendation is generated for a customer.
+      Contains the recommended SKUs, confidence scores, and context.
+
+  publishInferenceLog:
+    action: send
+    channel:
+      $ref: '#/channels/recommendation~1inference'
+    summary: Publish an inference telemetry event
+    description: |
+      Published after each recommendation generation to track
+      performance metrics, latency, and model behavior.
+
+  publishProfileUpdate:
+    action: send
+    channel:
+      $ref: '#/channels/recommendation~1profile'
+    summary: Publish a profile update event
+    description: |
+      Published when a customer recommendation profile is
+      enriched with new behavioral signals.
+
+components:
+  messages:
+    RecommendationSuggestionGenerated:
+      name: Recommendation.Suggestion.Generated
+      title: Recommendation Suggestion Generated
+      summary: A new recommendation has been generated for a customer
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/SuggestionGeneratedPayload'
+      headers:
+        $ref: '#/components/schemas/EventEnvelope'
+
+    RecommendationModelInferenceLogged:
+      name: Recommendation.Model.InferenceLogged
+      title: Recommendation Inference Logged
+      summary: Inference telemetry has been captured
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/InferenceLoggedPayload'
+      headers:
+        $ref: '#/components/schemas/EventEnvelope'
+
+    RecommendationModelProfileUpdated:
+      name: Recommendation.Model.ProfileUpdated
+      title: Recommendation Profile Updated
+      summary: A customer profile has been enriched
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ProfileUpdatedPayload'
+      headers:
+        $ref: '#/components/schemas/EventEnvelope'
+
+  schemas:
+    EventEnvelope:
+      type: object
+      required:
+        - id
+        - type
+        - occurred_at
+        - producer
+        - schema_version
+        - correlation_id
+        - trace_id
+      properties:
+        id:
+          type: string
+          format: ulid
+          description: Unique event identifier (ULID)
+        type:
+          type: string
+          description: Event type in format Context.Aggregate.PastTense
+        occurred_at:
+          type: string
+          format: date-time
+          description: Event timestamp in ISO8601 UTC
+        producer:
+          type: string
+          description: Service that produced the event
+          const: ai-advise-service
+        schema_version:
+          type: string
+          description: Event schema version
+          pattern: '^v\d+$'
+        correlation_id:
+          type: string
+          format: ulid
+          description: Correlation ID for distributed tracing
+        trace_id:
+          type: string
+          description: OpenTelemetry trace ID
+        x-event-signature:
+          type: string
+          description: HMAC-SHA256 signature for event integrity
+        x-event-key-id:
+          type: string
+          description: Active signing key identifier
+
+    SuggestionGeneratedPayload:
+      type: object
+      required:
+        - recommendationId
+        - profileId
+        - recommendedSkuIds
+        - confidence
+        - fallbackUsed
+        - generatedAt
+      properties:
+        recommendationId:
+          type: string
+          format: ulid
+          description: Unique recommendation identifier
+        profileId:
+          type: string
+          format: ulid
+          description: Customer profile identifier
+        recommendedSkuIds:
+          type: array
+          items:
+            type: string
+          description: List of recommended product SKUs
+          minItems: 1
+          maxItems: 10
+        confidence:
+          type: number
+          format: double
+          minimum: 0.0
+          maximum: 1.0
+          description: Confidence score for the recommendations
+        fallbackUsed:
+          type: boolean
+          description: True if fallback strategy was used
+        cartId:
+          type: string
+          description: Associated shopping cart ID
+        generatedAt:
+          type: string
+          format: date-time
+          description: Timestamp when recommendations were generated
+
+    InferenceLoggedPayload:
+      type: object
+      required:
+        - inferenceId
+        - profileId
+        - latencyMs
+        - fallbackUsed
+        - confidence
+        - timestamp
+      properties:
+        inferenceId:
+          type: string
+          format: ulid
+          description: Unique inference identifier
+        profileId:
+          type: string
+          format: ulid
+          description: Customer profile identifier
+        latencyMs:
+          type: integer
+          format: int64
+          description: Inference latency in milliseconds
+        fallbackUsed:
+          type: boolean
+          description: True if fallback strategy was used
+        confidence:
+          type: number
+          format: double
+          description: Recommendation confidence score
+        timestamp:
+          type: string
+          format: date-time
+          description: Inference timestamp
+
+    ProfileUpdatedPayload:
+      type: object
+      required:
+        - profileId
+        - customerHash
+        - eventTrigger
+      properties:
+        profileId:
+          type: string
+          format: ulid
+          description: Profile identifier
+        customerHash:
+          type: string
+          description: Hashed customer identifier (SHA-256)
+        eventTrigger:
+          type: string
+          description: Event that triggered the profile update
+          enum:
+            - ORDER_CREATED
+            - LOYALTY_POINTS_ACCRUED
+            - CAMPAIGN_COUPON_ISSUED
+        correlationId:
+          type: string
+          format: ulid
+          description: Correlation ID from triggering event
