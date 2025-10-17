@@ -5,6 +5,7 @@ import com.skishop.platform.coupon.domain.Coupon;
 import com.skishop.platform.coupon.domain.CouponStatus;
 import com.skishop.platform.coupon.infrastructure.outbox.OutboxEvent;
 import com.skishop.platform.coupon.infrastructure.outbox.OutboxEventRepository;
+import com.skishop.platform.coupon.observability.MetricsService;
 import com.skishop.platform.coupon.repository.CouponRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,13 +25,16 @@ public class CouponExpirationJob {
     private final CouponRepository couponRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
+    private final MetricsService metricsService;
 
     public CouponExpirationJob(CouponRepository couponRepository,
                               OutboxEventRepository outboxEventRepository,
-                              ObjectMapper objectMapper) {
+                              ObjectMapper objectMapper,
+                              MetricsService metricsService) {
         this.couponRepository = couponRepository;
         this.outboxEventRepository = outboxEventRepository;
         this.objectMapper = objectMapper;
+        this.metricsService = metricsService;
     }
 
     @Scheduled(cron = "0 0 * * * *") // Every hour
@@ -57,6 +61,7 @@ public class CouponExpirationJob {
         }
         
         if (!expiredCoupons.isEmpty()) {
+            metricsService.recordCouponExpired(expiredCoupons.size());
             logger.info("Expired {} coupons", expiredCoupons.size());
         }
     }

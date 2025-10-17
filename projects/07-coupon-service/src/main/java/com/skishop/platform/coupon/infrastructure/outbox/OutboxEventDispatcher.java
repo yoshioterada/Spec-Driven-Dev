@@ -1,5 +1,6 @@
 package com.skishop.platform.coupon.infrastructure.outbox;
 
+import com.skishop.platform.coupon.observability.MetricsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -16,9 +17,12 @@ public class OutboxEventDispatcher {
     private static final int BATCH_SIZE = 10;
 
     private final OutboxEventRepository outboxEventRepository;
+    private final MetricsService metricsService;
 
-    public OutboxEventDispatcher(OutboxEventRepository outboxEventRepository) {
+    public OutboxEventDispatcher(OutboxEventRepository outboxEventRepository,
+                                MetricsService metricsService) {
         this.outboxEventRepository = outboxEventRepository;
+        this.metricsService = metricsService;
     }
 
     @Scheduled(fixedDelay = 5000) // Run every 5 seconds
@@ -31,6 +35,9 @@ public class OutboxEventDispatcher {
         }
         
         logger.info("Dispatching {} pending outbox events", pendingEvents.size());
+        
+        // Track backlog
+        metricsService.recordOutboxBacklog(pendingEvents.size());
         
         for (OutboxEvent event : pendingEvents) {
             try {

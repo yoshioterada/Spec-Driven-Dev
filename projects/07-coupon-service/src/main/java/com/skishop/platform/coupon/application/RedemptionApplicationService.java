@@ -5,6 +5,7 @@ import com.skishop.platform.coupon.domain.*;
 import com.skishop.platform.coupon.dto.RedeemCouponRequest;
 import com.skishop.platform.coupon.infrastructure.outbox.OutboxEvent;
 import com.skishop.platform.coupon.infrastructure.outbox.OutboxEventRepository;
+import com.skishop.platform.coupon.observability.MetricsService;
 import com.skishop.platform.coupon.repository.*;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.slf4j.Logger;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class RedemptionApplicationService {
@@ -27,6 +29,7 @@ public class RedemptionApplicationService {
     private final BudgetDomainService budgetDomainService;
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
+    private final MetricsService metricsService;
 
     public RedemptionApplicationService(
             CouponRepository couponRepository,
@@ -34,65 +37,76 @@ public class RedemptionApplicationService {
             CampaignRepository campaignRepository,
             BudgetDomainService budgetDomainService,
             OutboxEventRepository outboxEventRepository,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            MetricsService metricsService) {
         this.couponRepository = couponRepository;
         this.couponRedemptionRepository = couponRedemptionRepository;
         this.campaignRepository = campaignRepository;
         this.budgetDomainService = budgetDomainService;
         this.outboxEventRepository = outboxEventRepository;
         this.objectMapper = objectMapper;
+        this.metricsService = metricsService;
     }
 
     @Transactional
     public void redeemCoupon(RedeemCouponRequest request) {
-        logger.info("Redeeming coupon: {} for order: {}", request.couponCode(), request.orderId());
+        long startTime = System.nanoTime();
+        
+        try {
+            logger.info("Redeeming coupon: {} for order: {}", request.couponCode(), request.orderId());
 
-        String codeHash = DigestUtils.sha256Hex(request.couponCode());
-        Coupon coupon = couponRepository.findByCodeHash(codeHash)
-            .orElseThrow(() -> new RuntimeException("Coupon not found: " + request.couponCode()));
+            String codeHash = DigestUtils.sha256Hex(request.couponCode());
+            Coupon coupon = couponRepository.findByCodeHash(codeHash)
+                .orElseThrow(() -> new RuntimeException("Coupon not found: " + request.couponCode()));
 
-        // Validate coupon status
-        if (coupon.getStatus() != CouponStatus.ACTIVE) {
-            throw new RuntimeException("Coupon is not active: " + coupon.getStatus());
+            // Validate coupon status
+            if (coupon.getStatus() != CouponStatus.ACTIVE) {
+                throw new RuntimeException("Coupon is not active: " + coupon.getStatus());
+            }
+
+            // Check expiration
+            if (coupon.getExpiresAt().isBefore(OffsetDateTime.now())) {
+                throw new RuntimeException("Coupon has expired");
+            }
+
+            // Reserve budget
+            if (!budgetDomainService.reserveBudget(coupon.getCampaignId(), request.discountValue())) {
+                metricsService.recordBudgetExceeded(coupon.getCampaignId());
+                throw new RuntimeException("Campaign budget exceeded");
+            }
+
+            // Check redemption limit
+            if (budgetDomainService.hasReachedRedemptionLimit(coupon.getCampaignId())) {
+                budgetDomainService.releaseBudget(coupon.getCampaignId(), request.discountValue());
+                throw new RuntimeException("Campaign redemption limit reached");
+            }
+
+            // Update coupon status
+            coupon.setStatus(CouponStatus.REDEEMED);
+            couponRepository.save(coupon);
+
+            // Create redemption record
+            CouponRedemption redemption = new CouponRedemption();
+            redemption.setCouponId(coupon.getId());
+            redemption.setOrderId(request.orderId());
+            redemption.setCustomerId(request.customerId());
+            redemption.setDiscountValue(request.discountValue());
+            redemption.setRedeemedAt(OffsetDateTime.now());
+            redemption.setStatus(RedemptionStatus.CONFIRMED);
+            couponRedemptionRepository.save(redemption);
+
+            // Increment redemption count
+            budgetDomainService.incrementRedemptionCount(coupon.getCampaignId());
+
+            // Publish event
+            publishCouponRedeemedEvent(coupon, redemption);
+
+            metricsService.recordCouponRedeemed();
+            logger.info("Coupon redeemed successfully: {}", coupon.getId());
+        } finally {
+            long duration = System.nanoTime() - startTime;
+            metricsService.recordRedemptionLatency(duration, TimeUnit.NANOSECONDS);
         }
-
-        // Check expiration
-        if (coupon.getExpiresAt().isBefore(OffsetDateTime.now())) {
-            throw new RuntimeException("Coupon has expired");
-        }
-
-        // Reserve budget
-        if (!budgetDomainService.reserveBudget(coupon.getCampaignId(), request.discountValue())) {
-            throw new RuntimeException("Campaign budget exceeded");
-        }
-
-        // Check redemption limit
-        if (budgetDomainService.hasReachedRedemptionLimit(coupon.getCampaignId())) {
-            budgetDomainService.releaseBudget(coupon.getCampaignId(), request.discountValue());
-            throw new RuntimeException("Campaign redemption limit reached");
-        }
-
-        // Update coupon status
-        coupon.setStatus(CouponStatus.REDEEMED);
-        couponRepository.save(coupon);
-
-        // Create redemption record
-        CouponRedemption redemption = new CouponRedemption();
-        redemption.setCouponId(coupon.getId());
-        redemption.setOrderId(request.orderId());
-        redemption.setCustomerId(request.customerId());
-        redemption.setDiscountValue(request.discountValue());
-        redemption.setRedeemedAt(OffsetDateTime.now());
-        redemption.setStatus(RedemptionStatus.CONFIRMED);
-        couponRedemptionRepository.save(redemption);
-
-        // Increment redemption count
-        budgetDomainService.incrementRedemptionCount(coupon.getCampaignId());
-
-        // Publish event
-        publishCouponRedeemedEvent(coupon, redemption);
-
-        logger.info("Coupon redeemed successfully: {}", coupon.getId());
     }
 
     @Transactional
@@ -139,6 +153,7 @@ public class RedemptionApplicationService {
         // Publish event
         publishCouponRevokedEvent(coupon, null, reason);
 
+        metricsService.recordCouponRevoked();
         logger.info("Coupon revoked: {}", couponId);
     }
 

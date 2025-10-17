@@ -4,7 +4,8 @@ import com.skishop.platform.coupon.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.support.NoOpCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
@@ -25,6 +26,11 @@ class CouponServiceApplicationTests {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
             return http.build();
+        }
+
+        @Bean
+        public CacheManager cacheManager() {
+            return new NoOpCacheManager();
         }
     }
 

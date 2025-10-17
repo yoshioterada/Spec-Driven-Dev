@@ -87,9 +87,22 @@ This phase includes:
 - ✅ Coupon expiration job with event publishing
 - ✅ Campaign.Coupon.Redeemed, Campaign.Coupon.Revoked, and Campaign.Coupon.Expired events
 
+## Phase 4 Implementation (In Progress)
+
+This phase includes:
+
+- ✅ Resilience4j configuration for circuit breakers, retries, bulkheads, and rate limiting
+- ✅ Comprehensive metrics service with Micrometer
+- ✅ Rate limiting service using Redis for fraud prevention
+- ✅ Metrics instrumentation in coupon issuance, validation, and redemption flows
+- ✅ Outbox backlog monitoring
+- ⚠️ Test configuration needs refinement for Redis/Cache dependencies
+- ⏳ Grafana dashboards (pending)
+- ⏳ Chaos engineering tests (pending)
+
 ## Upcoming Phases
 
-- **Phase 4**: Resilience patterns, observability, fraud detection
+- **Phase 4**: Additional resilience patterns, complete observability, fraud detection (in progress - base infrastructure complete)
 - **Phase 5**: Production hardening, load testing, progressive rollout
 
 ## API Endpoints

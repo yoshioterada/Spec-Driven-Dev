@@ -4,6 +4,8 @@ import com.skishop.platform.coupon.domain.*;
 import com.skishop.platform.coupon.dto.*;
 import com.skishop.platform.coupon.infrastructure.outbox.OutboxEvent;
 import com.skishop.platform.coupon.infrastructure.outbox.OutboxEventRepository;
+import com.skishop.platform.coupon.observability.MetricsService;
+import com.skishop.platform.coupon.observability.RateLimitService;
 import com.skishop.platform.coupon.repository.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.codec.digest.DigestUtils;
@@ -13,9 +15,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class CouponApplicationService {
@@ -30,6 +34,8 @@ public class CouponApplicationService {
     private final CampaignRepository campaignRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
+    private final MetricsService metricsService;
+    private final RateLimitService rateLimitService;
     private final Random random;
 
     public CouponApplicationService(
@@ -38,59 +44,71 @@ public class CouponApplicationService {
             CouponRedemptionRepository couponRedemptionRepository,
             CampaignRepository campaignRepository,
             OutboxEventRepository outboxEventRepository,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            MetricsService metricsService,
+            RateLimitService rateLimitService) {
         this.couponRepository = couponRepository;
         this.couponCustomerRepository = couponCustomerRepository;
         this.couponRedemptionRepository = couponRedemptionRepository;
         this.campaignRepository = campaignRepository;
         this.outboxEventRepository = outboxEventRepository;
         this.objectMapper = objectMapper;
+        this.metricsService = metricsService;
+        this.rateLimitService = rateLimitService;
         this.random = new Random();
     }
 
     @Transactional
     public CouponDto issueCoupon(IssueCouponRequest request) {
-        logger.info("Issuing coupon for campaign: {}", request.campaignId());
+        long startTime = System.nanoTime();
         
-        // Validate campaign exists and is active
-        Campaign campaign = campaignRepository.findById(request.campaignId())
-            .orElseThrow(() -> new RuntimeException("Campaign not found: " + request.campaignId()));
-        
-        if (campaign.getStatus() != CampaignStatus.ACTIVE) {
-            throw new RuntimeException("Campaign is not active: " + campaign.getStatus());
+        try {
+            logger.info("Issuing coupon for campaign: {}", request.campaignId());
+            
+            // Validate campaign exists and is active
+            Campaign campaign = campaignRepository.findById(request.campaignId())
+                .orElseThrow(() -> new RuntimeException("Campaign not found: " + request.campaignId()));
+            
+            if (campaign.getStatus() != CampaignStatus.ACTIVE) {
+                throw new RuntimeException("Campaign is not active: " + campaign.getStatus());
+            }
+            
+            // Generate unique coupon code
+            String code = generateCouponCode();
+            String codeHash = DigestUtils.sha256Hex(code);
+            
+            // Create coupon
+            Coupon coupon = new Coupon();
+            coupon.setCampaignId(request.campaignId());
+            coupon.setCode(code);
+            coupon.setCodeHash(codeHash);
+            coupon.setType(request.type());
+            coupon.setDiscountType(request.discountType());
+            coupon.setDiscountValue(request.discountValue());
+            coupon.setMinPurchaseAmount(request.minPurchaseAmount());
+            coupon.setMaxDiscountAmount(request.maxDiscountAmount());
+            coupon.setIssuedAt(OffsetDateTime.now());
+            coupon.setExpiresAt(request.expiresAt());
+            coupon.setMetadata(request.metadata());
+            
+            Coupon saved = couponRepository.save(coupon);
+            
+            // Assign to customer if provided
+            if (request.customerId() != null && !request.customerId().isBlank()) {
+                assignCouponToCustomer(saved.getId(), request.customerId());
+            }
+            
+            // Publish event
+            publishCouponIssuedEvent(saved, request.customerId());
+            
+            metricsService.recordCouponIssued();
+            logger.info("Coupon issued with ID: {}", saved.getId());
+            
+            return mapToDto(saved);
+        } finally {
+            long duration = System.nanoTime() - startTime;
+            metricsService.recordIssuanceLatency(duration, TimeUnit.NANOSECONDS);
         }
-        
-        // Generate unique coupon code
-        String code = generateCouponCode();
-        String codeHash = DigestUtils.sha256Hex(code);
-        
-        // Create coupon
-        Coupon coupon = new Coupon();
-        coupon.setCampaignId(request.campaignId());
-        coupon.setCode(code);
-        coupon.setCodeHash(codeHash);
-        coupon.setType(request.type());
-        coupon.setDiscountType(request.discountType());
-        coupon.setDiscountValue(request.discountValue());
-        coupon.setMinPurchaseAmount(request.minPurchaseAmount());
-        coupon.setMaxDiscountAmount(request.maxDiscountAmount());
-        coupon.setIssuedAt(OffsetDateTime.now());
-        coupon.setExpiresAt(request.expiresAt());
-        coupon.setMetadata(request.metadata());
-        
-        Coupon saved = couponRepository.save(coupon);
-        
-        // Assign to customer if provided
-        if (request.customerId() != null && !request.customerId().isBlank()) {
-            assignCouponToCustomer(saved.getId(), request.customerId());
-        }
-        
-        // Publish event
-        publishCouponIssuedEvent(saved, request.customerId());
-        
-        logger.info("Coupon issued with ID: {}", saved.getId());
-        
-        return mapToDto(saved);
     }
 
     @Transactional
@@ -111,36 +129,54 @@ public class CouponApplicationService {
 
     @Transactional(readOnly = true)
     public ValidationResultDto validateCoupon(ValidateCouponRequest request) {
-        logger.debug("Validating coupon: {}", request.couponCode());
+        long startTime = System.nanoTime();
         
-        String codeHash = DigestUtils.sha256Hex(request.couponCode());
-        
-        Coupon coupon = couponRepository.findByCodeHash(codeHash).orElse(null);
-        
-        if (coupon == null) {
-            return new ValidationResultDto(false, null, BigDecimal.ZERO, "Coupon not found");
+        try {
+            logger.debug("Validating coupon: {}", request.couponCode());
+            
+            // Check rate limit
+            if (!rateLimitService.checkCustomerRateLimit(request.customerId(), 100, Duration.ofMinutes(1))) {
+                metricsService.recordValidationFailure("rate_limit_exceeded");
+                return new ValidationResultDto(false, null, BigDecimal.ZERO, "Rate limit exceeded");
+            }
+            
+            String codeHash = DigestUtils.sha256Hex(request.couponCode());
+            
+            Coupon coupon = couponRepository.findByCodeHash(codeHash).orElse(null);
+            
+            if (coupon == null) {
+                metricsService.recordValidationFailure("coupon_not_found");
+                return new ValidationResultDto(false, null, BigDecimal.ZERO, "Coupon not found");
+            }
+            
+            if (coupon.getStatus() != CouponStatus.ACTIVE) {
+                metricsService.recordValidationFailure("coupon_not_active");
+                return new ValidationResultDto(false, coupon.getId(), BigDecimal.ZERO, 
+                    "Coupon is not active: " + coupon.getStatus());
+            }
+            
+            if (coupon.getExpiresAt().isBefore(OffsetDateTime.now())) {
+                metricsService.recordValidationFailure("coupon_expired");
+                return new ValidationResultDto(false, coupon.getId(), BigDecimal.ZERO, "Coupon has expired");
+            }
+            
+            // Check minimum purchase amount
+            if (coupon.getMinPurchaseAmount() != null && 
+                request.cartTotal().compareTo(coupon.getMinPurchaseAmount()) < 0) {
+                metricsService.recordValidationFailure("min_purchase_not_met");
+                return new ValidationResultDto(false, coupon.getId(), BigDecimal.ZERO, 
+                    "Minimum purchase amount not met: " + coupon.getMinPurchaseAmount());
+            }
+            
+            // Calculate discount
+            BigDecimal discountAmount = calculateDiscount(coupon, request.cartTotal());
+            
+            metricsService.recordValidationSuccess();
+            return new ValidationResultDto(true, coupon.getId(), discountAmount, "Coupon is valid");
+        } finally {
+            long duration = System.nanoTime() - startTime;
+            metricsService.recordValidationLatency(duration, TimeUnit.NANOSECONDS);
         }
-        
-        if (coupon.getStatus() != CouponStatus.ACTIVE) {
-            return new ValidationResultDto(false, coupon.getId(), BigDecimal.ZERO, 
-                "Coupon is not active: " + coupon.getStatus());
-        }
-        
-        if (coupon.getExpiresAt().isBefore(OffsetDateTime.now())) {
-            return new ValidationResultDto(false, coupon.getId(), BigDecimal.ZERO, "Coupon has expired");
-        }
-        
-        // Check minimum purchase amount
-        if (coupon.getMinPurchaseAmount() != null && 
-            request.cartTotal().compareTo(coupon.getMinPurchaseAmount()) < 0) {
-            return new ValidationResultDto(false, coupon.getId(), BigDecimal.ZERO, 
-                "Minimum purchase amount not met: " + coupon.getMinPurchaseAmount());
-        }
-        
-        // Calculate discount
-        BigDecimal discountAmount = calculateDiscount(coupon, request.cartTotal());
-        
-        return new ValidationResultDto(true, coupon.getId(), discountAmount, "Coupon is valid");
     }
 
     @Transactional(readOnly = true)
