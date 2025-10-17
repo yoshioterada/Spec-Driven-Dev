@@ -63,10 +63,32 @@ This initial phase includes:
 - ✅ Liquibase migrations
 - ✅ Basic testing infrastructure
 
+## Phase 2 Implementation
+
+This phase includes:
+
+- ✅ Extended schema with coupon, coupon_customer, coupon_redemption tables
+- ✅ Coupon issuance and assignment workflows
+- ✅ Basic discount calculation (percentage and fixed amount)
+- ✅ Coupon validation for checkout
+- ✅ Transactional outbox event publishing
+- ✅ Campaign.Coupon.Issued event
+
+## Phase 3 Implementation
+
+This phase includes:
+
+- ✅ Redemption confirmation with budget enforcement
+- ✅ Budget domain service for campaign budget management
+- ✅ Event consumers for Cart.CheckedOut and Order.Canceled
+- ✅ Redemption reversal for order cancellations
+- ✅ Admin APIs for cache rebuild and outbox replay
+- ✅ Scheduled jobs for campaign activation/deactivation
+- ✅ Coupon expiration job with event publishing
+- ✅ Campaign.Coupon.Redeemed, Campaign.Coupon.Revoked, and Campaign.Coupon.Expired events
+
 ## Upcoming Phases
 
-- **Phase 2**: Rule engine integration, coupon issuance, event publication
-- **Phase 3**: Redemption workflow, budget control, external event handling  
 - **Phase 4**: Resilience patterns, observability, fraud detection
 - **Phase 5**: Production hardening, load testing, progressive rollout
 
@@ -77,6 +99,21 @@ This initial phase includes:
 - `POST /api/v1/campaigns` - Create a new campaign
 - `GET /api/v1/campaigns` - List campaigns (with optional status filter)
 - `GET /api/v1/campaigns/{id}` - Get campaign details
+
+### Coupon Management
+
+- `POST /api/v1/coupons` - Issue a new coupon
+- `POST /api/v1/coupons/{id}/assign` - Assign coupon to customer
+- `POST /api/v1/coupons/validate` - Validate coupon for checkout
+- `GET /api/v1/coupons/{id}` - Get coupon details
+- `POST /api/v1/coupons/redeem` - Redeem a coupon
+- `POST /api/v1/coupons/{id}/revoke` - Revoke a coupon
+
+### Admin APIs
+
+- `POST /admin/v1/coupons/rebuild-cache` - Rebuild the coupon cache
+- `POST /admin/v1/coupons/replay-outbox` - Replay failed outbox events
+- `GET /admin/v1/coupons/health` - Service health check
 
 ## Testing
 

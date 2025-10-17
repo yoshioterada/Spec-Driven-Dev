@@ -1,6 +1,7 @@
 package com.skishop.platform.coupon.controller;
 
 import com.skishop.platform.coupon.application.CouponApplicationService;
+import com.skishop.platform.coupon.application.RedemptionApplicationService;
 import com.skishop.platform.coupon.dto.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -15,9 +16,12 @@ import org.springframework.web.bind.annotation.*;
 public class CouponController {
 
     private final CouponApplicationService couponService;
+    private final RedemptionApplicationService redemptionService;
 
-    public CouponController(CouponApplicationService couponService) {
+    public CouponController(CouponApplicationService couponService,
+                           RedemptionApplicationService redemptionService) {
         this.couponService = couponService;
+        this.redemptionService = redemptionService;
     }
 
     @PostMapping
@@ -48,5 +52,21 @@ public class CouponController {
     public ResponseEntity<CouponDto> getCoupon(@PathVariable String id) {
         CouponDto coupon = couponService.getCoupon(id);
         return ResponseEntity.ok(coupon);
+    }
+
+    @PostMapping("/redeem")
+    @Operation(summary = "Redeem coupon", description = "Redeems a coupon for an order")
+    public ResponseEntity<Void> redeemCoupon(@Valid @RequestBody RedeemCouponRequest request) {
+        redemptionService.redeemCoupon(request);
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/{couponId}/revoke")
+    @Operation(summary = "Revoke coupon", description = "Revokes a coupon")
+    public ResponseEntity<Void> revokeCoupon(
+            @PathVariable String couponId,
+            @Valid @RequestBody RevokeCouponRequest request) {
+        redemptionService.revokeCoupon(couponId, request.reason());
+        return ResponseEntity.accepted().build();
     }
 }
