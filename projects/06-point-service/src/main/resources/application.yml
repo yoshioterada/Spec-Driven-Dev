@@ -131,12 +131,29 @@ loyalty:
     rma-adjustments-enabled: false
     fraud-risk-check-enabled: false
     advanced-analytics-enabled: false
+  # Scheduled Job Configuration
+  jobs:
+    expiration:
+      cron: "0 0 2 * * *"  # Daily at 2 AM
+    expiration-notification:
+      cron: "0 0 10 * * *"  # Daily at 10 AM
+    reservation-cleanup:
+      interval: 300000  # Every 5 minutes
 
 # Azure Service Bus Configuration
 azure:
   servicebus:
     connection-string: ${AZURE_SERVICEBUS_CONNECTION_STRING:}
     topic-name: ${AZURE_SERVICEBUS_TOPIC_NAME:loyalty-events-v1}
+    # Consumer topic configuration
+    order-topic: ${AZURE_SERVICEBUS_ORDER_TOPIC:domain.order.v1}
+    payment-topic: ${AZURE_SERVICEBUS_PAYMENT_TOPIC:domain.payment.v1}
+    cart-topic: ${AZURE_SERVICEBUS_CART_TOPIC:domain.cart.v1}
+    return-topic: ${AZURE_SERVICEBUS_RETURN_TOPIC:domain.return.v1}
+    campaign-topic: ${AZURE_SERVICEBUS_CAMPAIGN_TOPIC:domain.campaign.v1}
+    feature-topic: ${AZURE_SERVICEBUS_FEATURE_TOPIC:domain.feature.v1}
+    subscription-name: ${AZURE_SERVICEBUS_SUBSCRIPTION:point-service}
+    max-concurrent-calls: ${AZURE_SERVICEBUS_MAX_CONCURRENT:5}
     # When connection-string is empty, EventPublisher runs in simulation mode
 
 # Resilience4j Configuration
@@ -198,5 +215,3 @@ resilience4j:
         timeout-duration: 2s
       tierEvaluation:
         timeout-duration: 1s
-
-

@@ -7,6 +7,9 @@ import com.skishop.platform.point.domain.repository.OutboxEventRepository;
 import com.skishop.platform.point.domain.repository.PointsBalanceRepository;
 import com.skishop.platform.point.domain.repository.PointsExpirationRepository;
 import com.skishop.platform.point.domain.repository.PointsJournalRepository;
+import com.skishop.platform.point.domain.service.LedgerDomainService;
+import com.skishop.platform.point.messaging.EventEnvelope;
+import com.skishop.platform.point.messaging.EventEnvelopeBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -29,18 +32,24 @@ public class ExpirationService {
     private final PointsJournalRepository journalRepository;
     private final OutboxEventRepository outboxRepository;
     private final ObjectMapper objectMapper;
+    private final EventEnvelopeBuilder envelopeBuilder;
+    private final LedgerDomainService ledgerDomainService;
 
     public ExpirationService(
             PointsExpirationRepository expirationRepository,
             PointsBalanceRepository balanceRepository,
             PointsJournalRepository journalRepository,
             OutboxEventRepository outboxRepository,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            EventEnvelopeBuilder envelopeBuilder,
+            LedgerDomainService ledgerDomainService) {
         this.expirationRepository = expirationRepository;
         this.balanceRepository = balanceRepository;
         this.journalRepository = journalRepository;
         this.outboxRepository = outboxRepository;
         this.objectMapper = objectMapper;
+        this.envelopeBuilder = envelopeBuilder;
+        this.ledgerDomainService = ledgerDomainService;
     }
 
     @Transactional
@@ -107,17 +116,15 @@ public class ExpirationService {
             balance.deductPoints(expiration.getPoints());
             balanceRepository.save(balance);
 
-            // Create expiration journal entry
-            String journalId = UlidCreator.getMonotonicUlid().toLowerCase();
-            PointsJournal journal = new PointsJournal(
-                    journalId,
+            // Create expiration journal entry with checksum chaining
+            PointsJournal journal = ledgerDomainService.createJournalWithChecksum(
                     customerId,
                     JournalType.EXPIRATION,
                     expiration.getPoints(),
                     expiration.getJournalId(),
-                    "Points expired"
+                    "Points expired",
+                    "system"
             );
-            journal.setPerformedBy("system");
             journalRepository.save(journal);
 
             // Mark expiration as processed
@@ -139,15 +146,24 @@ public class ExpirationService {
 
     private void createExpirationNotificationEvent(PointsExpiration expiration) {
         try {
-            String eventId = UlidCreator.getMonotonicUlid().toLowerCase();
             Map<String, Object> payload = new HashMap<>();
             payload.put("customerId", expiration.getCustomerId());
-            payload.put("points", expiration.getPoints());
-            payload.put("expiresAt", expiration.getExpiresAt().toString());
-            payload.put("daysUntilExpiration", NOTIFICATION_DAYS_BEFORE);
+            payload.put("pointsExpiring", expiration.getPoints());
+            payload.put("expirationDate", expiration.getExpiresAt().toString());
+            payload.put("channelHints", List.of("email", "push"));
 
-            String payloadJson = objectMapper.writeValueAsString(payload);
-            OutboxEvent event = new OutboxEvent(eventId, "Loyalty.Points.ExpirationWarning", payloadJson);
+            EventEnvelope envelope = envelopeBuilder.buildEnvelope("Loyalty.Points.AlertIssued", payload);
+            String envelopeJson = envelopeBuilder.serializeEnvelope(envelope);
+            
+            OutboxEvent event = new OutboxEvent(
+                envelope.getId(),
+                envelope.getType(),
+                envelopeJson,
+                envelope.getCorrelationId(),
+                envelope.getTraceId(),
+                envelope.getProducer(),
+                envelope.getSchemaVersion()
+            );
             outboxRepository.save(event);
         } catch (Exception e) {
             logger.error("Failed to create expiration notification event", e);
@@ -156,14 +172,24 @@ public class ExpirationService {
 
     private void createExpirationEvent(String customerId, Long points, Long newBalance) {
         try {
-            String eventId = UlidCreator.getMonotonicUlid().toLowerCase();
             Map<String, Object> payload = new HashMap<>();
             payload.put("customerId", customerId);
-            payload.put("points", points);
-            payload.put("newBalance", newBalance);
+            payload.put("expiredPoints", points);
+            payload.put("balance", newBalance);
+            payload.put("expirationBatchId", UlidCreator.getMonotonicUlid().toLowerCase());
 
-            String payloadJson = objectMapper.writeValueAsString(payload);
-            OutboxEvent event = new OutboxEvent(eventId, "Loyalty.Points.Expired", payloadJson);
+            EventEnvelope envelope = envelopeBuilder.buildEnvelope("Loyalty.Points.Expired", payload);
+            String envelopeJson = envelopeBuilder.serializeEnvelope(envelope);
+            
+            OutboxEvent event = new OutboxEvent(
+                envelope.getId(),
+                envelope.getType(),
+                envelopeJson,
+                envelope.getCorrelationId(),
+                envelope.getTraceId(),
+                envelope.getProducer(),
+                envelope.getSchemaVersion()
+            );
             outboxRepository.save(event);
         } catch (Exception e) {
             logger.error("Failed to create expiration event", e);

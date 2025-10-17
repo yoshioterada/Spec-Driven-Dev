@@ -41,6 +41,15 @@ public class OutboxEvent {
     @Column(name = "correlation_id", length = 100)
     private String correlationId;
 
+    @Column(name = "trace_id", length = 100)
+    private String traceId;
+
+    @Column(name = "producer", length = 100)
+    private String producer;
+
+    @Column(name = "schema_version", length = 20)
+    private String schemaVersion;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = OffsetDateTime.now();
@@ -56,6 +65,19 @@ public class OutboxEvent {
         this.id = id;
         this.type = type;
         this.payload = payload;
+        this.occurredAt = OffsetDateTime.now();
+        this.status = OutboxStatus.PENDING;
+        this.retryCount = 0;
+    }
+
+    public OutboxEvent(String id, String type, String payload, String correlationId, String traceId, String producer, String schemaVersion) {
+        this.id = id;
+        this.type = type;
+        this.payload = payload;
+        this.correlationId = correlationId;
+        this.traceId = traceId;
+        this.producer = producer;
+        this.schemaVersion = schemaVersion;
         this.occurredAt = OffsetDateTime.now();
         this.status = OutboxStatus.PENDING;
         this.retryCount = 0;
@@ -150,5 +172,29 @@ public class OutboxEvent {
 
     public void setCorrelationId(String correlationId) {
         this.correlationId = correlationId;
+    }
+
+    public String getTraceId() {
+        return traceId;
+    }
+
+    public void setTraceId(String traceId) {
+        this.traceId = traceId;
+    }
+
+    public String getProducer() {
+        return producer;
+    }
+
+    public void setProducer(String producer) {
+        this.producer = producer;
+    }
+
+    public String getSchemaVersion() {
+        return schemaVersion;
+    }
+
+    public void setSchemaVersion(String schemaVersion) {
+        this.schemaVersion = schemaVersion;
     }
 }
