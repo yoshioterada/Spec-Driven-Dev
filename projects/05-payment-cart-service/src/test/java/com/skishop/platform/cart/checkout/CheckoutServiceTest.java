@@ -4,6 +4,9 @@ import com.skishop.platform.cart.domain.*;
 import com.skishop.platform.cart.dto.CheckoutRequest;
 import com.skishop.platform.cart.dto.CheckoutResponse;
 import com.skishop.platform.cart.event.DomainEventFactory;
+import com.skishop.platform.cart.gateway.PaymentAuthorizationRequest;
+import com.skishop.platform.cart.gateway.PaymentAuthorizationResponse;
+import com.skishop.platform.cart.gateway.PaymentGateway;
 import com.skishop.platform.cart.repository.CartRepository;
 import com.skishop.platform.cart.repository.CheckoutSagaRepository;
 import com.skishop.platform.cart.repository.OutboxEventRepository;
@@ -42,6 +45,9 @@ class CheckoutServiceTest {
     @Mock
     private DomainEventFactory domainEventFactory;
 
+    @Mock
+    private PaymentGateway paymentGateway;
+
     @InjectMocks
     private CheckoutService checkoutService;
 
@@ -56,6 +62,21 @@ class CheckoutServiceTest {
         
         lenient().when(domainEventFactory.createPaymentAuthorizedEvent(any(), any(), any(), any(), any(), any()))
                 .thenReturn(new OutboxEvent("event-id", "Payment", "payment-id", "Payment.Payment.Authorized", "{}", null, null));
+
+        lenient().when(domainEventFactory.createPaymentAuthorizationFailedEvent(any(), any(), any(), any(), any()))
+                .thenReturn(new OutboxEvent("event-id", "Payment", "payment-id", "Payment.Payment.AuthorizationFailed", "{}", null, null));
+
+        // Setup default payment gateway behavior
+        lenient().when(paymentGateway.authorize(any(PaymentAuthorizationRequest.class)))
+                .thenAnswer(invocation -> {
+                    PaymentAuthorizationRequest req = invocation.getArgument(0);
+                    return PaymentAuthorizationResponse.success(
+                        "pi_test_123",
+                        req.amount(),
+                        req.currency(),
+                        java.time.OffsetDateTime.now().plusMinutes(30)
+                    );
+                });
 
         // Create test cart with items
         testCart = new Cart("cart-123", "user-123", Channel.WEB);

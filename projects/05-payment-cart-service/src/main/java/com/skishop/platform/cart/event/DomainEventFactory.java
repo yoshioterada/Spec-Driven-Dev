@@ -271,7 +271,7 @@ public class DomainEventFactory {
         lineData.put("sku", line.getSku());
         lineData.put("quantity", line.getQuantity());
         lineData.put("unitPrice", line.getUnitPrice());
-        lineData.put("lineTotal", line.getLineTotal());
+        lineData.put("lineTotal", line.getExtendedPrice());
         if (line.getReservationId() != null) {
             lineData.put("reservationId", line.getReservationId());
         }
