@@ -1,0 +1,76 @@
+spring:
+  application:
+    name: support-service-test
+  
+  datasource:
+    url: jdbc:tc:postgresql:16:///test_db
+    driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+  
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: false
+  
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+  
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://test.example.com
+          audiences: test-api
+
+support:
+  sla:
+    response:
+      critical: PT1H
+      high: PT4H
+      medium: PT24H
+      low: PT72H
+    resolution:
+      critical: PT4H
+      high: PT24H
+      medium: PT72H
+      low: PT168H
+  outbox:
+    batch-size: 10
+    poll-interval: PT1S
+    max-attempts: 3
+  attachment:
+    max-size-bytes: 25000000
+    allowed-types: image/jpeg,image/png,image/gif,application/pdf,text/plain
+  ai:
+    enabled: false
+    classification:
+      enabled: false
+    max-tokens: 100
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        registerHealthIndicator: false
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 3
+  bulkhead:
+    configs:
+      default:
+        maxConcurrentCalls: 10
+  ratelimiter:
+    configs:
+      default:
+        limitForPeriod: 50
+  retry:
+    configs:
+      default:
+        maxAttempts: 2

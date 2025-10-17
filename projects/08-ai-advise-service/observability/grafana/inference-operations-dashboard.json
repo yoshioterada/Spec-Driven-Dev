@@ -1,0 +1,194 @@
+{
+  "dashboard": {
+    "title": "AI Advise Service - Inference Operations",
+    "uid": "aiadvise-inference-ops",
+    "editable": true,
+    "timezone": "UTC",
+    "refresh": "30s",
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "title": "Recommendation Request Rate",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "rate(recommendation_generation_total{service=\"ai-advise-service\"}[5m])",
+            "legendFormat": "{{result}} - {{fallback_used}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "reqps", "label": "Requests/sec"},
+          {"show": false}
+        ]
+      },
+      {
+        "title": "Recommendation Latency (p50, p95, p99)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, rate(recommendation_inference_latency_bucket[5m]))",
+            "legendFormat": "p50",
+            "refId": "A"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(recommendation_inference_latency_bucket[5m]))",
+            "legendFormat": "p95 (SLO: 750ms)",
+            "refId": "B"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(recommendation_inference_latency_bucket[5m]))",
+            "legendFormat": "p99",
+            "refId": "C"
+          }
+        ],
+        "yaxes": [
+          {"format": "ms", "label": "Latency"},
+          {"show": false}
+        ],
+        "alert": {
+          "conditions": [
+            {
+              "evaluator": {"params": [750], "type": "gt"},
+              "operator": {"type": "and"},
+              "query": {"params": ["B", "5m", "now"]},
+              "reducer": {"params": [], "type": "avg"},
+              "type": "query"
+            }
+          ],
+          "executionErrorState": "alerting",
+          "frequency": "1m",
+          "handler": 1,
+          "name": "High Recommendation Latency",
+          "noDataState": "no_data",
+          "notifications": []
+        }
+      },
+      {
+        "title": "Cache Hit Ratio",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "targets": [
+          {
+            "expr": "rate(recommendation_cache_access_total{result=\"hit\"}[5m]) / rate(recommendation_cache_access_total[5m])",
+            "legendFormat": "Hit Ratio",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "percentunit", "label": "Hit Rate"},
+          {"show": false}
+        ]
+      },
+      {
+        "title": "Error Rate by Type",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "targets": [
+          {
+            "expr": "rate(recommendation_chain_error_total[5m])",
+            "legendFormat": "{{error_type}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Errors/sec"},
+          {"show": false}
+        ]
+      },
+      {
+        "title": "Outbox Message Backlog",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+        "targets": [
+          {
+            "expr": "recommendation_outbox_backlog_count",
+            "legendFormat": "Pending Messages",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "short", "label": "Count"},
+          {"show": false}
+        ],
+        "alert": {
+          "conditions": [
+            {
+              "evaluator": {"params": [100], "type": "gt"},
+              "operator": {"type": "and"},
+              "query": {"params": ["A", "5m", "now"]},
+              "reducer": {"params": [], "type": "avg"},
+              "type": "query"
+            }
+          ],
+          "executionErrorState": "alerting",
+          "frequency": "1m",
+          "handler": 1,
+          "name": "High Outbox Backlog",
+          "noDataState": "no_data"
+        }
+      },
+      {
+        "title": "Azure OpenAI Circuit Breaker State",
+        "type": "stat",
+        "gridPos": {"h": 8, "w": 6, "x": 12, "y": 16},
+        "targets": [
+          {
+            "expr": "resilience4j_circuitbreaker_state{name=\"azureOpenAI\"}",
+            "refId": "A"
+          }
+        ],
+        "mappings": [
+          {"value": 0, "text": "CLOSED", "color": "green"},
+          {"value": 1, "text": "OPEN", "color": "red"},
+          {"value": 2, "text": "HALF_OPEN", "color": "yellow"}
+        ]
+      },
+      {
+        "title": "Fallback Usage Rate",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 16},
+        "targets": [
+          {
+            "expr": "rate(recommendation_generation_total{fallback_used=\"true\"}[5m]) / rate(recommendation_generation_total[5m])",
+            "legendFormat": "Fallback %",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "percentunit", "label": "Usage"},
+          {"show": false}
+        ]
+      },
+      {
+        "title": "Feedback Sentiment Distribution",
+        "type": "piechart",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24},
+        "targets": [
+          {
+            "expr": "sum(recommendation_feedback_total) by (sentiment)",
+            "legendFormat": "{{sentiment}}",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "title": "Profile Updates Rate",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 24},
+        "targets": [
+          {
+            "expr": "rate(recommendation_profile_update_total[5m])",
+            "legendFormat": "Updates/sec",
+            "refId": "A"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,85 @@
+# Resilience4j Configuration for Phase 4
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 60
+        minimumNumberOfCalls: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30000
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        recordExceptions:
+          - java.lang.Exception
+        ignoreExceptions:
+          - java.lang.IllegalArgumentException
+    instances:
+      servicebus:
+        baseConfig: default
+        slidingWindowSize: 100
+        failureRateThreshold: 10
+      redis:
+        baseConfig: default
+        waitDurationInOpenState: 10000
+      drools:
+        baseConfig: default
+        slidingWindowSize: 50
+
+  retry:
+    configs:
+      default:
+        maxAttempts: 3
+        waitDuration: 100ms
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+        retryExceptions:
+          - java.net.SocketTimeoutException
+          - java.io.IOException
+    instances:
+      servicebus:
+        baseConfig: default
+        maxAttempts: 5
+        waitDuration: 300ms
+      redis:
+        baseConfig: default
+        maxAttempts: 2
+        waitDuration: 50ms
+
+  bulkhead:
+    configs:
+      default:
+        maxConcurrentCalls: 25
+        maxWaitDuration: 1000ms
+    instances:
+      servicebus:
+        maxConcurrentCalls: 50
+      drools:
+        maxConcurrentCalls: 100
+      redis:
+        maxConcurrentCalls: 200
+
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 3s
+    instances:
+      servicebus:
+        timeoutDuration: 5s
+      drools:
+        timeoutDuration: 2s
+      redis:
+        timeoutDuration: 1s
+
+  ratelimiter:
+    configs:
+      default:
+        limitForPeriod: 100
+        limitRefreshPeriod: 1s
+        timeoutDuration: 0
+    instances:
+      coupon-validation:
+        limitForPeriod: 1000
+        limitRefreshPeriod: 1s
+      coupon-issuance:
+        limitForPeriod: 100
+        limitRefreshPeriod: 1s

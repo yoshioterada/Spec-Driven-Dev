@@ -1,0 +1,38 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/aiadvise_test
+    username: test
+    password: test
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        default_schema: public
+        jdbc:
+          lob:
+            non_contextual_creation: true
+  liquibase:
+    enabled: false
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+# Azure OpenAI disabled in tests (using fallback)
+azure:
+  openai:
+    enabled: false
+  servicebus:
+    connection-string: Endpoint=sb://test.servicebus.windows.net/;SharedAccessKeyName=test;SharedAccessKey=test
+
+app:
+  outbox:
+    dispatcher:
+      enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.skishop.platform.aiadvise: DEBUG
+    org.hibernate.SQL: DEBUG

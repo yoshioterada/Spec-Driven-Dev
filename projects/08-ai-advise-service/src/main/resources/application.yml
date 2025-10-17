@@ -1,0 +1,202 @@
+spring:
+  application:
+    name: ai-advise-service
+  
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:aiadvise}
+    username: ${DB_USERNAME:aiadvise}
+    password: ${DB_PASSWORD:aiadvise}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+        default_schema: aiadv
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+  
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    default-schema: aiadv
+    liquibase-schema: public
+  
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 2
+  
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300000
+      cache-null-values: false
+    cache-names:
+      - resortInsights
+      - sizingAdvice
+  
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:https://login.microsoftonline.com/${TENANT_ID}/v2.0}
+          jwk-set-uri: ${JWT_JWK_SET_URI:https://login.microsoftonline.com/${TENANT_ID}/discovery/v2.0/keys}
+
+server:
+  port: ${SERVER_PORT:8088}
+  compression:
+    enabled: true
+  http2:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+      base-path: /actuator
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+      service: ai-advise
+  tracing:
+    sampling:
+      probability: 0.1
+
+# Azure OpenAI Configuration (LangChain4j 1.7.1)
+azure:
+  openai:
+    enabled: ${AZURE_OPENAI_ENABLED:false}
+    endpoint: ${AZURE_OPENAI_ENDPOINT:}
+    api-key: ${AZURE_OPENAI_API_KEY:}
+    deployment-name: ${AZURE_OPENAI_DEPLOYMENT:gpt-4o-mini}
+    embedding-deployment-name: ${AZURE_OPENAI_EMBEDDING_DEPLOYMENT:text-embedding-ada-002}
+    temperature: 0.3
+    max-tokens: 800
+    timeout-seconds: 3
+    max-retries: 2
+    log-requests-and-responses: false
+  
+  # Service Bus Configuration
+  servicebus:
+    connection-string: ${AZURE_SERVICEBUS_CONNECTION_STRING:}
+    namespace: ${AZURE_SERVICEBUS_NAMESPACE:}
+    recommendation-topic: recommendation.telemetry.v1
+
+# Application specific
+app:
+  recommendation:
+    cache:
+      profile-ttl: 300
+      recommendation-ttl: 15
+    fallback:
+      enabled: true
+      popular-products-count: 10
+    inference:
+      timeout: 2500
+      max-tokens: 500
+  outbox:
+    dispatcher:
+      enabled: true
+      batch-size: 10
+      poll-interval: 2000
+
+# Phase 4: Safety Automation Configuration
+safety:
+  monitoring:
+    enabled: ${SAFETY_MONITORING_ENABLED:true}
+  negative-feedback:
+    threshold: ${SAFETY_NEGATIVE_FEEDBACK_THRESHOLD:0.15}
+  readonly-mode:
+    enabled: ${SAFETY_READONLY_MODE:false}
+
+# Phase 4: Resilience4j Configuration
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 100
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        permittedNumberOfCallsInHalfOpenState: 3
+    instances:
+      azureOpenAI:
+        baseConfig: default
+        failureRateThreshold: 10
+        waitDurationInOpenState: 30s
+      redis:
+        baseConfig: default
+        failureRateThreshold: 15
+        waitDurationInOpenState: 10s
+      weatherApi:
+        baseConfig: default
+        failureRateThreshold: 20
+        waitDurationInOpenState: 15s
+  retry:
+    configs:
+      default:
+        maxAttempts: 3
+        waitDuration: 100ms
+    instances:
+      azureOpenAI:
+        baseConfig: default
+      redis:
+        baseConfig: default
+        maxAttempts: 2
+      weatherApi:
+        baseConfig: default
+        maxAttempts: 2
+        waitDuration: 200ms
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 3s
+    instances:
+      azureOpenAI:
+        timeoutDuration: 3s
+      redis:
+        timeoutDuration: 500ms
+  bulkhead:
+    configs:
+      default:
+        maxConcurrentCalls: 20
+    instances:
+      inference:
+        maxConcurrentCalls: 20
+      feedback:
+        maxConcurrentCalls: 10
+
+logging:
+  level:
+    root: INFO
+    com.skishop.platform.aiadvise: DEBUG
+    org.springframework.security: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

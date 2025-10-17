@@ -21,6 +21,7 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 ### Resilience Configuration ✅
 
 **Circuit Breakers:**
+
 - ✅ notificationService: 30% failure threshold, 60s wait
 - ✅ externalPayment: 50% failure threshold, 30s wait
 - ✅ Automatic transition from OPEN → HALF_OPEN
@@ -28,6 +29,7 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 - ✅ Minimum calls for evaluation: 10
 
 **Retry Policies:**
+
 - ✅ eventPublisher: 5 attempts with exponential backoff
 - ✅ tierEvaluation: 2 attempts
 - ✅ Default: 3 attempts with 500ms initial delay
@@ -35,12 +37,14 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 - ✅ Jitter enabled implicitly via Resilience4j
 
 **Bulkheads:**
+
 - ✅ eventPublishing: 50 concurrent calls
 - ✅ expirationProcessing: 10 concurrent calls
 - ✅ Default: 25 concurrent calls
 - ✅ Semaphore-based isolation
 
 **Time Limiters:**
+
 - ✅ notificationService: 2s timeout
 - ✅ tierEvaluation: 1s timeout
 - ✅ Default: 3s timeout
@@ -48,6 +52,7 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 ### Metrics & Observability ✅
 
 **Custom Metrics Defined:**
+
 - ✅ `loyalty.points.accrual.latency` - Accrual operation duration
 - ✅ `loyalty.points.redemption.latency` - Redemption operation duration
 - ✅ `loyalty.reservation.failure.rate` - Reservation failures counter
@@ -58,6 +63,7 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 - ✅ `loyalty.journal.entry.count` - Journal entries counter by type
 
 **Metrics Infrastructure:**
+
 - ✅ MetricsService created for centralized tracking
 - ✅ Micrometer integration via Spring Boot Actuator
 - ✅ Prometheus export endpoint (`/actuator/prometheus`)
@@ -65,18 +71,21 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 - ✅ Percentile histograms for HTTP requests
 
 **Health Checks:**
+
 - ✅ Circuit breaker status included
 - ✅ Rate limiter status included
 - ✅ Readiness and liveness probes enabled
 - ✅ Custom health indicators (future: database, Redis, Service Bus)
 
 ### Structured Logging ⏳
+
 - ⏳ Correlation ID propagation (headers ready)
 - ⏳ Hashed PII logging (pattern defined, needs enforcement)
 - ⏳ JSON structured logging (Spring Boot default is key-value)
 - ⏳ Log level configuration per package
 
 ### Dashboards & Alerts 🚧
+
 - 🚧 Grafana dashboard: `loyalty-ledger-overview`
 - 🚧 Grafana dashboard: `loyalty-expiration-ops`
 - 🚧 Azure Monitor alert rules
@@ -84,12 +93,14 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 - ⏳ Synthetic smoke scripts (k6 or similar)
 
 ### Operational Tooling ⏳
+
 - ⏳ DLQ replay CLI/API
 - ⏳ Projection rebuild scripts
 - ⏳ Reconciliation workflow
 - ⏳ Admin endpoints with RBAC
 
 ### Chaos Engineering ⏳
+
 - ⏳ ToxiProxy harness setup
 - ⏳ Scenario: Payment latency spike
 - ⏳ Scenario: Service Bus delay
@@ -100,6 +111,7 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 ## Deliverables
 
 ### Resilience Assets ✅
+
 - ✅ Resilience4j configuration versioned in repo
 - ✅ Circuit breaker policies documented
 - ✅ Retry policies with exponential backoff
@@ -108,6 +120,7 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 - ⏳ Redis-based locks for reservation finalization (deferred)
 
 ### Observability Assets 🚧
+
 - ✅ Metrics definitions and service created
 - ✅ Prometheus export enabled
 - 🚧 Dashboard definitions (Grafana JSON)
@@ -115,11 +128,13 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 - ⏳ Synthetic probes configured
 
 ### Operational Tools ⏳
+
 - ⏳ DLQ replay tooling validated in staging
 - ⏳ Projection rebuild with RBAC
 - ⏳ Audit controls for admin operations
 
 ### Chaos Experiment Reports ⏳
+
 - ⏳ Recovery within RTO/RPO targets
 - ⏳ Updated residual risk register
 - ⏳ Remediation backlog tasks
@@ -127,6 +142,7 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 ## Exit Criteria
 
 ### ✅ Resilience Implementation
+
 - ✅ Circuit breakers configured
 - ✅ Retry policies with jitter
 - ✅ Bulkheads isolate critical paths
@@ -134,17 +150,20 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 - ✅ Health checks include resilience status
 
 ### ✅ Metrics Infrastructure
+
 - ✅ Custom metrics defined
 - ✅ Prometheus export working
 - ✅ SLO-based distribution configured
 - ✅ Percentile histograms enabled
 
 ### 🚧 Dashboard & Alerts (Pending)
+
 - 🚧 Dashboards deployed to Grafana
 - 🚧 Alerts fire/resolve as expected
 - ⏳ PagerDuty integration tested
 
 ### ⏳ Chaos Validation (Pending)
+
 - ⏳ Service Bus delay resolved ≤ 5 minutes
 - ⏳ Redis degradation mitigated via fallback
 - ⏳ Payment latency spike handled gracefully
@@ -152,17 +171,21 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 ## Status Summary
 
 ### Resilience Infrastructure: ✅ COMPLETE
+
 All resilience patterns implemented and configured. Ready for chaos testing once external dependencies are available.
 
 ### Custom Metrics: ✅ COMPLETE
+
 Comprehensive metrics defined and instrumented. Ready for dashboard creation.
 
 ### Observability Tooling: 🚧 INFRASTRUCTURE DEPENDENT
+
 - Metrics service created
 - Prometheus export ready
 - Grafana and Azure Monitor require external setup
 
 ### Chaos Engineering: ⏳ PENDING
+
 - Infrastructure ready for chaos testing
 - Scenarios defined but not executed
 - Requires staging environment and ToxiProxy
@@ -213,11 +236,13 @@ resilience4j:
   timelimiter:
     default:
       timeout-duration: 3s
-```
+
+```text
 
 ## Metrics Summary
 
 **8 custom business metrics defined:**
+
 1. Accrual latency (timer)
 2. Redemption latency (timer)
 3. Reservation failure rate (counter)
@@ -228,14 +253,16 @@ resilience4j:
 8. Journal entry count (counter)
 
 **Tags for filtering:**
+
 - operation, status, tier, event_type, job_type, from_tier, to_tier
 
 ## Test Results
 
-```
+```text
 Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
-```
+
+```text
 
 All existing tests continue to pass with resilience infrastructure.
 
@@ -253,16 +280,19 @@ These limitations are acceptable for Phase 4 core and can be addressed in operat
 ## Risk Assessment
 
 ### Low Risk
+
 - ✅ Resilience patterns configured correctly
 - ✅ Metrics export working
 - ✅ Health checks functional
 - ✅ All tests passing
 
 ### Medium Risk
+
 - Untested resilience behavior under actual failures (needs chaos testing)
 - Dashboard/alert effectiveness unknown (needs creation and validation)
 
 ### Deferred Risks
+
 - Fallback cache implementation (Phase 5 or operational)
 - Advanced correlation tracking (operational concern)
 - Full chaos drill suite (Phase 5)
@@ -270,6 +300,7 @@ These limitations are acceptable for Phase 4 core and can be addressed in operat
 ## Next Steps
 
 ### Complete Phase 4
+
 1. Create Grafana dashboard definitions
 2. Configure Azure Monitor alerts
 3. Implement structured JSON logging
@@ -278,7 +309,9 @@ These limitations are acceptable for Phase 4 core and can be addressed in operat
 6. Execute chaos scenarios
 
 ### Then Proceed to Phase 5
+
 Once observability is validated:
+
 - [Phase 5: Production Hardening & Release Readiness](../../../imple-plan/06-Point-Service-PLAN.md#phase-5--production-hardening--release-readiness)
 
 ## Sign-off
@@ -291,6 +324,7 @@ Once observability is validated:
 ## Dependencies
 
 Phase 4 core complete. Optional enhancements require:
+
 1. Grafana instance for dashboard deployment
 2. Azure Monitor workspace for alerts
 3. ToxiProxy for chaos testing
