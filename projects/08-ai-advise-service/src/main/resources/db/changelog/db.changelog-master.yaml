@@ -220,3 +220,116 @@ databaseChangeLog:
               - column:
                   name: generated_at
                   descending: true
+
+  - changeSet:
+      id: 7-create-feedback-message-table
+      author: ai-advise-service
+      changes:
+        - createTable:
+            schemaName: aiadv
+            tableName: feedback_message
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: recommendation_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: customer_hash
+                  type: VARCHAR(64)
+              - column:
+                  name: sentiment
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: comments
+                  type: TEXT
+              - column:
+                  name: channel
+                  type: VARCHAR(50)
+              - column:
+                  name: action_required
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+                  defaultValueBoolean: false
+              - column:
+                  name: staff_reviewed
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+                  defaultValueBoolean: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - createIndex:
+            schemaName: aiadv
+            tableName: feedback_message
+            indexName: idx_feedback_recommendation
+            columns:
+              - column:
+                  name: recommendation_id
+        - createIndex:
+            schemaName: aiadv
+            tableName: feedback_message
+            indexName: idx_feedback_created
+            columns:
+              - column:
+                  name: created_at
+                  descending: true
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: recommended_sku_ids
+                  type: jsonb
+              - column:
+                  name: justification_codes
+                  type: jsonb
+              - column:
+                  name: reasoning_tokens
+                  type: jsonb
+              - column:
+                  name: confidence
+                  type: DOUBLE PRECISION
+                  constraints:
+                    nullable: false
+              - column:
+                  name: campaign_applied
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+                  defaultValueBoolean: false
+              - column:
+                  name: fallback_used
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+                  defaultValueBoolean: false
+              - column:
+                  name: inference_latency_ms
+                  type: BIGINT
+              - column:
+                  name: generated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - createIndex:
+            schemaName: aiadv
+            tableName: recommendation_result
+            indexName: idx_result_profile_generated
+            columns:
+              - column:
+                  name: profile_id
+              - column:
+                  name: generated_at
+                  descending: true
