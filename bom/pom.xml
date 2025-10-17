@@ -33,7 +33,7 @@
         <micrometer.azure.version>1.15.0</micrometer.azure.version>
         <opentelemetry.exporter.otlp.version>1.51.0</opentelemetry.exporter.otlp.version>
         <logstash.encoder.version>7.4</logstash.encoder.version>
-        <langchain4j.version>1.0.0-beta1</langchain4j.version>
+        <langchain4j.version>1.7.1</langchain4j.version>
         <azure.ai.openai.version>1.0.0-beta.14</azure.ai.openai.version>
     </properties>
 
@@ -207,11 +207,6 @@
             <dependency>
                 <groupId>dev.langchain4j</groupId>
                 <artifactId>langchain4j-azure-open-ai</artifactId>
-                <version>${langchain4j.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>dev.langchain4j</groupId>
-                <artifactId>langchain4j-embeddings-all-minilm-l6-v2</artifactId>
                 <version>${langchain4j.version}</version>
             </dependency>
             <dependency>
