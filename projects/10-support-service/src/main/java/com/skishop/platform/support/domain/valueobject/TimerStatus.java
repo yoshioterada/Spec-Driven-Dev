@@ -15,6 +15,11 @@ public enum TimerStatus {
     SNOOZED,
 
     /**
+     * Timer breach is imminent (warning issued).
+     */
+    WARNED,
+
+    /**
      * Timer deadline has been met successfully.
      */
     MET,
@@ -23,6 +28,11 @@ public enum TimerStatus {
      * Timer deadline was not met (SLA breach).
      */
     BREACHED,
+
+    /**
+     * Timer completed successfully (case closed before breach).
+     */
+    COMPLETED,
 
     /**
      * Timer has been cancelled (e.g., case closed).

@@ -48,12 +48,17 @@ public class CaseSLATimer {
         // JPA constructor
     }
 
-    public CaseSLATimer(SLAType slaType, Instant dueAt) {
+    public CaseSLATimer(String caseId, SLAType slaType, Instant dueAt) {
         this.timerId = UlidCreator.getMonotonicUlid().toString();
         this.slaType = Objects.requireNonNull(slaType, "slaType cannot be null");
         this.dueAt = Objects.requireNonNull(dueAt, "dueAt cannot be null");
         this.status = TimerStatus.ACTIVE;
         this.createdAt = Instant.now();
+        // Note: supportCase relationship will be set when persisted
+    }
+
+    public String getCaseId() {
+        return supportCase != null ? supportCase.getCaseId() : null;
     }
 
     public void snooze(Instant newDueAt) {
@@ -72,8 +77,18 @@ public class CaseSLATimer {
         this.updatedAt = Instant.now();
     }
 
+    public void markWarned() {
+        this.status = TimerStatus.WARNED;
+        this.updatedAt = Instant.now();
+    }
+
     public void markBreached() {
         this.status = TimerStatus.BREACHED;
+        this.updatedAt = Instant.now();
+    }
+
+    public void markCompleted() {
+        this.status = TimerStatus.COMPLETED;
         this.updatedAt = Instant.now();
     }
 

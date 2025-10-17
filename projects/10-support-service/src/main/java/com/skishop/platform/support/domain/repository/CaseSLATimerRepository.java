@@ -23,8 +23,22 @@ public interface CaseSLATimerRepository extends JpaRepository<CaseSLATimer, Stri
     List<CaseSLATimer> findByCaseIdAndStatus(@Param("caseId") String caseId, @Param("status") TimerStatus status);
 
     /**
+     * Find all timers for a specific case (any status).
+     */
+    @Query("SELECT t FROM CaseSLATimer t WHERE t.supportCase.caseId = :caseId")
+    List<CaseSLATimer> findByCaseId(@Param("caseId") String caseId);
+
+    /**
      * Find all due timers (active or snoozed) before a certain time.
      */
     @Query("SELECT t FROM CaseSLATimer t WHERE t.dueAt <= :dueAt AND t.status IN :statuses ORDER BY t.dueAt ASC")
     List<CaseSLATimer> findDueTimers(@Param("dueAt") Instant dueAt, @Param("statuses") List<TimerStatus> statuses);
+
+    /**
+     * Find all due timers (active and warned) before a certain time.
+     * Used by SLASchedulerService for breach detection.
+     */
+    default List<CaseSLATimer> findDueTimers(Instant dueAt) {
+        return findDueTimers(dueAt, List.of(TimerStatus.ACTIVE, TimerStatus.WARNED));
+    }
 }

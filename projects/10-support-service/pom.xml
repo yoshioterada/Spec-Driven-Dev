@@ -17,7 +17,7 @@
 
     <properties>
         <start-class>com.skishop.platform.support.SupportServiceApplication</start-class>
-        <langchain4j.version>1.0.0-alpha5</langchain4j.version>
+        <langchain4j.version>1.6.0</langchain4j.version>
         <maven.compiler.parameters>true</maven.compiler.parameters>
     </properties>
 
