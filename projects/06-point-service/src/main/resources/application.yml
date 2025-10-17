@@ -1,0 +1,202 @@
+spring:
+  application:
+    name: point-service
+
+  # Structured JSON logging
+  logging:
+    pattern:
+      console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %5p [%X{correlationId}] [%X{customerId}] --- [%t] %-40.40logger{39} : %m%n"
+    level:
+      com.skishop.platform.point: INFO
+      org.springframework: WARN
+      org.hibernate: WARN
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/pointdb}
+    username: ${SPRING_DATASOURCE_USERNAME:pointuser}
+    password: ${SPRING_DATASOURCE_PASSWORD:pointpass}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+
+  liquibase:
+    change-log: classpath:db/migration/db.changelog-master.yaml
+    enabled: true
+
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: ${SPRING_REDIS_PORT:6379}
+      password: ${SPRING_REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 2
+
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300000
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:}
+          jwk-set-uri: ${JWT_JWK_SET_URI:}
+
+server:
+  port: ${SERVER_PORT:8086}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${SPRING_PROFILES_ACTIVE:local}
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 100ms,200ms,500ms,1s,2s
+  tracing:
+    sampling:
+      probability: 0.1
+  health:
+    circuitbreakers:
+      enabled: true
+    ratelimiters:
+      enabled: true
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+
+logging:
+  level:
+    com.skishop.platform.point: INFO
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+loyalty:
+  outbox:
+    dispatch-interval-ms: 5000
+  event:
+    publisher-enabled: false
+    signing-key: ${LOYALTY_EVENT_SIGNING_KEY:default-dev-key-change-in-production}
+    key-id: ${LOYALTY_EVENT_KEY_ID:key-1}
+  expiration:
+    notification-cron: "0 0 9 * * ?"
+    processing-cron: "0 0 1 * * ?"
+    default-expiration-months: 12
+  # Feature flags (will be externalized to Azure App Configuration in production)
+  features:
+    tier-acceleration-enabled: false
+    bonus-campaigns-enabled: false
+    rma-adjustments-enabled: false
+    fraud-risk-check-enabled: false
+    advanced-analytics-enabled: false
+
+# Azure Service Bus Configuration
+azure:
+  servicebus:
+    connection-string: ${AZURE_SERVICEBUS_CONNECTION_STRING:}
+    topic-name: ${AZURE_SERVICEBUS_TOPIC_NAME:loyalty-events-v1}
+    # When connection-string is empty, EventPublisher runs in simulation mode
+
+# Resilience4j Configuration
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 100
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 60s
+        permitted-number-of-calls-in-half-open-state: 10
+        minimum-number-of-calls: 10
+        automatic-transition-from-open-to-half-open-enabled: true
+    instances:
+      notificationService:
+        base-config: default
+        failure-rate-threshold: 30
+      externalPayment:
+        base-config: default
+        wait-duration-in-open-state: 30s
+  
+  retry:
+    configs:
+      default:
+        max-attempts: 3
+        wait-duration: 500ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+    instances:
+      eventPublisher:
+        base-config: default
+        max-attempts: 5
+      tierEvaluation:
+        base-config: default
+        max-attempts: 2
+  
+  bulkhead:
+    configs:
+      default:
+        max-concurrent-calls: 25
+        max-wait-duration: 0
+    instances:
+      eventPublishing:
+        base-config: default
+        max-concurrent-calls: 50
+      expirationProcessing:
+        base-config: default
+        max-concurrent-calls: 10
+  
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 3s
+    instances:
+      notificationService:
+        timeout-duration: 2s
+      tierEvaluation:
+        timeout-duration: 1s
+
+

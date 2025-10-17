@@ -1,0 +1,294 @@
+package com.skishop.platform.point.application;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.f4b6a3.ulid.UlidCreator;
+import com.skishop.platform.point.domain.model.*;
+import com.skishop.platform.point.domain.repository.OutboxEventRepository;
+import com.skishop.platform.point.domain.repository.PointsBalanceRepository;
+import com.skishop.platform.point.domain.repository.PointsJournalRepository;
+import com.skishop.platform.point.domain.repository.PointsReservationRepository;
+import com.skishop.platform.point.dto.AccrualRequest;
+import com.skishop.platform.point.dto.LoyaltyBalanceDto;
+import com.skishop.platform.point.dto.RedemptionRequest;
+import com.skishop.platform.point.dto.RedemptionTokenDto;
+import com.skishop.platform.point.observability.MetricsService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+@Service
+public class LedgerApplicationService {
+
+    private static final Logger logger = LoggerFactory.getLogger(LedgerApplicationService.class);
+    
+    private final PointsBalanceRepository balanceRepository;
+    private final PointsJournalRepository journalRepository;
+    private final OutboxEventRepository outboxRepository;
+    private final PointsReservationRepository reservationRepository;
+    private final ObjectMapper objectMapper;
+    private final MetricsService metricsService;
+
+    public LedgerApplicationService(
+            PointsBalanceRepository balanceRepository,
+            PointsJournalRepository journalRepository,
+            OutboxEventRepository outboxRepository,
+            PointsReservationRepository reservationRepository,
+            ObjectMapper objectMapper,
+            MetricsService metricsService) {
+        this.balanceRepository = balanceRepository;
+        this.journalRepository = journalRepository;
+        this.outboxRepository = outboxRepository;
+        this.reservationRepository = reservationRepository;
+        this.objectMapper = objectMapper;
+        this.metricsService = metricsService;
+    }
+
+    @Transactional
+    public void accruePoints(String customerId, AccrualRequest request, String performedBy) {
+        logger.info("Accruing {} points for customer {}", request.getPoints(), customerId);
+
+        // Lock and get or create balance
+        PointsBalance balance = balanceRepository.findByCustomerIdForUpdate(customerId)
+                .orElseGet(() -> {
+                    PointsBalance newBalance = new PointsBalance(customerId);
+                    return balanceRepository.save(newBalance);
+                });
+
+        // Create journal entry
+        String journalId = UlidCreator.getMonotonicUlid().toLowerCase();
+        PointsJournal journal = new PointsJournal(
+                journalId,
+                customerId,
+                JournalType.ACCRUAL,
+                request.getPoints(),
+                request.getReferenceId(),
+                request.getReason()
+        );
+        journal.setPerformedBy(performedBy);
+        journalRepository.save(journal);
+
+        // Update balance
+        balance.accruePoints(request.getPoints());
+        balanceRepository.save(balance);
+
+        // Create outbox event
+        createAccrualEvent(journalId, customerId, request.getPoints(), balance.getAvailablePoints(), balance.getTier());
+
+        logger.info("Successfully accrued {} points for customer {}, new balance: {}", 
+                request.getPoints(), customerId, balance.getAvailablePoints());
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<LoyaltyBalanceDto> getBalance(String customerId) {
+        return balanceRepository.findByCustomerId(customerId)
+                .map(balance -> new LoyaltyBalanceDto(
+                        balance.getCustomerId(),
+                        balance.getAvailablePoints(),
+                        balance.getReservedPoints(),
+                        balance.getTier(),
+                        balance.getUpdatedAt()
+                ));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PointsJournal> getJournal(String customerId, Pageable pageable) {
+        return journalRepository.findByCustomerIdOrderByOccurredAtDesc(customerId, pageable);
+    }
+
+    @Transactional
+    public RedemptionTokenDto reservePoints(String customerId, RedemptionRequest request) {
+        logger.info("Reserving {} points for customer {}", request.getPoints(), customerId);
+
+        // Lock and get balance
+        PointsBalance balance = balanceRepository.findByCustomerIdForUpdate(customerId)
+                .orElseThrow(() -> new IllegalStateException("Customer balance not found"));
+
+        // Check if sufficient points available
+        if (balance.getAvailablePoints() < request.getPoints()) {
+            throw new IllegalStateException("Insufficient points available");
+        }
+
+        // Create reservation
+        String reservationId = UlidCreator.getMonotonicUlid().toLowerCase();
+        OffsetDateTime expiresAt = OffsetDateTime.now().plusSeconds(request.getTtlSeconds());
+        
+        PointsReservation reservation = new PointsReservation(
+                reservationId, 
+                customerId, 
+                request.getPoints(), 
+                request.getCartId(), 
+                expiresAt
+        );
+        reservationRepository.save(reservation);
+
+        // Reserve points in balance
+        balance.reservePoints(request.getPoints());
+        balanceRepository.save(balance);
+
+        // Create outbox event
+        createReservationEvent(reservationId, customerId, request.getPoints(), request.getCartId(), expiresAt);
+
+        logger.info("Successfully reserved {} points for customer {}, reservation ID: {}", 
+                request.getPoints(), customerId, reservationId);
+
+        return new RedemptionTokenDto(reservationId, customerId, request.getPoints(), expiresAt);
+    }
+
+    @Transactional
+    public void releaseReservation(String reservationId, String reason) {
+        logger.info("Releasing reservation {}, reason: {}", reservationId, reason);
+
+        // Find and validate reservation
+        PointsReservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new IllegalStateException("Reservation not found"));
+
+        if (reservation.getStatus() != ReservationStatus.ACTIVE) {
+            logger.warn("Reservation {} is not active, status: {}", reservationId, reservation.getStatus());
+            return;
+        }
+
+        // Lock and get balance
+        PointsBalance balance = balanceRepository.findByCustomerIdForUpdate(reservation.getCustomerId())
+                .orElseThrow(() -> new IllegalStateException("Customer balance not found"));
+
+        // Release points
+        balance.releaseReservation(reservation.getPoints());
+        balanceRepository.save(balance);
+
+        // Update reservation status
+        reservation.release(reason);
+        reservationRepository.save(reservation);
+
+        // Create outbox event
+        createReservationReleaseEvent(reservationId, reservation.getCustomerId(), reservation.getPoints(), reason);
+
+        logger.info("Successfully released reservation {}", reservationId);
+    }
+
+    @Transactional
+    public void finalizeRedemption(String reservationId) {
+        logger.info("Finalizing redemption for reservation {}", reservationId);
+
+        // Find and validate reservation
+        PointsReservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new IllegalStateException("Reservation not found"));
+
+        if (reservation.getStatus() != ReservationStatus.ACTIVE) {
+            throw new IllegalStateException("Reservation is not active");
+        }
+
+        // Lock and get balance
+        PointsBalance balance = balanceRepository.findByCustomerIdForUpdate(reservation.getCustomerId())
+                .orElseThrow(() -> new IllegalStateException("Customer balance not found"));
+
+        // Create deduction journal entry
+        String journalId = UlidCreator.getMonotonicUlid().toLowerCase();
+        PointsJournal journal = new PointsJournal(
+                journalId,
+                reservation.getCustomerId(),
+                JournalType.DEDUCTION,
+                reservation.getPoints(),
+                reservation.getId(),
+                "Redemption finalized"
+        );
+        journal.setPerformedBy("system");
+        journalRepository.save(journal);
+
+        // Deduct reserved points (they stay reserved, we just record the deduction)
+        // Reserved points are decremented when reservation is finalized
+        reservation.finalizeReservation();
+        reservationRepository.save(reservation);
+
+        // Finalize redemption - decrement reserved points
+        balance.finalizeRedemption(reservation.getPoints());
+        balanceRepository.save(balance);
+
+        // Create outbox event
+        createDeductionEvent(journalId, reservation.getCustomerId(), reservation.getPoints(), balance.getAvailablePoints(), balance.getTier());
+
+        logger.info("Successfully finalized redemption for reservation {}", reservationId);
+    }
+
+    private void createAccrualEvent(String journalId, String customerId, Long points, Long newBalance, TierLevel tier) {
+        try {
+            String eventId = UlidCreator.getMonotonicUlid().toLowerCase();
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("journalId", journalId);
+            payload.put("customerId", customerId);
+            payload.put("points", points);
+            payload.put("balance", newBalance);
+            payload.put("tier", tier.name());
+            
+            String payloadJson = objectMapper.writeValueAsString(payload);
+            OutboxEvent event = new OutboxEvent(eventId, "Loyalty.Points.Accrued", payloadJson);
+            outboxRepository.save(event);
+        } catch (Exception e) {
+            logger.error("Failed to create outbox event", e);
+            throw new RuntimeException("Failed to create outbox event", e);
+        }
+    }
+
+    private void createReservationEvent(String reservationId, String customerId, Long points, String cartId, OffsetDateTime expiresAt) {
+        try {
+            String eventId = UlidCreator.getMonotonicUlid().toLowerCase();
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("reservationId", reservationId);
+            payload.put("customerId", customerId);
+            payload.put("points", points);
+            payload.put("cartId", cartId);
+            payload.put("expiresAt", expiresAt.toString());
+            
+            String payloadJson = objectMapper.writeValueAsString(payload);
+            OutboxEvent event = new OutboxEvent(eventId, "Loyalty.Points.Reserved", payloadJson);
+            outboxRepository.save(event);
+        } catch (Exception e) {
+            logger.error("Failed to create reservation outbox event", e);
+            throw new RuntimeException("Failed to create reservation outbox event", e);
+        }
+    }
+
+    private void createReservationReleaseEvent(String reservationId, String customerId, Long points, String reason) {
+        try {
+            String eventId = UlidCreator.getMonotonicUlid().toLowerCase();
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("reservationId", reservationId);
+            payload.put("customerId", customerId);
+            payload.put("points", points);
+            payload.put("reason", reason);
+            
+            String payloadJson = objectMapper.writeValueAsString(payload);
+            OutboxEvent event = new OutboxEvent(eventId, "Loyalty.Points.ReservationReleased", payloadJson);
+            outboxRepository.save(event);
+        } catch (Exception e) {
+            logger.error("Failed to create reservation release outbox event", e);
+            throw new RuntimeException("Failed to create reservation release outbox event", e);
+        }
+    }
+
+    private void createDeductionEvent(String journalId, String customerId, Long points, Long newBalance, TierLevel tier) {
+        try {
+            String eventId = UlidCreator.getMonotonicUlid().toLowerCase();
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("journalId", journalId);
+            payload.put("customerId", customerId);
+            payload.put("points", points);
+            payload.put("balance", newBalance);
+            payload.put("tier", tier.name());
+            
+            String payloadJson = objectMapper.writeValueAsString(payload);
+            OutboxEvent event = new OutboxEvent(eventId, "Loyalty.Points.Deducted", payloadJson);
+            outboxRepository.save(event);
+        } catch (Exception e) {
+            logger.error("Failed to create deduction outbox event", e);
+            throw new RuntimeException("Failed to create deduction outbox event", e);
+        }
+    }
+}

@@ -1,0 +1,442 @@
+asyncapi: '2.6.0'
+info:
+  title: Loyalty Points Service Events
+  version: '1.0.0'
+  description: |
+    Event-driven API for the Loyalty Points Service.
+    Defines events published by the Point Service and consumed from other services.
+  contact:
+    name: Platform Team
+    email: platform@skishop.com
+
+servers:
+  production:
+    url: servicebus.windows.net
+    protocol: amqps
+    description: Azure Service Bus Production
+  development:
+    url: localhost:5672
+    protocol: amqp
+    description: Local RabbitMQ for Development
+
+defaultContentType: application/json
+
+channels:
+  loyalty.ledger.v1:
+    description: Channel for loyalty ledger events (accruals, deductions, expirations)
+    publish:
+      summary: Publish ledger events
+      message:
+        oneOf:
+          - $ref: '#/components/messages/PointsAccrued'
+          - $ref: '#/components/messages/PointsDeducted'
+          - $ref: '#/components/messages/PointsExpired'
+          - $ref: '#/components/messages/ExpirationWarning'
+
+  loyalty.redemption.v1:
+    description: Channel for redemption saga events
+    publish:
+      summary: Publish redemption events
+      message:
+        oneOf:
+          - $ref: '#/components/messages/PointsReserved'
+          - $ref: '#/components/messages/ReservationReleased'
+
+  loyalty.tier.v1:
+    description: Channel for tier progression events
+    publish:
+      summary: Publish tier events
+      message:
+        $ref: '#/components/messages/TierUpdated'
+
+  order.order.v1:
+    description: Channel for order events from Sales Service
+    subscribe:
+      summary: Subscribe to order events
+      message:
+        oneOf:
+          - $ref: '#/components/messages/OrderCompleted'
+          - $ref: '#/components/messages/OrderCanceled'
+
+  payment.payment.v1:
+    description: Channel for payment events from Payment-Cart Service
+    subscribe:
+      summary: Subscribe to payment events
+      message:
+        oneOf:
+          - $ref: '#/components/messages/PaymentCaptured'
+          - $ref: '#/components/messages/PaymentAuthorizationFailed'
+
+components:
+  messages:
+    PointsAccrued:
+      name: Loyalty.Points.Accrued
+      title: Points Accrued
+      summary: Points have been credited to a customer account
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PointsAccruedPayload'
+
+    PointsDeducted:
+      name: Loyalty.Points.Deducted
+      title: Points Deducted
+      summary: Points have been deducted from a customer account (redemption finalized)
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PointsDeductedPayload'
+
+    PointsReserved:
+      name: Loyalty.Points.Reserved
+      title: Points Reserved
+      summary: Points have been reserved for pending redemption
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PointsReservedPayload'
+
+    ReservationReleased:
+      name: Loyalty.Points.ReservationReleased
+      title: Reservation Released
+      summary: Reserved points have been released back to available balance
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ReservationReleasedPayload'
+
+    PointsExpired:
+      name: Loyalty.Points.Expired
+      title: Points Expired
+      summary: Points have expired and been deducted
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PointsExpiredPayload'
+
+    ExpirationWarning:
+      name: Loyalty.Points.ExpirationWarning
+      title: Expiration Warning
+      summary: Warning that points will expire soon (30 days before)
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ExpirationWarningPayload'
+
+    TierUpdated:
+      name: Loyalty.Tier.Updated
+      title: Tier Updated
+      summary: Customer tier level has changed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TierUpdatedPayload'
+
+    OrderCompleted:
+      name: Order.Order.Completed
+      title: Order Completed
+      summary: Order has been completed and ready for point accrual
+      contentType: application/json
+      externalDocs:
+        description: Order service documentation
+        url: https://docs.skishop.com/services/order
+      payload:
+        $ref: '#/components/schemas/OrderCompletedPayload'
+
+    OrderCanceled:
+      name: Order.Order.Canceled
+      title: Order Canceled
+      summary: Order has been canceled, reverse point accrual
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/OrderCanceledPayload'
+
+    PaymentCaptured:
+      name: Payment.Payment.Captured
+      title: Payment Captured
+      summary: Payment has been captured, finalize redemption
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PaymentCapturedPayload'
+
+    PaymentAuthorizationFailed:
+      name: Payment.Payment.AuthorizationFailed
+      title: Payment Authorization Failed
+      summary: Payment authorization failed, release reservation
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PaymentFailedPayload'
+
+  schemas:
+    PointsAccruedPayload:
+      type: object
+      required:
+        - id
+        - type
+        - occurred_at
+        - customerId
+        - points
+        - reason
+      properties:
+        id:
+          type: string
+          format: ulid
+          example: "01h3k4n5m6p7q8r9s0t1u2v3w4"
+        type:
+          type: string
+          const: "Loyalty.Points.Accrued"
+        occurred_at:
+          type: string
+          format: date-time
+          example: "2025-10-16T14:00:00Z"
+        correlation_id:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: ulid
+        points:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+        referenceId:
+          type: string
+          description: Reference to triggering event (e.g., orderId)
+
+    PointsDeductedPayload:
+      type: object
+      required:
+        - id
+        - type
+        - occurred_at
+        - customerId
+        - points
+      properties:
+        id:
+          type: string
+          format: ulid
+        type:
+          type: string
+          const: "Loyalty.Points.Deducted"
+        occurred_at:
+          type: string
+          format: date-time
+        customerId:
+          type: string
+          format: ulid
+        points:
+          type: integer
+        reservationId:
+          type: string
+          format: ulid
+
+    PointsReservedPayload:
+      type: object
+      required:
+        - id
+        - type
+        - occurred_at
+        - customerId
+        - points
+        - reservationId
+        - expiresAt
+      properties:
+        id:
+          type: string
+          format: ulid
+        type:
+          type: string
+          const: "Loyalty.Points.Reserved"
+        occurred_at:
+          type: string
+          format: date-time
+        customerId:
+          type: string
+          format: ulid
+        points:
+          type: integer
+        reservationId:
+          type: string
+          format: ulid
+        cartId:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+
+    ReservationReleasedPayload:
+      type: object
+      required:
+        - id
+        - type
+        - occurred_at
+        - customerId
+        - points
+        - reservationId
+        - reason
+      properties:
+        id:
+          type: string
+          format: ulid
+        type:
+          type: string
+          const: "Loyalty.Points.ReservationReleased"
+        occurred_at:
+          type: string
+          format: date-time
+        customerId:
+          type: string
+          format: ulid
+        points:
+          type: integer
+        reservationId:
+          type: string
+          format: ulid
+        reason:
+          type: string
+
+    PointsExpiredPayload:
+      type: object
+      required:
+        - id
+        - type
+        - occurred_at
+        - customerId
+        - points
+        - expirationId
+      properties:
+        id:
+          type: string
+          format: ulid
+        type:
+          type: string
+          const: "Loyalty.Points.Expired"
+        occurred_at:
+          type: string
+          format: date-time
+        customerId:
+          type: string
+          format: ulid
+        points:
+          type: integer
+        expirationId:
+          type: string
+          format: ulid
+        journalId:
+          type: string
+          format: ulid
+
+    ExpirationWarningPayload:
+      type: object
+      required:
+        - id
+        - type
+        - occurred_at
+        - customerId
+        - points
+        - expiresAt
+      properties:
+        id:
+          type: string
+          format: ulid
+        type:
+          type: string
+          const: "Loyalty.Points.ExpirationWarning"
+        occurred_at:
+          type: string
+          format: date-time
+        customerId:
+          type: string
+          format: ulid
+        points:
+          type: integer
+        expiresAt:
+          type: string
+          format: date-time
+
+    TierUpdatedPayload:
+      type: object
+      required:
+        - id
+        - type
+        - occurred_at
+        - customerId
+        - previousTier
+        - newTier
+      properties:
+        id:
+          type: string
+          format: ulid
+        type:
+          type: string
+          const: "Loyalty.Tier.Updated"
+        occurred_at:
+          type: string
+          format: date-time
+        customerId:
+          type: string
+          format: ulid
+        previousTier:
+          type: string
+          enum: [BRONZE, SILVER, GOLD, PLATINUM]
+        newTier:
+          type: string
+          enum: [BRONZE, SILVER, GOLD, PLATINUM]
+        annualSpend:
+          type: number
+          format: decimal
+
+    OrderCompletedPayload:
+      type: object
+      required:
+        - orderId
+        - customerId
+        - totalAmount
+      properties:
+        orderId:
+          type: string
+        customerId:
+          type: string
+        totalAmount:
+          type: number
+          format: decimal
+
+    OrderCanceledPayload:
+      type: object
+      required:
+        - orderId
+        - customerId
+      properties:
+        orderId:
+          type: string
+        customerId:
+          type: string
+
+    PaymentCapturedPayload:
+      type: object
+      required:
+        - paymentId
+        - customerId
+        - cartId
+      properties:
+        paymentId:
+          type: string
+        customerId:
+          type: string
+        cartId:
+          type: string
+        pointsReservationId:
+          type: string
+
+    PaymentFailedPayload:
+      type: object
+      required:
+        - paymentId
+        - customerId
+        - cartId
+        - reason
+      properties:
+        paymentId:
+          type: string
+        customerId:
+          type: string
+        cartId:
+          type: string
+        pointsReservationId:
+          type: string
+        reason:
+          type: string
