@@ -107,7 +107,6 @@ public class ResilienceConfiguration {
     public RetryConfig carrierRetryConfig() {
         return RetryConfig.custom()
                 .maxAttempts(3)
-                .waitDuration(Duration.ofMillis(100))
                 .intervalFunction(io.github.resilience4j.core.IntervalFunction.ofExponentialBackoff(
                         Duration.ofMillis(100), 3.0))  // 100ms, 300ms, 900ms
                 .retryExceptions(
@@ -116,7 +115,7 @@ public class ResilienceConfiguration {
                         org.springframework.web.client.ResourceAccessException.class)
                 .ignoreExceptions(
                         IllegalArgumentException.class,
-                        javax.validation.ValidationException.class)
+                        jakarta.validation.ValidationException.class)
                 .build();
     }
 
@@ -157,7 +156,7 @@ public class ResilienceConfiguration {
                         org.springframework.dao.RecoverableDataAccessException.class)
                 .ignoreExceptions(
                         org.springframework.dao.DataIntegrityViolationException.class,
-                        javax.persistence.OptimisticLockException.class)
+                        jakarta.persistence.OptimisticLockException.class)
                 .build();
     }
 
