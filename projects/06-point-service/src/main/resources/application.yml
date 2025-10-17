@@ -132,6 +132,13 @@ loyalty:
     fraud-risk-check-enabled: false
     advanced-analytics-enabled: false
 
+# Azure Service Bus Configuration
+azure:
+  servicebus:
+    connection-string: ${AZURE_SERVICEBUS_CONNECTION_STRING:}
+    topic-name: ${AZURE_SERVICEBUS_TOPIC_NAME:loyalty-events-v1}
+    # When connection-string is empty, EventPublisher runs in simulation mode
+
 # Resilience4j Configuration
 resilience4j:
   circuitbreaker:

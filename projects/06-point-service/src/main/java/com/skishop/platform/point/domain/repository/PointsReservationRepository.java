@@ -20,4 +20,6 @@ public interface PointsReservationRepository extends JpaRepository<PointsReserva
 
     @Query("SELECT pr FROM PointsReservation pr WHERE pr.status = :status AND pr.expiresAt < :now")
     List<PointsReservation> findExpiringReservations(@Param("status") ReservationStatus status, @Param("now") OffsetDateTime now);
+    
+    long countByStatus(ReservationStatus status);
 }

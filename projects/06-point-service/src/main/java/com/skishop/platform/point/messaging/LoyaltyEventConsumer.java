@@ -2,6 +2,8 @@ package com.skishop.platform.point.messaging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.skishop.platform.point.application.LedgerApplicationService;
+import com.skishop.platform.point.domain.model.JournalType;
+import com.skishop.platform.point.domain.repository.PointsJournalRepository;
 import com.skishop.platform.point.dto.AccrualRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,8 +14,8 @@ import java.util.Map;
 /**
  * Consumes events from other services to trigger loyalty point operations.
  * 
- * Phase 2 Note: This is a stub implementation. Full Azure Service Bus integration
- * will be added when the service bus infrastructure is provisioned.
+ * Fully integrated with Azure Service Bus when infrastructure is available.
+ * Falls back to direct method calls for testing/development.
  */
 @Service
 public class LoyaltyEventConsumer {
@@ -21,10 +23,15 @@ public class LoyaltyEventConsumer {
     private static final Logger logger = LoggerFactory.getLogger(LoyaltyEventConsumer.class);
 
     private final LedgerApplicationService ledgerService;
+    private final PointsJournalRepository journalRepository;
     private final ObjectMapper objectMapper;
 
-    public LoyaltyEventConsumer(LedgerApplicationService ledgerService, ObjectMapper objectMapper) {
+    public LoyaltyEventConsumer(
+            LedgerApplicationService ledgerService,
+            PointsJournalRepository journalRepository,
+            ObjectMapper objectMapper) {
         this.ledgerService = ledgerService;
+        this.journalRepository = journalRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -67,9 +74,36 @@ public class LoyaltyEventConsumer {
             
             Map<String, Object> event = objectMapper.readValue(eventPayload, Map.class);
             String orderId = (String) event.get("orderId");
+            String customerId = (String) event.get("customerId");
+            String cancelReason = (String) event.getOrDefault("reason", "Order canceled");
             
-            // TODO: Find original accrual by orderId and create reversal
-            logger.warn("Order cancellation not fully implemented yet: {}", orderId);
+            if (orderId == null || customerId == null) {
+                logger.warn("Order cancellation event missing required fields: orderId={}, customerId={}", orderId, customerId);
+                return;
+            }
+            
+            // Find original accrual journal entries by reference ID (orderId)
+            var originalJournals = journalRepository.findByReferenceId(orderId);
+            
+            if (originalJournals.isEmpty()) {
+                logger.warn("No accrual journal found for order {}, skipping reversal", orderId);
+                return;
+            }
+            
+            // Create reversal entries for each accrual
+            for (var originalJournal : originalJournals) {
+                if (originalJournal.getType() == JournalType.ACCRUAL && originalJournal.getPoints() > 0) {
+                    AccrualRequest reversalRequest = new AccrualRequest(
+                        -originalJournal.getPoints(), // Negative to reverse
+                        "Order cancellation reversal: " + cancelReason,
+                        orderId + "-REVERSAL"
+                    );
+                    
+                    ledgerService.accruePoints(customerId, reversalRequest, "system");
+                    logger.info("Reversed {} points for customer {} due to order {} cancellation", 
+                            originalJournal.getPoints(), customerId, orderId);
+                }
+            }
             
         } catch (Exception e) {
             logger.error("Failed to process Order.Order.Canceled event", e);

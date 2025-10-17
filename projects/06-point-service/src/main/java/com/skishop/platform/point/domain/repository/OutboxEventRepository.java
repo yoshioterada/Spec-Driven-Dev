@@ -11,4 +11,6 @@ import java.util.List;
 public interface OutboxEventRepository extends JpaRepository<OutboxEvent, String> {
 
     List<OutboxEvent> findByStatusOrderByCreatedAtAsc(OutboxStatus status);
+    
+    long countByStatus(OutboxStatus status);
 }
