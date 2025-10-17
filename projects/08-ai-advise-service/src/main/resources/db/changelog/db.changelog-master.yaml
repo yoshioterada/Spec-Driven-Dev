@@ -286,13 +286,3 @@ databaseChangeLog:
               - column:
                   name: created_at
                   descending: true
-        - createIndex:
-            schemaName: aiadv
-            tableName: recommendation_result
-            indexName: idx_result_profile_generated
-            columns:
-              - column:
-                  name: profile_id
-              - column:
-                  name: generated_at
-                  descending: true
