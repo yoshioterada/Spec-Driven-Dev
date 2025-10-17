@@ -37,12 +37,12 @@ public class ProfileManagementService {
     /**
      * Get profile view with privacy-safe data for staff.
      */
-    @Transactional(readOnly = true)
     public RecommendationProfileView getProfileView(String customerHash, boolean includeHistory) {
         logger.debug("Retrieving profile view for customer hash: {}", customerHash);
 
         Optional<RecommendationProfile> profileOpt = profileRepository.findByCustomerHash(customerHash);
         if (profileOpt.isEmpty()) {
+            logger.debug("Profile not found for customer hash: {}", customerHash);
             return null;
         }
 

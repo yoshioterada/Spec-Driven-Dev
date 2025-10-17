@@ -51,37 +51,26 @@ public class FeedbackResource {
      */
     @GetMapping("/profiles/{customerHash}")
     public ResponseEntity<RecommendationProfileView> getProfile(
-            @PathVariable String customerHash,
-            @RequestParam(defaultValue = "false") boolean includeHistory) {
+            @PathVariable("customerHash") String customerHash,
+            @RequestParam(name = "includeHistory", defaultValue = "false") boolean includeHistory) {
 
         logger.info("Profile retrieval request for customer hash: {}", customerHash);
 
-        RecommendationProfileView profile = profileService.getProfileView(
-            customerHash, 
-            includeHistory
-        );
+        try {
+            RecommendationProfileView profile = profileService.getProfileView(
+                customerHash, 
+                includeHistory
+            );
 
-        if (profile == null) {
-            return ResponseEntity.notFound().build();
+            if (profile == null) {
+                return ResponseEntity.notFound().build();
+            }
+
+            return ResponseEntity.ok(profile);
+        } catch (Exception e) {
+            logger.error("Error retrieving profile for customer hash: {}", customerHash, e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
-
-        return ResponseEntity.ok(profile);
-    }
-
-    /**
-     * Exception handler for feedback/profile errors.
-     */
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleException(Exception e) {
-        logger.error("Error processing feedback/profile request", e);
-        
-        ErrorResponse error = new ErrorResponse(
-            "FEEDBACK_ERROR",
-            "Failed to process request",
-            e.getMessage()
-        );
-        
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
     }
 
     /**
