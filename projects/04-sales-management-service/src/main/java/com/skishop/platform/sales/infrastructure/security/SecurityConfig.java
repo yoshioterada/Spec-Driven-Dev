@@ -51,7 +51,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/orders/**").authenticated()
                 .requestMatchers("/api/v1/shipments/**").authenticated()
                 .requestMatchers("/api/v1/procurement-tasks/**").hasAuthority("SCOPE_sales.admin")
-                .requestMatchers("/api/admin/**").hasAuthority("SCOPE_sales.admin")
+                .requestMatchers("/api/v1/admin/**").hasAuthority("SCOPE_sales.admin")
                 
                 // All other requests require authentication
                 .anyRequest().authenticated()
