@@ -1,0 +1,130 @@
+spring:
+  application:
+    name: ai-advise-service
+  
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:aiadvise}
+    username: ${DB_USERNAME:aiadvise}
+    password: ${DB_PASSWORD:aiadvise}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+  
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    default-schema: aiadv
+    liquibase-schema: public
+  
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 2
+  
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300000
+      cache-null-values: false
+  
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:https://login.microsoftonline.com/${TENANT_ID}/v2.0}
+          jwk-set-uri: ${JWT_JWK_SET_URI:https://login.microsoftonline.com/${TENANT_ID}/discovery/v2.0/keys}
+
+server:
+  port: ${SERVER_PORT:8088}
+  compression:
+    enabled: true
+  http2:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+      base-path: /actuator
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+      service: ai-advise
+  tracing:
+    sampling:
+      probability: 0.1
+
+# AI/LangChain4j Configuration
+langchain4j:
+  azure-openai:
+    api-key: ${AZURE_OPENAI_API_KEY:}
+    endpoint: ${AZURE_OPENAI_ENDPOINT:}
+    deployment-name: ${AZURE_OPENAI_DEPLOYMENT:gpt-4o-mini}
+    embedding-deployment-name: ${AZURE_OPENAI_EMBEDDING_DEPLOYMENT:text-embedding-ada-002}
+    timeout: PT30S
+    max-retries: 3
+
+# Service Bus Configuration
+azure:
+  servicebus:
+    connection-string: ${AZURE_SERVICEBUS_CONNECTION_STRING:}
+    namespace: ${AZURE_SERVICEBUS_NAMESPACE:}
+    recommendation-topic: recommendation.telemetry.v1
+
+# Application specific
+app:
+  recommendation:
+    cache:
+      profile-ttl: 300
+      recommendation-ttl: 15
+    fallback:
+      enabled: true
+      popular-products-count: 10
+    inference:
+      timeout: 2500
+      max-tokens: 500
+  outbox:
+    dispatcher:
+      enabled: true
+      batch-size: 10
+      poll-interval: 2000
+
+logging:
+  level:
+    root: INFO
+    com.skishop.platform.aiadvise: DEBUG
+    org.springframework.security: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

@@ -19,6 +19,7 @@
         <module>projects/04-sales-management-service</module>
         <module>projects/05-payment-cart-service</module>
         <module>projects/06-point-service</module>
+        <module>projects/08-ai-advise-service</module>
     </modules>
 
     <properties>
