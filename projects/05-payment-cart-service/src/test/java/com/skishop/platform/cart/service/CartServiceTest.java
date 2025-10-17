@@ -2,6 +2,7 @@ package com.skishop.platform.cart.service;
 
 import com.skishop.platform.cart.domain.*;
 import com.skishop.platform.cart.dto.*;
+import com.skishop.platform.cart.event.EventEnvelopeBuilder;
 import com.skishop.platform.cart.repository.CartRepository;
 import com.skishop.platform.cart.repository.OutboxEventRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +36,9 @@ class CartServiceTest {
     @Mock
     private PricingService pricingService;
 
+    @Mock
+    private EventEnvelopeBuilder eventEnvelopeBuilder;
+
     @InjectMocks
     private CartService cartService;
 
@@ -45,6 +49,17 @@ class CartServiceTest {
             BigDecimal subtotal = invocation.getArgument(0);
             return subtotal.multiply(new BigDecimal("0.10"));
         });
+
+        // Setup default event envelope builder behavior
+        lenient().when(eventEnvelopeBuilder.buildEvent(any(), any(), any(), any(), any()))
+                .thenAnswer(invocation -> {
+                    String aggregateType = invocation.getArgument(0);
+                    String aggregateId = invocation.getArgument(1);
+                    String eventType = invocation.getArgument(2);
+                    String payload = invocation.getArgument(3);
+                    String correlationId = invocation.getArgument(4);
+                    return new OutboxEvent("event-id", aggregateType, aggregateId, eventType, payload, correlationId, null);
+                });
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.skishop.platform.cart.service;
 import com.github.f4b6a3.ulid.UlidCreator;
 import com.skishop.platform.cart.domain.*;
 import com.skishop.platform.cart.dto.*;
+import com.skishop.platform.cart.event.EventEnvelopeBuilder;
 import com.skishop.platform.cart.repository.CartRepository;
 import com.skishop.platform.cart.repository.OutboxEventRepository;
 import jakarta.transaction.Transactional;
@@ -26,13 +27,16 @@ public class CartService {
     private final CartRepository cartRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final PricingService pricingService;
+    private final EventEnvelopeBuilder eventEnvelopeBuilder;
 
     public CartService(CartRepository cartRepository,
                        OutboxEventRepository outboxEventRepository,
-                       PricingService pricingService) {
+                       PricingService pricingService,
+                       EventEnvelopeBuilder eventEnvelopeBuilder) {
         this.cartRepository = cartRepository;
         this.outboxEventRepository = outboxEventRepository;
         this.pricingService = pricingService;
+        this.eventEnvelopeBuilder = eventEnvelopeBuilder;
     }
 
     /**
@@ -202,7 +206,6 @@ public class CartService {
      * Emit cart domain event to outbox.
      */
     private void emitCartEvent(Cart cart, String eventType, String description) {
-        String eventId = UlidCreator.getUlid().toString();
         String payload = String.format("""
                 {
                   "cartId": "%s",
@@ -215,14 +218,12 @@ public class CartService {
                 """, cart.getId(), cart.getUserId(), cart.getChannel(), cart.getStatus(),
                 cart.getPayableTotal(), description);
 
-        OutboxEvent event = new OutboxEvent(
-                eventId,
+        OutboxEvent event = eventEnvelopeBuilder.buildEvent(
                 "Cart",
                 cart.getId(),
                 eventType,
                 payload,
-                null, // correlationId would come from request context
-                null  // traceId would come from request context
+                null // correlationId would come from request context
         );
 
         outboxEventRepository.save(event);

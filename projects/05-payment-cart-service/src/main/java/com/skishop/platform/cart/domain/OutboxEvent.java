@@ -56,6 +56,12 @@ public class OutboxEvent {
     @Column(name = "trace_id", length = 100)
     private String traceId;
 
+    @Column(name = "producer", length = 100)
+    private String producer;
+
+    @Column(name = "schema_version", length = 20)
+    private String schemaVersion;
+
     protected OutboxEvent() {
         // JPA constructor
     }
@@ -68,6 +74,8 @@ public class OutboxEvent {
         this.payload = Objects.requireNonNull(payload, "payload must not be null");
         this.correlationId = correlationId;
         this.traceId = traceId;
+        this.producer = "payment-cart-service";
+        this.schemaVersion = "1.0";
         this.status = OutboxStatus.PENDING;
         this.occurredAt = OffsetDateTime.now();
         this.retryCount = 0;
@@ -133,6 +141,22 @@ public class OutboxEvent {
 
     public String getTraceId() {
         return traceId;
+    }
+
+    public String getProducer() {
+        return producer;
+    }
+
+    public void setProducer(String producer) {
+        this.producer = producer;
+    }
+
+    public String getSchemaVersion() {
+        return schemaVersion;
+    }
+
+    public void setSchemaVersion(String schemaVersion) {
+        this.schemaVersion = schemaVersion;
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.github.f4b6a3.ulid.UlidCreator;
 import com.skishop.platform.cart.domain.*;
 import com.skishop.platform.cart.dto.CheckoutRequest;
 import com.skishop.platform.cart.dto.CheckoutResponse;
+import com.skishop.platform.cart.event.EventEnvelopeBuilder;
 import com.skishop.platform.cart.repository.CartRepository;
 import com.skishop.platform.cart.repository.CheckoutSagaRepository;
 import com.skishop.platform.cart.repository.OutboxEventRepository;
@@ -28,13 +29,16 @@ public class CheckoutService {
     private final CartRepository cartRepository;
     private final CheckoutSagaRepository sagaRepository;
     private final OutboxEventRepository outboxEventRepository;
+    private final EventEnvelopeBuilder eventEnvelopeBuilder;
 
     public CheckoutService(CartRepository cartRepository,
                           CheckoutSagaRepository sagaRepository,
-                          OutboxEventRepository outboxEventRepository) {
+                          OutboxEventRepository outboxEventRepository,
+                          EventEnvelopeBuilder eventEnvelopeBuilder) {
         this.cartRepository = cartRepository;
         this.sagaRepository = sagaRepository;
         this.outboxEventRepository = outboxEventRepository;
+        this.eventEnvelopeBuilder = eventEnvelopeBuilder;
     }
 
     /**
@@ -173,7 +177,6 @@ public class CheckoutService {
     private void publishCheckoutEvent(Cart cart, CheckoutSaga saga, String correlationId) {
         logger.info("Publishing checkout event for cart {}", cart.getId());
 
-        String eventId = UlidCreator.getUlid().toString();
         String payload = String.format("""
                 {
                   "cartId": "%s",
@@ -195,14 +198,12 @@ public class CheckoutService {
                 cart.getLines().size()
         );
 
-        OutboxEvent event = new OutboxEvent(
-                eventId,
+        OutboxEvent event = eventEnvelopeBuilder.buildEvent(
                 "Cart",
                 cart.getId(),
                 "Cart.Cart.CheckedOut",
                 payload,
-                correlationId,
-                null  // traceId would come from OpenTelemetry context
+                correlationId
         );
 
         outboxEventRepository.save(event);
