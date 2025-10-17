@@ -207,8 +207,8 @@ public class LedgerApplicationService {
         reservation.finalizeReservation();
         reservationRepository.save(reservation);
 
-        // Decrement reserved points
-        balance.setReservedPoints(balance.getReservedPoints() - reservation.getPoints());
+        // Decrement reserved points with bounds checking
+        balance.decrementReservedPoints(reservation.getPoints());
         balanceRepository.save(balance);
 
         // Create outbox event
