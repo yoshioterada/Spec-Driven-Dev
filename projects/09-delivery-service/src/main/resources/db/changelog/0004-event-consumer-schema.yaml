@@ -1,0 +1,59 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0004-event-consumer-schema
+      author: delivery-service
+      changes:
+        # Consumed event table for idempotent event processing
+        - createTable:
+            tableName: consumed_event
+            columns:
+              - column:
+                  name: event_id
+                  type: varchar(100)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: event_type
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: consumer_name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: consumed_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: correlation_id
+                  type: varchar(100)
+        
+        # Index for querying by event type
+        - createIndex:
+            tableName: consumed_event
+            indexName: idx_consumed_event_type
+            columns:
+              - column:
+                  name: event_type
+        
+        # Index for querying by consumed timestamp
+        - createIndex:
+            tableName: consumed_event
+            indexName: idx_consumed_event_consumed_at
+            columns:
+              - column:
+                  name: consumed_at
+        
+        # Composite index for cleanup queries
+        - createIndex:
+            tableName: consumed_event
+            indexName: idx_consumed_event_cleanup
+            columns:
+              - column:
+                  name: event_type
+              - column:
+                  name: consumed_at

@@ -1,0 +1,100 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-shipment-exception-schema
+      author: delivery-service
+      changes:
+        - createTable:
+            tableName: shipment_exception
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: shipment_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: exception_type
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: severity
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: TEXT
+              - column:
+                  name: compensation_type
+                  type: VARCHAR(30)
+              - column:
+                  name: compensation_amount
+                  type: DECIMAL(10, 2)
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: resolution_notes
+                  type: TEXT
+              - column:
+                  name: support_case_id
+                  type: VARCHAR(26)
+              - column:
+                  name: metadata
+                  type: JSONB
+              - column:
+                  name: raised_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: resolved_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValueNumeric: 0
+
+        - addForeignKeyConstraint:
+            baseTableName: shipment_exception
+            baseColumnNames: shipment_id
+            referencedTableName: shipment
+            referencedColumnNames: id
+            constraintName: fk_shipment_exception_shipment
+            onDelete: CASCADE
+
+        - createIndex:
+            indexName: idx_shipment_exception_shipment_id
+            tableName: shipment_exception
+            columns:
+              - column:
+                  name: shipment_id
+
+        - createIndex:
+            indexName: idx_shipment_exception_type
+            tableName: shipment_exception
+            columns:
+              - column:
+                  name: exception_type
+
+        - createIndex:
+            indexName: idx_shipment_exception_severity
+            tableName: shipment_exception
+            columns:
+              - column:
+                  name: severity
+
+        - createIndex:
+            indexName: idx_shipment_exception_status
+            tableName: shipment_exception
+            columns:
+              - column:
+                  name: status

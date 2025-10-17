@@ -1,0 +1,169 @@
+spring:
+  application:
+    name: delivery-service
+  
+  datasource:
+    url: ${DELIVERY_DB_URL:jdbc:postgresql://localhost:5432/delivery}
+    username: ${DELIVERY_DB_USER:delivery}
+    password: ${DELIVERY_DB_PASSWORD:delivery}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+  
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+  
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    enabled: true
+  
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300000  # 5 minutes default TTL
+  
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:http://localhost:8085/realms/skishop}
+          jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8085/realms/skishop/protocol/openid-connect/certs}
+
+server:
+  port: ${SERVER_PORT:8089}
+  compression:
+    enabled: true
+  error:
+    include-message: always
+    include-binding-errors: always
+    include-stacktrace: never
+    include-exception: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+
+# Delivery Service specific configuration
+delivery:
+  messaging:
+    enabled: ${DELIVERY_MESSAGING_ENABLED:false}
+  
+  outbox:
+    dispatcher:
+      enabled: true
+      batch-size: 50
+      poll-interval-ms: 5000
+      max-retries: 5
+  
+  carrier:
+    sandbox-mode: ${CARRIER_SANDBOX_MODE:true}
+    timeout-ms: 3000
+    retry:
+      max-attempts: 3
+      backoff-ms: 100,300,700
+  
+  features:
+    pickup:
+      enabled: ${DELIVERY_PICKUP_ENABLED:true}
+  
+  consumers:
+    payment:
+      enabled: ${DELIVERY_CONSUMER_PAYMENT_ENABLED:true}
+    order:
+      enabled: ${DELIVERY_CONSUMER_ORDER_ENABLED:true}
+    support:
+      enabled: ${DELIVERY_CONSUMER_SUPPORT_ENABLED:true}
+    notification:
+      enabled: ${DELIVERY_CONSUMER_NOTIFICATION_ENABLED:true}
+  
+  webhooks:
+    enabled: ${DELIVERY_WEBHOOKS_ENABLED:true}
+    signing-key: ${DELIVERY_WEBHOOK_SIGNING_KEY:default-webhook-secret-key-change-in-production}
+    # Carrier-specific webhook signing keys for signature verification
+    carriers:
+      fedex:
+        signing-key: ${FEDEX_WEBHOOK_KEY:fedex-webhook-secret}
+      ups:
+        signing-key: ${UPS_WEBHOOK_KEY:ups-webhook-secret}
+      dhl:
+        signing-key: ${DHL_WEBHOOK_KEY:dhl-webhook-secret}
+      usps:
+        signing-key: ${USPS_WEBHOOK_KEY:usps-webhook-secret}
+      sagawa:
+        signing-key: ${SAGAWA_WEBHOOK_KEY:sagawa-webhook-secret}
+      yamato:
+        signing-key: ${YAMATO_WEBHOOK_KEY:yamato-webhook-secret}
+
+# Resilience4j configuration
+resilience4j:
+  circuitbreaker:
+    instances:
+      carrier:
+        slidingWindowSize: 60
+        failureRateThreshold: 10
+        waitDurationInOpenState: 30s
+        permittedNumberOfCallsInHalfOpenState: 3
+  
+  retry:
+    instances:
+      carrier:
+        maxAttempts: 3
+        waitDuration: 100ms
+        exponentialBackoffMultiplier: 3
+        enableRandomizedWait: true
+        randomizedWaitFactor: 0.5
+  
+  bulkhead:
+    instances:
+      carrier:
+        maxConcurrentCalls: 20
+        maxWaitDuration: 500ms
+
+# Logging
+logging:
+  level:
+    com.skishop.platform.delivery: INFO
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: '%d{yyyy-MM-dd HH:mm:ss} - %msg%n'
+
+# OpenAPI Documentation
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+  show-actuator: true
