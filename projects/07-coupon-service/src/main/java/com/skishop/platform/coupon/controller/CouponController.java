@@ -6,6 +6,9 @@ import com.skishop.platform.coupon.dto.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -68,5 +71,14 @@ public class CouponController {
             @Valid @RequestBody RevokeCouponRequest request) {
         redemptionService.revokeCoupon(couponId, request.reason());
         return ResponseEntity.accepted().build();
+    }
+
+    @GetMapping("/{couponId}/redemptions")
+    @Operation(summary = "List redemption history", description = "Retrieves redemption history for a coupon")
+    public ResponseEntity<Page<RedemptionDto>> getRedemptionHistory(
+            @PathVariable String couponId,
+            @PageableDefault(size = 20) Pageable pageable) {
+        Page<RedemptionDto> redemptions = couponService.getRedemptionHistory(couponId, pageable);
+        return ResponseEntity.ok(redemptions);
     }
 }

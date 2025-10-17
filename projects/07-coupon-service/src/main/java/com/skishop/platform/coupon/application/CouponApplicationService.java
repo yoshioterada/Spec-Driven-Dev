@@ -11,6 +11,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -262,5 +264,21 @@ public class CouponApplicationService {
             coupon.getMetadata(),
             coupon.getCreatedAt()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public Page<RedemptionDto> getRedemptionHistory(String couponId, Pageable pageable) {
+        logger.debug("Getting redemption history for coupon: {}", couponId);
+        
+        return couponRedemptionRepository.findByCouponIdOrderByRedeemedAtDesc(couponId, pageable)
+            .map(redemption -> new RedemptionDto(
+                redemption.getId(),
+                redemption.getCouponId(),
+                redemption.getOrderId(),
+                redemption.getCustomerId(),
+                redemption.getDiscountValue(),
+                redemption.getStatus(),
+                redemption.getRedeemedAt()
+            ));
     }
 }

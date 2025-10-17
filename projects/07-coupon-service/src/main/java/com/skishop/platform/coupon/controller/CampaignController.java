@@ -2,8 +2,7 @@ package com.skishop.platform.coupon.controller;
 
 import com.skishop.platform.coupon.application.CampaignApplicationService;
 import com.skishop.platform.coupon.domain.CampaignStatus;
-import com.skishop.platform.coupon.dto.CampaignDto;
-import com.skishop.platform.coupon.dto.CreateCampaignRequest;
+import com.skishop.platform.coupon.dto.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -46,5 +45,48 @@ public class CampaignController {
     public ResponseEntity<CampaignDto> getCampaign(@PathVariable String id) {
         CampaignDto campaign = campaignService.getCampaign(id);
         return ResponseEntity.ok(campaign);
+    }
+
+    @PatchMapping("/{id}")
+    @Operation(summary = "Update campaign", description = "Updates campaign attributes")
+    public ResponseEntity<CampaignDto> updateCampaign(
+            @PathVariable String id,
+            @Valid @RequestBody UpdateCampaignRequest request) {
+        CampaignDto campaign = campaignService.updateCampaign(id, request);
+        return ResponseEntity.ok(campaign);
+    }
+
+    @PostMapping("/{id}/activate")
+    @Operation(summary = "Activate campaign", description = "Activates a campaign making it available for coupon issuance")
+    public ResponseEntity<Void> activateCampaign(@PathVariable String id) {
+        campaignService.activateCampaign(id);
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/{id}/deactivate")
+    @Operation(summary = "Deactivate campaign", description = "Deactivates a campaign")
+    public ResponseEntity<Void> deactivateCampaign(
+            @PathVariable String id,
+            @RequestParam(required = false) String reason) {
+        campaignService.deactivateCampaign(id, reason);
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/{id}/rules")
+    @Operation(summary = "Publish rule version", description = "Publishes a new rule version for the campaign")
+    public ResponseEntity<RuleVersionDto> publishRule(
+            @PathVariable String id,
+            @Valid @RequestBody PublishRuleRequest request) {
+        RuleVersionDto ruleVersion = campaignService.publishRule(id, request);
+        return new ResponseEntity<>(ruleVersion, HttpStatus.CREATED);
+    }
+
+    @GetMapping("/{id}/metrics")
+    @Operation(summary = "Get campaign metrics", description = "Retrieves performance metrics for the campaign")
+    public ResponseEntity<CampaignMetricsDto> getCampaignMetrics(
+            @PathVariable String id,
+            @RequestParam(required = false) String period) {
+        CampaignMetricsDto metrics = campaignService.getCampaignMetrics(id, period);
+        return ResponseEntity.ok(metrics);
     }
 }

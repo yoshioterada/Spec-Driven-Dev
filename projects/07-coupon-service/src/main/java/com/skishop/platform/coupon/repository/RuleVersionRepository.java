@@ -19,4 +19,8 @@ public interface RuleVersionRepository extends JpaRepository<RuleVersion, String
     Optional<RuleVersion> findActiveRule(@Param("ruleId") String ruleId, @Param("now") OffsetDateTime now);
 
     Optional<RuleVersion> findTopByRuleIdOrderByVersionDesc(String ruleId);
+    
+    default Optional<RuleVersion> findLatestVersionByCampaignId(String campaignId) {
+        return findTopByRuleIdOrderByVersionDesc(campaignId);
+    }
 }
