@@ -3,7 +3,7 @@ package com.skishop.platform.cart.checkout;
 import com.skishop.platform.cart.domain.*;
 import com.skishop.platform.cart.dto.CheckoutRequest;
 import com.skishop.platform.cart.dto.CheckoutResponse;
-import com.skishop.platform.cart.event.EventEnvelopeBuilder;
+import com.skishop.platform.cart.event.DomainEventFactory;
 import com.skishop.platform.cart.repository.CartRepository;
 import com.skishop.platform.cart.repository.CheckoutSagaRepository;
 import com.skishop.platform.cart.repository.OutboxEventRepository;
@@ -40,7 +40,7 @@ class CheckoutServiceTest {
     private OutboxEventRepository outboxEventRepository;
 
     @Mock
-    private EventEnvelopeBuilder eventEnvelopeBuilder;
+    private DomainEventFactory domainEventFactory;
 
     @InjectMocks
     private CheckoutService checkoutService;
@@ -50,16 +50,12 @@ class CheckoutServiceTest {
 
     @BeforeEach
     void setUp() {
-        // Setup default event envelope builder behavior
-        lenient().when(eventEnvelopeBuilder.buildEvent(any(), any(), any(), any(), any()))
-                .thenAnswer(invocation -> {
-                    String aggregateType = invocation.getArgument(0);
-                    String aggregateId = invocation.getArgument(1);
-                    String eventType = invocation.getArgument(2);
-                    String payload = invocation.getArgument(3);
-                    String correlationId = invocation.getArgument(4);
-                    return new OutboxEvent("event-id", aggregateType, aggregateId, eventType, payload, correlationId, null);
-                });
+        // Setup default domain event factory behavior
+        lenient().when(domainEventFactory.createCartCheckedOutEvent(any(), any(), any(), any(), any()))
+                .thenReturn(new OutboxEvent("event-id", "Cart", "cart-id", "Cart.Cart.CheckedOut", "{}", null, null));
+        
+        lenient().when(domainEventFactory.createPaymentAuthorizedEvent(any(), any(), any(), any(), any(), any()))
+                .thenReturn(new OutboxEvent("event-id", "Payment", "payment-id", "Payment.Payment.Authorized", "{}", null, null));
 
         // Create test cart with items
         testCart = new Cart("cart-123", "user-123", Channel.WEB);

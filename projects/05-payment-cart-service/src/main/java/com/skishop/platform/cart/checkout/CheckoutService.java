@@ -4,7 +4,7 @@ import com.github.f4b6a3.ulid.UlidCreator;
 import com.skishop.platform.cart.domain.*;
 import com.skishop.platform.cart.dto.CheckoutRequest;
 import com.skishop.platform.cart.dto.CheckoutResponse;
-import com.skishop.platform.cart.event.EventEnvelopeBuilder;
+import com.skishop.platform.cart.event.DomainEventFactory;
 import com.skishop.platform.cart.repository.CartRepository;
 import com.skishop.platform.cart.repository.CheckoutSagaRepository;
 import com.skishop.platform.cart.repository.OutboxEventRepository;
@@ -30,16 +30,16 @@ public class CheckoutService {
     private final CartRepository cartRepository;
     private final CheckoutSagaRepository sagaRepository;
     private final OutboxEventRepository outboxEventRepository;
-    private final EventEnvelopeBuilder eventEnvelopeBuilder;
+    private final DomainEventFactory domainEventFactory;
 
     public CheckoutService(CartRepository cartRepository,
                           CheckoutSagaRepository sagaRepository,
                           OutboxEventRepository outboxEventRepository,
-                          EventEnvelopeBuilder eventEnvelopeBuilder) {
+                          DomainEventFactory domainEventFactory) {
         this.cartRepository = cartRepository;
         this.sagaRepository = sagaRepository;
         this.outboxEventRepository = outboxEventRepository;
-        this.eventEnvelopeBuilder = eventEnvelopeBuilder;
+        this.domainEventFactory = domainEventFactory;
     }
 
     /**
@@ -181,36 +181,28 @@ public class CheckoutService {
     private void publishCheckoutEvent(Cart cart, CheckoutSaga saga, String correlationId) {
         logger.info("Publishing checkout event for cart {}", cart.getId());
 
-        String payload = String.format("""
-                {
-                  "cartId": "%s",
-                  "checkoutToken": "%s",
-                  "userId": "%s",
-                  "paymentIntentId": "%s",
-                  "inventoryReservationId": "%s",
-                  "totalAmount": %s,
-                  "currency": "USD",
-                  "lineCount": %d
-                }
-                """,
-                cart.getId(),
+        OutboxEvent event = domainEventFactory.createCartCheckedOutEvent(
+                cart,
                 saga.getCheckoutToken(),
-                cart.getUserId(),
                 saga.getPaymentIntentId(),
                 saga.getInventoryReservationId(),
-                cart.getPayableTotal(),
-                cart.getLines().size()
-        );
-
-        OutboxEvent event = eventEnvelopeBuilder.buildEvent(
-                "Cart",
-                cart.getId(),
-                "Cart.Cart.CheckedOut",
-                payload,
                 correlationId
         );
 
         outboxEventRepository.save(event);
+        
+        // Also publish payment authorized event
+        OffsetDateTime expiresAt = OffsetDateTime.now().plusMinutes(30);
+        OutboxEvent paymentEvent = domainEventFactory.createPaymentAuthorizedEvent(
+                saga.getPaymentIntentId(),
+                cart.getId(),
+                cart.getPayableTotal().toString(),
+                "USD",
+                expiresAt.toString(),
+                correlationId
+        );
+        
+        outboxEventRepository.save(paymentEvent);
     }
 
     /**

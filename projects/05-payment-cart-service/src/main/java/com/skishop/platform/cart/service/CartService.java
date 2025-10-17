@@ -3,7 +3,7 @@ package com.skishop.platform.cart.service;
 import com.github.f4b6a3.ulid.UlidCreator;
 import com.skishop.platform.cart.domain.*;
 import com.skishop.platform.cart.dto.*;
-import com.skishop.platform.cart.event.EventEnvelopeBuilder;
+import com.skishop.platform.cart.event.DomainEventFactory;
 import com.skishop.platform.cart.repository.CartRepository;
 import com.skishop.platform.cart.repository.OutboxEventRepository;
 import jakarta.transaction.Transactional;
@@ -27,16 +27,16 @@ public class CartService {
     private final CartRepository cartRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final PricingService pricingService;
-    private final EventEnvelopeBuilder eventEnvelopeBuilder;
+    private final DomainEventFactory domainEventFactory;
 
     public CartService(CartRepository cartRepository,
                        OutboxEventRepository outboxEventRepository,
                        PricingService pricingService,
-                       EventEnvelopeBuilder eventEnvelopeBuilder) {
+                       DomainEventFactory domainEventFactory) {
         this.cartRepository = cartRepository;
         this.outboxEventRepository = outboxEventRepository;
         this.pricingService = pricingService;
-        this.eventEnvelopeBuilder = eventEnvelopeBuilder;
+        this.domainEventFactory = domainEventFactory;
     }
 
     /**
@@ -51,7 +51,8 @@ public class CartService {
         cart = cartRepository.save(cart);
 
         // Emit Cart.Cart.Created event
-        emitCartEvent(cart, "Cart.Cart.Created", "Cart created");
+        OutboxEvent event = domainEventFactory.createCartCreatedEvent(cart, null);
+        outboxEventRepository.save(event);
 
         logger.info("Created cart {} for user {} via channel {}", cartId, userId, request.channel());
 
@@ -96,7 +97,8 @@ public class CartService {
         cart = cartRepository.save(cart);
 
         // Emit Cart.Cart.Updated event
-        emitCartEvent(cart, "Cart.Cart.Updated", "Item added to cart");
+        OutboxEvent event = domainEventFactory.createCartUpdatedEvent(cart, "Item added to cart", null);
+        outboxEventRepository.save(event);
 
         logger.info("Added item {} to cart {}", request.sku(), cartId);
 
@@ -124,7 +126,8 @@ public class CartService {
         cart = cartRepository.save(cart);
 
         // Emit Cart.Cart.Updated event
-        emitCartEvent(cart, "Cart.Cart.Updated", "Item quantity updated");
+        OutboxEvent event = domainEventFactory.createCartUpdatedEvent(cart, "Item quantity updated", null);
+        outboxEventRepository.save(event);
 
         logger.info("Updated item {} quantity to {} in cart {}", itemId, request.quantity(), cartId);
 
@@ -152,7 +155,8 @@ public class CartService {
         cartRepository.save(cart);
 
         // Emit Cart.Cart.Updated event
-        emitCartEvent(cart, "Cart.Cart.Updated", "Item removed from cart");
+        OutboxEvent event = domainEventFactory.createCartUpdatedEvent(cart, "Item removed from cart", null);
+        outboxEventRepository.save(event);
 
         logger.info("Removed item {} from cart {}", itemId, cartId);
     }
@@ -200,33 +204,6 @@ public class CartService {
         cart.setDiscountTotal(discountTotal);
         cart.setTaxTotal(taxTotal);
         cart.setPayableTotal(payableTotal);
-    }
-
-    /**
-     * Emit cart domain event to outbox.
-     */
-    private void emitCartEvent(Cart cart, String eventType, String description) {
-        String payload = String.format("""
-                {
-                  "cartId": "%s",
-                  "userId": "%s",
-                  "channel": "%s",
-                  "status": "%s",
-                  "payableTotal": %s,
-                  "description": "%s"
-                }
-                """, cart.getId(), cart.getUserId(), cart.getChannel(), cart.getStatus(),
-                cart.getPayableTotal(), description);
-
-        OutboxEvent event = eventEnvelopeBuilder.buildEvent(
-                "Cart",
-                cart.getId(),
-                eventType,
-                payload,
-                null // correlationId would come from request context
-        );
-
-        outboxEventRepository.save(event);
     }
 
     /**
