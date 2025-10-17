@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
  * Package item entity representing an item within a shipment.
@@ -23,6 +24,7 @@ public class PackageItem {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "shipment_id", nullable = false)
+    @JsonIgnore
     private Shipment shipment;
 
     @Column(name = "sku", nullable = false, length = 50)
