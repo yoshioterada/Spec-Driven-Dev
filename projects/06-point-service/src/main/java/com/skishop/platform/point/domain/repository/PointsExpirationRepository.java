@@ -21,5 +21,5 @@ public interface PointsExpirationRepository extends JpaRepository<PointsExpirati
     @Query("SELECT pe FROM PointsExpiration pe WHERE pe.status = :status AND pe.expiresAt BETWEEN :startDate AND :endDate")
     List<PointsExpiration> findPointsExpiringBetween(@Param("status") ExpirationStatus status, @Param("startDate") OffsetDateTime startDate, @Param("endDate") OffsetDateTime endDate);
     
-    long countByExpirationDateBeforeAndStatusNot(OffsetDateTime expirationDate, ExpirationStatus status);
+    long countByExpiresAtBeforeAndStatusNot(OffsetDateTime expirationDate, ExpirationStatus status);
 }
