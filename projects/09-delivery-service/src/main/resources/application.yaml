@@ -109,6 +109,20 @@ delivery:
   webhooks:
     enabled: ${DELIVERY_WEBHOOKS_ENABLED:true}
     signing-key: ${DELIVERY_WEBHOOK_SIGNING_KEY:default-webhook-secret-key-change-in-production}
+    # Carrier-specific webhook signing keys for signature verification
+    carriers:
+      fedex:
+        signing-key: ${FEDEX_WEBHOOK_KEY:fedex-webhook-secret}
+      ups:
+        signing-key: ${UPS_WEBHOOK_KEY:ups-webhook-secret}
+      dhl:
+        signing-key: ${DHL_WEBHOOK_KEY:dhl-webhook-secret}
+      usps:
+        signing-key: ${USPS_WEBHOOK_KEY:usps-webhook-secret}
+      sagawa:
+        signing-key: ${SAGAWA_WEBHOOK_KEY:sagawa-webhook-secret}
+      yamato:
+        signing-key: ${YAMATO_WEBHOOK_KEY:yamato-webhook-secret}
 
 # Resilience4j configuration
 resilience4j:

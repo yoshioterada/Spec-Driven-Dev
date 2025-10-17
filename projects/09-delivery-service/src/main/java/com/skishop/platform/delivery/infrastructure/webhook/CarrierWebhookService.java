@@ -143,9 +143,17 @@ public class CarrierWebhookService {
     
     /**
      * Maps carrier-specific status to internal ShipmentStatus
+     * Supports: FedEx, UPS, DHL, USPS, Sagawa Express, Yamato Transport
      */
     private ShipmentStatus mapCarrierStatusToInternal(String carrierStatus, String carrierName) {
-        // Normalize common carrier statuses
+        // Handle carrier-specific status mappings first
+        if ("SAGAWA".equalsIgnoreCase(carrierName) || "SAGAWA_EXPRESS".equalsIgnoreCase(carrierName)) {
+            return mapSagawaStatus(carrierStatus);
+        } else if ("YAMATO".equalsIgnoreCase(carrierName) || "YAMATO_TRANSPORT".equalsIgnoreCase(carrierName)) {
+            return mapYamatoStatus(carrierStatus);
+        }
+        
+        // Normalize common carrier statuses for FedEx, UPS, DHL, USPS
         return switch (carrierStatus) {
             case "PICKED_UP", "PICKUP", "COLLECTED" -> ShipmentStatus.PICKED;
             case "IN_TRANSIT", "IN TRANSIT", "TRANSIT" -> ShipmentStatus.IN_TRANSIT;
@@ -155,6 +163,44 @@ public class CarrierWebhookService {
             case "RETURNED", "RETURN_TO_SENDER" -> ShipmentStatus.CANCELLED;
             default -> {
                 log.warn("Unknown carrier status: {} for carrier {}", carrierStatus, carrierName);
+                yield null;
+            }
+        };
+    }
+    
+    /**
+     * Maps Sagawa Express specific statuses to internal ShipmentStatus
+     */
+    private ShipmentStatus mapSagawaStatus(String sagawaStatus) {
+        return switch (sagawaStatus) {
+            // Sagawa Express specific statuses (Japanese carrier)
+            case "集荷完了", "SHUKA_KANRYO", "PICKED_UP" -> ShipmentStatus.PICKED;
+            case "輸送中", "YUSO_CHU", "IN_TRANSIT" -> ShipmentStatus.IN_TRANSIT;
+            case "配達中", "HAITATSU_CHU", "OUT_FOR_DELIVERY" -> ShipmentStatus.OUT_FOR_DELIVERY;
+            case "配達完了", "HAITATSU_KANRYO", "DELIVERED" -> ShipmentStatus.DELIVERED;
+            case "持ち戻り", "MOCHIMODORI", "DELIVERY_EXCEPTION" -> ShipmentStatus.EXCEPTION;
+            case "返品", "HENPIN", "RETURNED" -> ShipmentStatus.CANCELLED;
+            default -> {
+                log.warn("Unknown Sagawa Express status: {}", sagawaStatus);
+                yield null;
+            }
+        };
+    }
+    
+    /**
+     * Maps Yamato Transport specific statuses to internal ShipmentStatus
+     */
+    private ShipmentStatus mapYamatoStatus(String yamatoStatus) {
+        return switch (yamatoStatus) {
+            // Yamato Transport (Kuroneko) specific statuses (Japanese carrier)
+            case "荷物受付", "NIMOTSU_UKETSUKE", "PICKED_UP" -> ShipmentStatus.PICKED;
+            case "発送", "HASSO", "IN_TRANSIT" -> ShipmentStatus.IN_TRANSIT;
+            case "配達中", "HAITATSU_CHU", "OUT_FOR_DELIVERY" -> ShipmentStatus.OUT_FOR_DELIVERY;
+            case "配達完了", "HAITATSU_KANRYO", "DELIVERED" -> ShipmentStatus.DELIVERED;
+            case "不在持ち戻り", "FUZAI_MOCHIMODORI", "DELIVERY_EXCEPTION" -> ShipmentStatus.EXCEPTION;
+            case "返送", "HENSO", "RETURNED" -> ShipmentStatus.CANCELLED;
+            default -> {
+                log.warn("Unknown Yamato Transport status: {}", yamatoStatus);
                 yield null;
             }
         };
