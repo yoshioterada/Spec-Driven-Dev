@@ -1,6 +1,7 @@
 # Disaster Recovery Runbook - AI Advise Service
 
 ## Overview
+
 This runbook provides procedures for recovering the AI Advise Service from various disaster scenarios including data loss, service outages, and dependency failures.
 
 ## Recovery Time Objectives (RTO) & Recovery Point Objectives (RPO)
@@ -18,6 +19,7 @@ This runbook provides procedures for recovering the AI Advise Service from vario
 ### Scenario 1: PostgreSQL Database Failure
 
 #### Symptoms
+
 - Application errors: `Connection to database failed`
 - Health check failures at `/actuator/health`
 - Outbox dispatcher stopped
@@ -25,7 +27,8 @@ This runbook provides procedures for recovering the AI Advise Service from vario
 
 #### Recovery Procedure
 
-**Step 1: Assess Damage**
+#### Step 1: Assess Damage
+
 ```bash
 # Check database availability
 pg_isready -h <postgres-host> -p 5432
@@ -34,7 +37,8 @@ pg_isready -h <postgres-host> -p 5432
 psql -h <postgres-host> -c "SELECT pg_last_wal_receive_lsn(), pg_last_wal_replay_lsn();"
 ```
 
-**Step 2: Activate Failover (if using HA setup)**
+#### Step 2: Activate Failover (if using HA setup)
+
 ```bash
 # Promote standby to primary (Azure Database for PostgreSQL)
 az postgres server replica stop --resource-group <rg> --name <standby-server>
@@ -65,7 +69,8 @@ az postgres server restore \
 psql -h <server-name>-restored -U <admin> -d aiadvise -c "\dt aiadv.*"
 ```
 
-**Step 4: Validate Data Integrity**
+#### Step 4: Validate Data Integrity
+
 ```sql
 -- Check record counts
 SELECT 'recommendation_profile' as table_name, COUNT(*) FROM aiadv.recommendation_profile
@@ -79,7 +84,8 @@ SELECT MAX(created_at) FROM aiadv.recommendation_profile;
 SELECT MAX(created_at) FROM aiadv.recommendation_result;
 ```
 
-**Step 5: Resume Application**
+#### Step 5: Resume Application
+
 ```bash
 # Update connection string
 kubectl set env deployment/ai-advise-service \
@@ -92,13 +98,15 @@ kubectl rollout restart deployment/ai-advise-service
 kubectl logs -f deployment/ai-advise-service --tail=100
 ```
 
-**Step 6: Verify Recovery**
+#### Step 6: Verify Recovery
+
 - Check health endpoint: `curl https://ai-advise-service/actuator/health`
 - Verify outbox dispatcher resumed: Check logs for "OutboxDispatcherService started"
 - Submit test recommendation request
 - Monitor error rates and latency
 
 #### Post-Recovery Actions
+
 1. Document incident in post-mortem
 2. Review and adjust backup frequency if RPO not met
 3. Test failover procedure if not used
@@ -109,6 +117,7 @@ kubectl logs -f deployment/ai-advise-service --tail=100
 ### Scenario 2: Redis Cache Failure
 
 #### Symptoms
+
 - Idempotency checks failing
 - Increased latency (cache misses)
 - Application warnings: `RedisConnectionException`
@@ -116,7 +125,8 @@ kubectl logs -f deployment/ai-advise-service --tail=100
 
 #### Recovery Procedure
 
-**Step 1: Assess Impact**
+#### Step 1: Assess Impact
+
 ```bash
 # Check Redis availability
 redis-cli -h <redis-host> -p 6379 ping
@@ -129,7 +139,8 @@ redis-cli -h <redis-host> info clients
 # - Latency increasing
 ```
 
-**Step 2: Redis Failover (Azure Cache for Redis Premium)**
+#### Step 2: Redis Failover (Azure Cache for Redis Premium)
+
 ```bash
 # Check replication status
 az redis show --resource-group <rg> --name <redis-name>
@@ -141,7 +152,8 @@ az redis force-reboot \
   --reboot-type PrimaryNode
 ```
 
-**Step 3: Redis Restoration from Snapshot**
+#### Step 3: Redis Restoration from Snapshot
+
 ```bash
 # List available backups
 az redis patch-schedule show \
@@ -157,11 +169,13 @@ az redis import \
 
 **Step 4: Warm Cache (Optional)**
 Since Redis stores ephemeral cache data, full restoration not critical:
+
 - Application will rebuild cache on-demand
 - Idempotency keys have 30-minute TTL (acceptable loss)
 - Expect temporary latency increase
 
-**Step 5: Monitor Recovery**
+#### Step 5: Monitor Recovery
+
 ```bash
 # Watch cache hit ratio recover
 watch -n 5 'curl -s http://localhost:8080/actuator/prometheus | grep recommendation_cache'
@@ -175,6 +189,7 @@ redis-cli -h <redis-host> info memory
 ### Scenario 3: Azure Service Bus Failure
 
 #### Symptoms
+
 - Outbox messages accumulating (backlog > 100)
 - Events not reaching downstream consumers
 - Service Bus connection errors in logs
@@ -182,7 +197,8 @@ redis-cli -h <redis-host> info memory
 
 #### Recovery Procedure
 
-**Step 1: Verify Service Bus Status**
+#### Step 1: Verify Service Bus Status
+
 ```bash
 # Check namespace status
 az servicebus namespace show \
@@ -197,7 +213,8 @@ az servicebus topic show \
   --name recommendation.telemetry.v1
 ```
 
-**Step 2: Activate Geo-DR (if configured)**
+#### Step 2: Activate Geo-DR (if configured)
+
 ```bash
 # Check DR pairing status
 az servicebus georecovery-alias show \
@@ -225,7 +242,8 @@ WHERE status = 'PENDING';
 -- Monitor backlog metric: recommendation_outbox_backlog_count
 ```
 
-**Step 4: Manual Replay (if needed)**
+#### Step 4: Manual Replay (if needed)
+
 ```bash
 # Trigger manual outbox processing
 curl -X POST http://localhost:8080/internal/admin/outbox/process \
@@ -240,6 +258,7 @@ tail -f /var/log/ai-advise-service/application.log | grep OutboxDispatcher
 ### Scenario 4: Azure OpenAI Service Degradation
 
 #### Symptoms
+
 - High fallback usage rate (>50%)
 - Circuit breaker open
 - Increased latency or timeouts
@@ -247,7 +266,8 @@ tail -f /var/log/ai-advise-service/application.log | grep OutboxDispatcher
 
 #### Recovery Procedure
 
-**Step 1: Verify Service Health**
+#### Step 1: Verify Service Health
+
 ```bash
 # Check Azure OpenAI service status
 az cognitiveservices account show \
@@ -262,7 +282,8 @@ curl -X POST https://<openai-endpoint>/openai/deployments/<deployment>/chat/comp
   -d '{"messages":[{"role":"user","content":"test"}],"max_tokens":10}'
 ```
 
-**Step 2: Check Quotas and Rate Limits**
+#### Step 2: Check Quotas and Rate Limits
+
 ```bash
 # Check current usage
 az monitor metrics list \
@@ -271,7 +292,8 @@ az monitor metrics list \
   --start-time 2025-01-15T00:00:00Z
 ```
 
-**Step 3: Temporary Mitigation**
+#### Step 3: Temporary Mitigation
+
 ```bash
 # Disable Azure OpenAI integration (use fallback)
 kubectl set env deployment/ai-advise-service AZURE_OPENAI_ENABLED=false
@@ -293,6 +315,7 @@ kubectl set env deployment/ai-advise-service \
 ### Scenario 5: Complete Regional Outage
 
 #### Symptoms
+
 - All Azure resources in region unavailable
 - Multiple dependencies failing simultaneously
 - Application instances unreachable
@@ -319,7 +342,8 @@ az network traffic-manager endpoint update \
   --endpoint-status Enabled
 ```
 
-**Step 2: Verify DR Readiness**
+#### Step 2: Verify DR Readiness
+
 ```bash
 # Check DR database replication lag
 psql -h <dr-postgres-host> -c "SELECT pg_last_wal_receive_lsn();"
@@ -328,12 +352,14 @@ psql -h <dr-postgres-host> -c "SELECT pg_last_wal_receive_lsn();"
 curl https://ai-advise-dr.westus.azurecontainer.io/actuator/health
 ```
 
-**Step 3: Resume Operations**
+#### Step 3: Resume Operations
+
 - Monitor application startup in DR region
 - Verify outbox dispatcher processing
 - Check downstream event consumers receive events from DR region
 
-**Step 4: Data Synchronization (when primary recovers)**
+#### Step 4: Data Synchronization (when primary recovers)
+
 ```sql
 -- Identify records created during outage in DR region
 SELECT * FROM aiadv.recommendation_profile 
@@ -347,12 +373,14 @@ WHERE created_at > '<outage-start-time>';
 ## Testing & Validation
 
 ### Monthly DR Drill Schedule
+
 1. **Week 1:** PostgreSQL PITR restoration test
 2. **Week 2:** Redis failover test
 3. **Week 3:** Service Bus replay test
 4. **Week 4:** Full regional failover simulation
 
 ### Validation Checklist
+
 - [ ] RTO met for scenario
 - [ ] RPO met (data loss within acceptable limits)
 - [ ] All API endpoints functional
@@ -364,17 +392,20 @@ WHERE created_at > '<outage-start-time>';
 ## Contact Information
 
 ### On-Call Rotation
+
 - **Primary:** Check PagerDuty schedule
 - **Secondary:** Check PagerDuty escalation policy
 
 ### Vendor Support
+
 - **Azure Support:** 1-800-XXX-XXXX (Premier Support)
-- **Database DBA Team:** dba-oncall@company.com
-- **Network Operations:** netops@company.com
+- **Database DBA Team:** <dba-oncall@company.com>
+- **Network Operations:** <netops@company.com>
 
 ## Post-Disaster Review
 
 Within 48 hours of incident resolution:
+
 1. Conduct blameless post-mortem
 2. Document timeline and decisions
 3. Identify process improvements
@@ -383,6 +414,7 @@ Within 48 hours of incident resolution:
 6. Schedule follow-up action items
 
 ## References
+
 - [Azure Database for PostgreSQL PITR](https://docs.microsoft.com/azure/postgresql/)
 - [Azure Cache for Redis Disaster Recovery](https://docs.microsoft.com/azure/redis-cache/)
 - [Service Bus Geo-DR](https://docs.microsoft.com/azure/service-bus-messaging/service-bus-geo-dr)

@@ -5,6 +5,7 @@ This checklist ensures the Support Service meets all production requirements bef
 ## 1. Performance & Scalability
 
 ### Load Testing
+
 - [ ] **Load test completed** at 1.5x projected peak load
   - Target: 150 concurrent users creating cases
   - Required: P95 latency < 1200ms for case creation
@@ -24,6 +25,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Recovery time < 2 minutes
 
 ### Resource Configuration
+
 - [ ] **Database connection pool** tuned
   - HikariCP max pool size: 25
   - Connection timeout: 30s
@@ -42,6 +44,7 @@ This checklist ensures the Support Service meets all production requirements bef
 ## 2. Security & Compliance
 
 ### Authentication & Authorization
+
 - [ ] **JWT validation** implemented and tested
   - RS256 signature validation
   - Audience, issuer, expiration checks
@@ -53,6 +56,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Encryption at rest enabled (TDE)
 
 ### Secrets Management
+
 - [ ] **Azure Key Vault** integration complete
   - All secrets stored in Key Vault
   - Managed Identity configured
@@ -64,6 +68,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Database credential rotation tested
 
 ### Security Testing
+
 - [ ] **OWASP dependency check** passed
   - No CVSS >= 7.0 vulnerabilities
   - Security exceptions documented in `SECURITY_EXCEPTIONS.md`
@@ -85,6 +90,7 @@ This checklist ensures the Support Service meets all production requirements bef
 ## 3. Observability & Monitoring
 
 ### Metrics
+
 - [ ] **Custom metrics** implemented and validated
   - Case lifecycle metrics
   - AI operation metrics
@@ -99,6 +105,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Saturation (CPU, memory, DB connections)
 
 ### Alerting
+
 - [ ] **Critical alerts** configured
   - Case creation failure rate > 1% (5-minute window)
   - P95 latency > 1200ms (5-minute window)
@@ -113,6 +120,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Circuit breaker open state
 
 ### Logging
+
 - [ ] **Structured logging** implemented
   - JSON format with trace IDs
   - PII properly hashed/masked
@@ -125,6 +133,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Log queries documented
 
 ### Tracing
+
 - [ ] **Distributed tracing** enabled
   - OpenTelemetry integration complete
   - Sample rate configured (10% baseline, 100% checkout)
@@ -133,6 +142,7 @@ This checklist ensures the Support Service meets all production requirements bef
 ## 4. Resilience & Reliability
 
 ### Circuit Breakers
+
 - [ ] **Circuit breaker** thresholds validated
   - Default: 50% failure rate, 30s wait
   - AI: 30% failure rate, 60s wait
@@ -143,12 +153,14 @@ This checklist ensures the Support Service meets all production requirements bef
   - Service degradation graceful
 
 ### Bulkheads
+
 - [ ] **Bulkhead isolation** configured
   - AI operations: 10 concurrent calls
   - Event ingestion: 50 concurrent calls
   - Default: 25 concurrent calls
 
 ### Retry & Timeout
+
 - [ ] **Retry policies** configured
   - Network/transient failures: 3 attempts with exponential backoff
   - Messaging: 5 attempts
@@ -160,6 +172,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Database queries: 5s
 
 ### Chaos Engineering
+
 - [ ] **Chaos tests** completed
   - AI latency spike (3s delay)
   - Service Bus delivery delay (10s)
@@ -170,6 +183,7 @@ This checklist ensures the Support Service meets all production requirements bef
 ## 5. Disaster Recovery & Business Continuity
 
 ### Backup & Recovery
+
 - [ ] **Database backup** validated
   - Daily automated backups
   - Point-in-time recovery tested (RPO: 5 minutes)
@@ -180,6 +194,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Recovery tested (RTO: 2 minutes)
 
 ### Failover
+
 - [ ] **Service Bus failover** tested
   - Geo-replication configured
   - Failover time < 5 minutes
@@ -191,6 +206,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Zero downtime deployment confirmed
 
 ### Data Retention
+
 - [ ] **Retention policies** implemented
   - Support cases: 7 years (compliance)
   - Audit logs: 7 years
@@ -200,6 +216,7 @@ This checklist ensures the Support Service meets all production requirements bef
 ## 6. Documentation
 
 ### Technical Documentation
+
 - [ ] **API documentation** complete
   - OpenAPI/Swagger specification
   - Request/response examples
@@ -216,6 +233,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Sequence diagrams for key workflows
 
 ### Operational Documentation
+
 - [ ] **Runbooks** created and reviewed
   - Service startup/shutdown
   - DLQ replay procedure
@@ -235,6 +253,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Verification procedures
 
 ### Training Materials
+
 - [ ] **Support agent training** completed
   - Case management workflows
   - AI features usage
@@ -248,6 +267,7 @@ This checklist ensures the Support Service meets all production requirements bef
 ## 7. Feature Flags & Progressive Rollout
 
 ### Feature Flag Management
+
 - [ ] **AI features** behind feature flags
   - `FEAT_SUPPORT_AI_CLASSIFICATION` configured
   - Rollback plan documented
@@ -258,6 +278,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Emergency shutdown procedures tested
 
 ### Rollout Plan
+
 - [ ] **Progressive rollout** plan defined
   - Development: 100% (week 1)
   - Test: 100% (week 2)
@@ -277,6 +298,7 @@ This checklist ensures the Support Service meets all production requirements bef
 ## 8. Cost Management
 
 ### Resource Optimization
+
 - [ ] **Cost analysis** completed
   - Database sizing validated
   - Redis sizing optimized
@@ -288,6 +310,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Anomaly detection enabled
 
 ### AI Cost Controls
+
 - [ ] **AI rate limiting** enforced
   - 20 requests/minute per configuration
   - Token budget monitoring
@@ -296,6 +319,7 @@ This checklist ensures the Support Service meets all production requirements bef
 ## 9. Compliance & Governance
 
 ### Data Privacy
+
 - [ ] **GDPR compliance** validated
   - Right to erasure implemented (logical delete + anonymization)
   - Data retention policies enforced
@@ -307,6 +331,7 @@ This checklist ensures the Support Service meets all production requirements bef
   - Search projection privacy controls
 
 ### Audit Requirements
+
 - [ ] **Audit logging** complete
   - All state changes logged
   - Actor, action, resource captured
@@ -321,6 +346,7 @@ This checklist ensures the Support Service meets all production requirements bef
 ## 10. Final Approvals
 
 ### Stakeholder Sign-offs
+
 - [ ] **Product Owner** approval
   - Feature completeness verified
   - User acceptance testing passed

@@ -15,6 +15,7 @@ This guide provides step-by-step instructions for deploying the Support Service 
 ## Prerequisites
 
 ### Required Tools
+
 - Azure CLI (version 2.50+)
 - kubectl (version 1.28+)
 - Docker (version 24+)
@@ -22,12 +23,14 @@ This guide provides step-by-step instructions for deploying the Support Service 
 - Maven 3.9+
 
 ### Required Permissions
+
 - Azure Contributor role on target resource group
 - AKS cluster admin access
 - Azure Key Vault secrets officer
 - Azure Service Bus data owner
 
 ### Pre-Deployment Checklist
+
 - [ ] Production readiness checklist completed
 - [ ] All stakeholder approvals obtained
 - [ ] Rollback plan reviewed and understood
@@ -192,6 +195,7 @@ docker push ${ACR_NAME}.azurecr.io/support-service:v1.0.0
 Create Kubernetes manifests in `deployment/k8s/`:
 
 **deployment.yaml:**
+
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -251,6 +255,7 @@ spec:
 ```
 
 **service.yaml:**
+
 ```yaml
 apiVersion: v1
 kind: Service
@@ -268,6 +273,7 @@ spec:
 ```
 
 **hpa.yaml:**
+
 ```yaml
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
@@ -316,6 +322,7 @@ kubectl apply -f deployment/k8s/hpa.yaml
 ### Progressive Rollout Strategy
 
 #### Stage 1: Development Environment (Week 1)
+
 ```bash
 # Deploy to dev
 kubectl set image deployment/support-service \
@@ -327,6 +334,7 @@ kubectl logs -f deployment/support-service -n skishop-dev
 ```
 
 #### Stage 2: Test Environment (Week 2)
+
 ```bash
 # Deploy to test
 kubectl set image deployment/support-service \
@@ -338,6 +346,7 @@ kubectl set image deployment/support-service \
 ```
 
 #### Stage 3: Staging Environment (Week 3)
+
 ```bash
 # Deploy to staging
 kubectl set image deployment/support-service \
@@ -351,6 +360,7 @@ k6 run k6-tests/load-test.js
 #### Stage 4: Production - Canary Deployment (Week 4-8)
 
 **1% Traffic (Day 1-2):**
+
 ```bash
 # Deploy canary with 1% traffic
 kubectl apply -f deployment/k8s/canary-1percent.yaml
@@ -362,6 +372,7 @@ kubectl apply -f deployment/k8s/canary-1percent.yaml
 ```
 
 **10% Traffic (Day 3-5):**
+
 ```bash
 # Increase to 10%
 kubectl apply -f deployment/k8s/canary-10percent.yaml
@@ -373,18 +384,21 @@ kubectl apply -f deployment/k8s/canary-10percent.yaml
 ```
 
 **25% Traffic (Day 6-9):**
+
 ```bash
 # Increase to 25%
 kubectl apply -f deployment/k8s/canary-25percent.yaml
 ```
 
 **50% Traffic (Day 10-14):**
+
 ```bash
 # Increase to 50%
 kubectl apply -f deployment/k8s/canary-50percent.yaml
 ```
 
 **100% Traffic (Day 15+):**
+
 ```bash
 # Full rollout
 kubectl set image deployment/support-service \
@@ -528,16 +542,16 @@ kubectl get service support-service -n skishop-prod
 ### Incident Response
 
 1. **On-call Engineer** (Primary)
-   - Email: oncall@skishop.com
+   - Email: <oncall@skishop.com>
    - Phone: +1-555-0100
 
 2. **Engineering Lead** (Secondary)
-   - Email: eng-lead@skishop.com
+   - Email: <eng-lead@skishop.com>
    - Phone: +1-555-0101
 
 3. **Platform Team** (Escalation)
    - Slack: #platform-team
-   - Email: platform@skishop.com
+   - Email: <platform@skishop.com>
 
 ### Common Issues and Resolutions
 

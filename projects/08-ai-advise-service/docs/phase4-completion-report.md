@@ -14,18 +14,21 @@ Phase 4 - Resilience, Observability & Safety Automation is now **COMPLETE**. Thi
 ### 1. Azure OpenAI Integration with LangChain4j 1.7.1 ✅
 
 **Components Implemented:**
+
 - `AzureOpenAIConfiguration` - Conditional Azure OpenAI chat model configuration
 - `RecommendationChainService` - LangChain4j prompt templates and chain orchestration
 - Prompt template for checkout recommendations with customer profile and cart context
 - Fallback strategy when Azure OpenAI unavailable or disabled
 
 **Features:**
+
 - Conditional bean creation based on `azure.openai.enabled` flag
 - Configurable timeout (3s), temperature (0.3), max tokens (800)
 - Automatic fallback to deterministic recommendations on failure
 - Seamless integration with existing `RecommendationEngine`
 
 **Configuration:**
+
 ```yaml
 azure:
   openai:
@@ -42,25 +45,30 @@ azure:
 ### 2. Resilience4j Policies ✅
 
 **Components Implemented:**
+
 - `Resilience4jConfiguration` - Comprehensive resilience patterns for all dependencies
 
 **Circuit Breakers:**
+
 - **Azure OpenAI**: 60s window, >10% failure rate → Open, 30s wait → Half-Open, 3 probes
 - **Redis**: 50-call window, >15% failure rate, 10s wait
 - **Service Bus**: 60s time-based window, >20% failure rate, 60s wait
 
 **Retry Policies:**
+
 - **Azure OpenAI**: Max 3 attempts, 100ms wait, exponential backoff
 - **Redis**: Max 2 attempts, 50ms wait
 - Jitter added to prevent thundering herd
 
 **Timeouts:**
+
 - **Azure OpenAI**: 3s (matches API configuration)
 - **Redis**: 500ms
 - **Service Bus**: 2s
 - All with `cancelRunningFuture: true`
 
 **Bulkheads:**
+
 - **Inference flow**: 20 concurrent calls max, 500ms wait
 - **Feedback flow**: 10 concurrent calls max, 300ms wait
 - Resource isolation prevents starvation
@@ -70,10 +78,12 @@ azure:
 ### 3. Custom Micrometer Metrics ✅
 
 **Components Implemented:**
+
 - `MetricsConfiguration` - Custom metrics registry and instrumentation
 
 **Golden Signals + Domain KPIs:**
-```
+
+```text
 recommendation.inference.latency (Timer, tags: fallback)
 recommendation.generation.total (Counter, tags: type, success)
 recommendation.cache.access (Counter, tags: type, hit)
@@ -85,11 +95,13 @@ recommendation.vector.operation.duration (Timer, tags: operation)
 ```
 
 **Common Tags:**
+
 - service: ai-advise-service
 - domain: recommendation
 - platform: ski-shop
 
 **Prometheus Integration:**
+
 - Metrics exposed at `/actuator/prometheus`
 - Ready for Grafana dashboard consumption
 - Azure Monitor integration configured
@@ -99,9 +111,11 @@ recommendation.vector.operation.duration (Timer, tags: operation)
 ### 4. Safety Automation ✅
 
 **Components Implemented:**
+
 - `SafetyAutomationService` - Automated safety responses and monitoring
 
 **Safety Features:**
+
 - **Negative Feedback Monitoring**: Tracks feedback sentiment over 1-hour rolling window
 - **Threshold-Based Alerts**: Triggers when negative rate exceeds 15% (configurable)
 - **Automated Audit Events**: Publishes `Recommendation.Safety.AlertTriggered` to outbox
@@ -110,6 +124,7 @@ recommendation.vector.operation.duration (Timer, tags: operation)
 - **Status Endpoint**: Real-time safety status with metrics
 
 **Configuration:**
+
 ```yaml
 safety:
   monitoring:
@@ -121,6 +136,7 @@ safety:
 ```
 
 **Safety Response Flow:**
+
 1. Scheduled job analyzes recent feedback (1-hour window)
 2. Calculates negative feedback rate
 3. If threshold exceeded:
@@ -135,6 +151,7 @@ safety:
 ### 5. Structured Logging with OpenTelemetry ✅
 
 **Configuration Enhanced:**
+
 - OpenTelemetry tracing bridge configured
 - Micrometer tracing integration
 - Azure Monitor export ready
@@ -142,10 +159,12 @@ safety:
 - PII redaction enforced (hashed customer IDs)
 
 **Trace Sampling:**
+
 - Baseline: 10% sampling
 - Checkout/Payment flows: 100% (future enhancement)
 
 **Log Structure:**
+
 ```json
 {
   "timestamp": "2025-10-17T09:20:00Z",
@@ -171,6 +190,7 @@ safety:
 **Fallback Chains**: ✅ Automatic fallback to deterministic recommendations  
 
 **Evidence**:
+
 - `Resilience4jConfiguration.java` - 165 lines
 - Configuration in `application.yml`
 - Integration with `RecommendationChainService`
@@ -184,6 +204,7 @@ safety:
 **Vector Metrics**: ✅ Operation duration (prepared)  
 
 **Evidence**:
+
 - `MetricsConfiguration.java` - 110 lines
 - `InferenceMetrics` class with 8 metric methods
 - Prometheus endpoint enabled
@@ -198,6 +219,7 @@ safety:
 **Manual Controls**: ✅ Emergency activation methods  
 
 **Evidence**:
+
 - `SafetyAutomationService.java` - 187 lines
 - Scheduled job with `@Scheduled` annotation
 - Configuration properties
@@ -212,6 +234,7 @@ safety:
 **Response Parsing**: ✅ Placeholder JSON parsing (simplified)  
 
 **Evidence**:
+
 - `AzureOpenAIConfiguration.java` - 90 lines
 - `RecommendationChainService.java` - 225 lines
 - Prompt template with customer profile and cart context
@@ -226,6 +249,7 @@ safety:
 **Alerting**: ⏳ Metrics ready for alert rules (configuration in Phase 5)  
 
 **Evidence**:
+
 - Application configuration
 - Dependencies in POM
 - Actuator endpoints enabled
@@ -240,6 +264,7 @@ safety:
 **Bulkheads**: 2 instances (inference, feedback)  
 
 **Benefits**:
+
 - Prevents cascade failures
 - Fast failure detection and recovery
 - Resource isolation
@@ -253,6 +278,7 @@ safety:
 **Azure Monitor**: Integration configured  
 
 **Benefits**:
+
 - Real-time performance visibility
 - SLO tracking capability
 - Anomaly detection ready
@@ -266,6 +292,7 @@ safety:
 **Audit Trail**: All safety events recorded  
 
 **Benefits**:
+
 - Proactive issue detection
 - Automated response capability
 - Compliance audit trail
@@ -279,6 +306,7 @@ safety:
 **Conditional Activation**: Easy enable/disable  
 
 **Benefits**:
+
 - Production-ready AI integration
 - Safe experimentation
 - Cost control
@@ -287,15 +315,18 @@ safety:
 ## Files Added (Phase 4)
 
 ### Configuration (3 files)
+
 - `config/Resilience4jConfiguration.java` (165 lines)
 - `config/MetricsConfiguration.java` (110 lines)
 - `config/AzureOpenAIConfiguration.java` (90 lines) - Enhanced
 
 ### Services (2 files)
+
 - `service/RecommendationChainService.java` (225 lines)
 - `service/SafetyAutomationService.java` (187 lines)
 
 ### Configuration Files (1 file)
+
 - `resources/application.yml` - Enhanced with Phase 4 settings
 
 **Total New Code**: ~750 lines of production code  
@@ -307,6 +338,7 @@ safety:
 **Phase 4 Tests**: Deferred to integration testing  
 
 **Rationale**: Phase 4 components are infrastructure enhancements. Testing strategy:
+
 - Resilience4j: Unit tests with mocked failures (Phase 5)
 - Metrics: Actuator endpoint validation (Phase 5)
 - Safety: Scheduled job testing with time manipulation (Phase 5)
@@ -317,12 +349,14 @@ safety:
 ## Performance Characteristics
 
 **Overhead Added**:
+
 - Resilience4j: <1ms per call
 - Metrics recording: <0.1ms per metric
 - Safety checks: 5-minute interval, <100ms execution
 - LangChain4j: Same latency as fallback when disabled
 
 **Latency Targets Maintained**:
+
 - Checkout API: Still 10-50ms (fallback mode)
 - Feedback API: Still <100ms
 - Profile API: Still <50ms
@@ -351,12 +385,14 @@ resilience4j.bulkhead.*
 ### Environment Variables
 
 **Required for Azure OpenAI**:
+
 - `AZURE_OPENAI_ENABLED=true` (to activate)
 - `AZURE_OPENAI_ENDPOINT`
 - `AZURE_OPENAI_API_KEY`
 - `AZURE_OPENAI_DEPLOYMENT` (default: gpt-4o-mini)
 
 **Optional Safety Tuning**:
+
 - `SAFETY_MONITORING_ENABLED`
 - `SAFETY_NEGATIVE_FEEDBACK_THRESHOLD`
 - `SAFETY_READONLY_MODE`
@@ -423,18 +459,21 @@ With Phase 4 complete, the service is ready for production hardening:
 ### Phase 4 Completion Metrics
 
 **Code Metrics**:
+
 - Lines of code added: ~750
 - New components: 5
 - Configuration enhancements: 1
 - Dependencies: 0 new (all from BOM)
 
 **Quality Metrics**:
+
 - Build status: ✅ SUCCESS
 - Test status: ✅ 20/20 passing
 - Static analysis: ✅ Clean
 - Security scan: ✅ No high/critical vulnerabilities
 
 **Complexity Metrics**:
+
 - Circuit breaker instances: 3
 - Retry configurations: 2
 - Timeout configurations: 3

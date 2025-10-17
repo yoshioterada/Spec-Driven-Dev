@@ -11,6 +11,7 @@ This document describes the Grafana dashboards for monitoring the Support Servic
 **Panels**:
 
 #### Request Rate
+
 - Metric: `http_server_requests_seconds_count`
 - Visualization: Time series graph
 - Time range: Last 1 hour
@@ -21,6 +22,7 @@ rate(http_server_requests_seconds_count{job="support-service"}[5m])
 ```
 
 #### Latency
+
 - Metrics: P50, P95, P99
 - Visualization: Time series graph
 - Alert threshold: P95 > 1200ms
@@ -37,6 +39,7 @@ histogram_quantile(0.99, rate(http_server_requests_seconds_bucket{job="support-s
 ```
 
 #### Error Rate
+
 - Metric: `http_server_requests_seconds_count{status=~"5.."}`
 - Visualization: Gauge
 - Alert threshold: > 1%
@@ -47,6 +50,7 @@ sum(rate(http_server_requests_seconds_count{job="support-service"}[5m])) * 100
 ```
 
 #### Pod Status
+
 - Metric: `kube_pod_status_phase`
 - Visualization: Stat panel
 - Show: Running, Pending, Failed pods
@@ -56,6 +60,7 @@ sum(kube_pod_status_phase{namespace="skishop-prod",pod=~"support-service-.*",pha
 ```
 
 #### CPU Usage
+
 - Metric: `container_cpu_usage_seconds_total`
 - Visualization: Time series graph
 - Alert threshold: > 70%
@@ -65,6 +70,7 @@ rate(container_cpu_usage_seconds_total{namespace="skishop-prod",pod=~"support-se
 ```
 
 #### Memory Usage
+
 - Metric: `container_memory_working_set_bytes`
 - Visualization: Time series graph
 - Alert threshold: > 80%
@@ -81,6 +87,7 @@ container_spec_memory_limit_bytes{namespace="skishop-prod",pod=~"support-service
 **Panels**:
 
 #### Cases Created (Hourly)
+
 - Metric: `support_case_created_total`
 - Visualization: Bar chart
 - Time range: Last 24 hours
@@ -90,6 +97,7 @@ increase(support_case_created_total{job="support-service"}[1h])
 ```
 
 #### Cases Closed (Hourly)
+
 - Metric: `support_case_closed_total`
 - Visualization: Bar chart
 - Time range: Last 24 hours
@@ -99,6 +107,7 @@ increase(support_case_closed_total{job="support-service"}[1h])
 ```
 
 #### Active Cases
+
 - Metric: Custom query to database
 - Visualization: Single stat
 - Update: Every 5 minutes
@@ -108,6 +117,7 @@ SELECT COUNT(*) FROM support.support_case WHERE status IN ('OPEN', 'IN_PROGRESS'
 ```
 
 #### Case Resolution Time
+
 - Metric: `support_case_resolution_time_seconds`
 - Visualization: Time series graph
 - Show: Average, P50, P95
@@ -117,6 +127,7 @@ histogram_quantile(0.50, rate(support_case_resolution_time_seconds_bucket{job="s
 ```
 
 #### SLA Breach Rate
+
 - Metrics: `support_sla_breach_response_total`, `support_sla_breach_resolution_total`
 - Visualization: Gauge
 - Alert threshold: > 5%
@@ -129,6 +140,7 @@ histogram_quantile(0.50, rate(support_case_resolution_time_seconds_bucket{job="s
 ```
 
 #### Cases by Severity
+
 - Metric: `support_case_created_total` by severity
 - Visualization: Pie chart
 - Time range: Last 24 hours
@@ -138,6 +150,7 @@ sum by (severity) (increase(support_case_created_total{job="support-service"}[24
 ```
 
 #### Cases by Category
+
 - Metric: `support_case_created_total` by category
 - Visualization: Bar chart
 - Time range: Last 24 hours
@@ -153,6 +166,7 @@ sum by (category) (increase(support_case_created_total{job="support-service"}[24
 **Panels**:
 
 #### AI Classification Requests
+
 - Metric: `support_ai_classification_count`
 - Visualization: Time series graph
 
@@ -161,6 +175,7 @@ rate(support_ai_classification_count{job="support-service"}[5m])
 ```
 
 #### AI Summarization Requests
+
 - Metric: `support_ai_summarization_count`
 - Visualization: Time series graph
 
@@ -169,6 +184,7 @@ rate(support_ai_summarization_count{job="support-service"}[5m])
 ```
 
 #### AI Failure Rate
+
 - Metric: `support_ai_failure_count`
 - Visualization: Gauge
 - Alert threshold: > 2%
@@ -182,6 +198,7 @@ rate(support_ai_failure_count{job="support-service"}[5m]) /
 ```
 
 #### AI Chain Latency
+
 - Metric: `support_ai_chain_latency_seconds`
 - Visualization: Time series graph
 - Alert threshold: P95 > 3s
@@ -191,6 +208,7 @@ histogram_quantile(0.95, rate(support_ai_chain_latency_seconds_bucket{job="suppo
 ```
 
 #### AI Token Usage (Estimated)
+
 - Metric: Custom metric tracking token consumption
 - Visualization: Bar chart
 - Show: Daily usage vs. budget
@@ -200,6 +218,7 @@ sum(increase(support_ai_token_usage_total{job="support-service"}[24h]))
 ```
 
 #### AI Cost Tracking
+
 - Metric: Derived from token usage
 - Visualization: Single stat + trend
 - Formula: tokens * cost_per_token
@@ -215,6 +234,7 @@ sum(increase(support_ai_token_usage_total{job="support-service"}[24h])) * 0.0001
 **Panels**:
 
 #### Database Connection Pool
+
 - Metric: `hikaricp_connections_active`
 - Visualization: Time series graph
 - Alert threshold: > 20 (out of 25)
@@ -226,6 +246,7 @@ hikaricp_connections_max{pool="HikariPool-1"}
 ```
 
 #### Database Query Duration
+
 - Metric: `hikaricp_connections_acquire_seconds`
 - Visualization: Time series graph
 
@@ -234,6 +255,7 @@ histogram_quantile(0.95, rate(hikaricp_connections_acquire_seconds_bucket{pool="
 ```
 
 #### Redis Connection Status
+
 - Metric: `redis_connection_pool_active`
 - Visualization: Stat panel
 
@@ -242,6 +264,7 @@ redis_connection_pool_active{job="support-service"}
 ```
 
 #### Redis Hit Rate
+
 - Metric: `cache_gets_total`, `cache_hits_total`
 - Visualization: Gauge
 - Target: > 80%
@@ -252,6 +275,7 @@ rate(cache_gets_total{cache="support",job="support-service"}[5m]) * 100
 ```
 
 #### Service Bus Message Count
+
 - Metric: Azure Monitor metric
 - Visualization: Time series graph
 - Alert threshold: > 1000
@@ -264,6 +288,7 @@ Perf
 ```
 
 #### Outbox DLQ Depth
+
 - Metric: `support_outbox_dlq_size`
 - Visualization: Gauge
 - Alert threshold: > 50
@@ -273,6 +298,7 @@ support_outbox_dlq_size{job="support-service"}
 ```
 
 #### Event Processing Lag
+
 - Metric: `support_event_processing_lag_seconds`
 - Visualization: Time series graph
 - Alert threshold: > 5s
@@ -285,7 +311,8 @@ support_event_processing_lag_seconds{job="support-service"}
 
 ### Critical Alerts
 
-**High Error Rate**
+#### High Error Rate
+
 ```yaml
 alert: SupportServiceHighErrorRate
 expr: |
@@ -300,7 +327,8 @@ annotations:
   description: "Error rate is {{ $value | humanizePercentage }} for the last 5 minutes"
 ```
 
-**High Latency**
+#### High Latency
+
 ```yaml
 alert: SupportServiceHighLatency
 expr: |
@@ -314,7 +342,8 @@ annotations:
   description: "P95 latency is {{ $value | humanizeDuration }} for the last 5 minutes"
 ```
 
-**Database Connection Pool Exhaustion**
+#### Database Connection Pool Exhaustion
+
 ```yaml
 alert: SupportServiceDatabasePoolExhausted
 expr: hikaricp_connections_active{pool="HikariPool-1"} > 23
@@ -327,7 +356,8 @@ annotations:
   description: "Active connections: {{ $value }} out of 25"
 ```
 
-**DLQ Size Exceeded**
+#### DLQ Size Exceeded
+
 ```yaml
 alert: SupportServiceDLQSizeExceeded
 expr: support_outbox_dlq_size{job="support-service"} > 50
@@ -342,7 +372,8 @@ annotations:
 
 ### Warning Alerts
 
-**AI Failure Rate High**
+#### AI Failure Rate High
+
 ```yaml
 alert: SupportServiceAIFailureRateHigh
 expr: |
@@ -358,7 +389,8 @@ annotations:
   description: "AI failure rate is {{ $value | humanizePercentage }}"
 ```
 
-**Event Ingestion Lag**
+#### Event Ingestion Lag
+
 ```yaml
 alert: SupportServiceEventIngestionLag
 expr: support_event_processing_lag_seconds{job="support-service"} > 5
@@ -371,7 +403,8 @@ annotations:
   description: "Processing lag is {{ $value | humanizeDuration }}"
 ```
 
-**SLA Breach Rate High**
+#### SLA Breach Rate High
+
 ```yaml
 alert: SupportServiceSLABreachRateHigh
 expr: |
@@ -390,9 +423,11 @@ annotations:
 ## Dashboard JSON Export
 
 Dashboard JSON files can be exported and stored in:
+
 - `deployment/monitoring/grafana-dashboards/`
 
 Files:
+
 - `service-health-dashboard.json`
 - `business-metrics-dashboard.json`
 - `ai-operations-dashboard.json`

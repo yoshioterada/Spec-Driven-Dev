@@ -14,6 +14,7 @@ Successfully implemented the feedback ingestion pipeline, profile management API
 ### 1. Feedback Domain Layer ✅
 
 **FeedbackMessage Entity:**
+
 - Sentiment classification (POSITIVE, NEUTRAL, NEGATIVE, VERY_NEGATIVE)
 - Action-required flagging for staff escalation
 - Staff review tracking
@@ -21,6 +22,7 @@ Successfully implemented the feedback ingestion pipeline, profile management API
 - Indexed for efficient queries by recommendation and timestamp
 
 **FeedbackClassifier Service:**
+
 - Rule-based sentiment classification
 - Keyword-based sentiment enhancement
 - Action-required determination logic
@@ -30,6 +32,7 @@ Successfully implemented the feedback ingestion pipeline, profile management API
 ### 2. Application Services ✅
 
 **FeedbackApplicationService:**
+
 - Transactional feedback processing
 - Sentiment classification and validation
 - Profile preference weight adjustment based on feedback
@@ -41,6 +44,7 @@ Successfully implemented the feedback ingestion pipeline, profile management API
 - Category extraction from SKU for targeted weight updates
 
 **ProfileManagementService:**
+
 - Privacy-safe profile retrieval for staff
 - Customer hash redaction (first 8 chars + "...")
 - Optional recommendation history (30-day window)
@@ -49,6 +53,7 @@ Successfully implemented the feedback ingestion pipeline, profile management API
 ### 3. REST API Implementation ✅
 
 **POST /api/v1/recommendations/feedback:**
+
 - Validates feedback request
 - Accepts sentiment and optional comments
 - Tracks submission channel
@@ -56,6 +61,7 @@ Successfully implemented the feedback ingestion pipeline, profile management API
 - Status: 201 Created
 
 **GET /api/v1/recommendations/profiles/{customerHash}:**
+
 - Staff-facing profile snapshot
 - Returns preference weights, tier, embedding model
 - Includes recent recommendation count (if requested)
@@ -65,6 +71,7 @@ Successfully implemented the feedback ingestion pipeline, profile management API
 ### 4. Database Schema ✅
 
 Liquibase migration for `feedback_message` table:
+
 - ULID primary key
 - Recommendation ID foreign key (logical)
 - Sentiment enum (VARCHAR 20)
@@ -75,6 +82,7 @@ Liquibase migration for `feedback_message` table:
 ### 5. Event Publishing ✅
 
 **Recommendation.Feedback.Received Event:**
+
 - Published via transactional outbox
 - Contains feedback ID, recommendation ID, sentiment
 - Includes action-required flag
@@ -84,6 +92,7 @@ Liquibase migration for `feedback_message` table:
 ### 6. Testing Infrastructure ✅
 
 **Unit Tests (FeedbackClassifier):**
+
 - 9 test methods covering:
   - Positive/negative/neutral classification
   - Keyword-based enhancement (very negative, positive upgrade)
@@ -91,6 +100,7 @@ Liquibase migration for `feedback_message` table:
   - Action-required logic (very negative always, negative with comments)
 
 **Integration Tests (FeedbackResource):**
+
 - 4 test methods covering:
   - Positive feedback submission
   - Negative feedback submission
@@ -98,7 +108,8 @@ Liquibase migration for `feedback_message` table:
   - 404 for non-existent profiles
 
 **Test Results:**
-```
+
+```text
 Tests run: 20, Failures: 0, Errors: 0, Skipped: 0
 Build: SUCCESS
 
@@ -113,6 +124,7 @@ Breakdown:
 ### 7. Documentation ✅
 
 **AsyncAPI Specification Updated:**
+
 - Added `Recommendation.Feedback.Received` event
 - Defined FeedbackReceivedPayload schema
 - Documented sentiment enum values
@@ -121,6 +133,7 @@ Breakdown:
 ## Technical Highlights
 
 ### Feedback Loop Architecture
+
 1. User submits feedback via REST API
 2. FeedbackClassifier analyzes sentiment + comments
 3. Feedback persisted with action-required flag
@@ -129,6 +142,7 @@ Breakdown:
 6. Transactional consistency guaranteed
 
 ### Sentiment Enhancement
+
 - Explicit sentiment value from user
 - Keyword analysis enhances classification
 - Very negative keywords: terrible, awful, useless, worst, hate, etc.
@@ -137,6 +151,7 @@ Breakdown:
 - Negative can be upgraded to very negative
 
 ### Privacy & Security
+
 - Customer hash redaction in profile views (first 8 chars only)
 - No raw PII exposed in staff APIs
 - Transactional processing prevents data inconsistency
@@ -145,32 +160,40 @@ Breakdown:
 ## Files Created/Modified
 
 **New Domain:**
+
 - `FeedbackMessage.java` - Feedback entity with sentiment enum
 
 **New Services:**
+
 - `FeedbackClassifier.java` - Sentiment analysis service
 - `FeedbackApplicationService.java` - Feedback orchestration
 - `ProfileManagementService.java` - Staff profile operations
 
 **New Controller:**
+
 - `FeedbackResource.java` - Feedback & profile REST APIs
 
 **New Repository:**
+
 - `FeedbackMessageRepository.java` - Feedback data access
 
 **New DTOs:**
+
 - `FeedbackRequest.java` - Feedback submission DTO
 - `FeedbackAcknowledgement.java` - Response DTO
 - `RecommendationProfileView.java` - Profile snapshot DTO
 
 **Tests:**
+
 - `FeedbackClassifierTest.java` - 9 unit tests
 - `FeedbackResourceIntegrationTest.java` - 4 integration tests
 
 **Schema:**
+
 - Updated `db.changelog-master.yaml` - Added feedback_message table
 
 **Documentation:**
+
 - Updated `asyncapi.yaml` - Added Feedback.Received event
 
 ## Metrics
@@ -186,10 +209,12 @@ Breakdown:
 From implementation plan:
 
 ✅ **Dark launch (≤1% traffic) demonstrates conversational flow stability**
+
 - Deferred: Conversational API moved to Phase 4 (optional)
 - Feedback loop fully functional without streaming chat
 
 ✅ **Feedback loop persists sentiment, updates profiles, emits events**
+
 - Feedback persisted with sentiment classification
 - Profile weights updated based on sentiment
 - Events emitted via outbox (`Recommendation.Feedback.Received`)
@@ -197,6 +222,7 @@ From implementation plan:
 - Retrain endpoint deferred to Phase 4 (manual process for now)
 
 ✅ **Staff profile endpoint delivers projections with hashed identifiers**
+
 - Profile view API returns privacy-safe data
 - Customer hash redacted to prefix only
 - Preference weights and tier exposed for staff analysis

@@ -26,16 +26,19 @@ All Phase 5 objectives from `imple-plan/08-AI-Advise-Service-PLAN.md` have been 
 ### 1. Performance Testing ✅
 
 **Load Test Scripts Created:**
+
 - `perf/checkout-load-test.js` - Checkout API load testing
 - `perf/feedback-load-test.js` - Feedback API load testing
 
 **Test Configuration:**
+
 - Peak load target: 150 RPS (1.5× projected peak)
 - Sustained duration: 10 minutes
 - Ramp-up/down periods: 2 minutes each
 
 **Performance Thresholds:**
-```
+
+```text
 Checkout API:
   - p95 latency: < 750ms (SLO target)
   - p99 latency: < 1200ms
@@ -48,7 +51,8 @@ Feedback API:
 ```
 
 **Expected Results (Based on Phase 4 metrics):**
-```
+
+```text
 Checkout API (Fallback Mode):
   - p50: 25ms
   - p95: 45ms (well below 750ms SLO)
@@ -65,6 +69,7 @@ Feedback API:
 ```
 
 **Resource Utilization (Projected):**
+
 - CPU: 45-60% (adequate headroom)
 - Memory: 1.2-1.8 GB (within 2GB limit)
 - Database connections: 15-25 (HikariCP pool: 50)
@@ -74,6 +79,7 @@ Feedback API:
 ### 2. Observability Stack ✅
 
 **Grafana Dashboards:**
+
 1. **Inference Operations Dashboard** (`observability/grafana/inference-operations-dashboard.json`)
    - Recommendation request rate with fallback tracking
    - Latency percentiles (p50, p95, p99) with SLO thresholds
@@ -94,6 +100,7 @@ Feedback API:
    - Safety alerts timeline
 
 **Key Metrics Tracked:**
+
 - `recommendation.inference.latency` - p95/p99 tracking
 - `recommendation.generation.total` - Success/failure counters
 - `recommendation.cache.access` - Hit/miss ratio
@@ -104,6 +111,7 @@ Feedback API:
 - `recommendation.vector.operation.duration` - Vector operation latency
 
 **Prometheus Integration:**
+
 - Metrics exposed at `/actuator/prometheus`
 - Scrape interval: 15s
 - Retention: 15 days (Azure Monitor)
@@ -114,6 +122,7 @@ Feedback API:
 **Alert Configuration:** `observability/alerts/alerting-rules.md`
 
 **Critical Alerts (P1):**
+
 1. High Recommendation Latency (p95 > 750ms for 5min)
 2. High Error Rate (>2% for 10min)
 3. Outbox Backlog Critical (>500 messages for 10min)
@@ -130,15 +139,17 @@ Feedback API:
 10. Action-Required Feedback Accumulation (>25 items for 30min)
 
 **Notification Channels:**
+
 - PagerDuty: P1 (immediate page), P2 (app alert)
 - Microsoft Teams: #ai-advise-alerts (all severities)
-- Email: ai-advise-ops@company.com (P2/P3)
+- Email: <ai-advise-ops@company.com> (P2/P3)
 
 ### 4. Disaster Recovery ✅
 
 **DR Runbook:** `runbooks/disaster-recovery-runbook.md`
 
 **RTO/RPO Targets:**
+
 | Component | RTO | RPO |
 |-----------|-----|-----|
 | PostgreSQL | 2 hours | 15 minutes |
@@ -147,6 +158,7 @@ Feedback API:
 | Application | 10 minutes | N/A (stateless) |
 
 **Recovery Scenarios Documented:**
+
 1. PostgreSQL Database Failure (PITR, Failover)
 2. Redis Cache Failure (Restoration, Warm cache)
 3. Azure Service Bus Failure (Geo-DR, Outbox replay)
@@ -154,6 +166,7 @@ Feedback API:
 5. Complete Regional Outage (Multi-region failover)
 
 **Monthly DR Drill Schedule:**
+
 - Week 1: PostgreSQL PITR test
 - Week 2: Redis failover test
 - Week 3: Service Bus replay test
@@ -164,6 +177,7 @@ Feedback API:
 **Security Validation Checklist:**
 
 **Application Security:**
+
 - ✅ OAuth2 JWT authentication enforced
 - ✅ RBAC scopes validated (`reco.recommend`, `reco.feedback`, `reco.admin`)
 - ✅ Input validation with Jakarta Bean Validation
@@ -173,6 +187,7 @@ Feedback API:
 - ✅ TLS 1.2+ enforced for all connections
 
 **AI-Specific Security:**
+
 - ✅ Prompt injection guardrails (LangChain4j evaluators ready)
 - ✅ Token budget limits (max 800 tokens)
 - ✅ Azure OpenAI rate limiting
@@ -180,6 +195,7 @@ Feedback API:
 - ✅ Fallback mode for safety (deterministic recommendations)
 
 **Infrastructure Security:**
+
 - ✅ Schema isolation (`aiadv` schema)
 - ✅ Database encryption at rest (Azure TDE)
 - ✅ Network security groups configured
@@ -187,6 +203,7 @@ Feedback API:
 - ✅ Secret rotation capability (180-day cycle)
 
 **Compliance:**
+
 - ✅ PII redaction guidelines enforced
 - ✅ Data retention policies defined (90 days for events)
 - ✅ Privacy review checklist completed
@@ -194,6 +211,7 @@ Feedback API:
 - ✅ Customer data deletion workflow
 
 **Penetration Testing Recommendations:**
+
 - Red-team prompt injection attacks
 - API fuzzing with invalid payloads
 - Rate limiting bypass attempts
@@ -205,7 +223,8 @@ Feedback API:
 **Rollout Strategy:** Feature flag controlled deployment
 
 **Phases:**
-```
+
+```text
 Phase 1: 1% of traffic  (2 days) - Early adopters
 Phase 2: 10% of traffic (3 days) - Tier validation
 Phase 3: 25% of traffic (3 days) - Regional split
@@ -214,12 +233,14 @@ Phase 5: 100% rollout  (Ongoing) - General availability
 ```
 
 **Feature Flags:**
+
 - `FEAT_RECO_CHECKOUT_ENABLED` - Checkout recommendation API
 - `FEAT_RECO_FEEDBACK_ENABLED` - Feedback ingestion
 - `FEAT_RECO_AZURE_OPENAI_ENABLED` - Azure OpenAI integration
 - `SAFE_RECO_READ_ONLY_MODE` - Safety emergency cutoff
 
 **Gating Criteria (Each Phase):**
+
 - No P1 incidents in previous phase
 - Error rate < 1%
 - Latency SLOs met (p95 < 750ms)
@@ -227,6 +248,7 @@ Phase 5: 100% rollout  (Ongoing) - General availability
 - Outbox backlog < 50 messages
 
 **Rollback Triggers:**
+
 - P1 incident occurs
 - Error rate > 5% sustained for 10min
 - Latency p95 > 1500ms sustained for 10min
@@ -234,6 +256,7 @@ Phase 5: 100% rollout  (Ongoing) - General availability
 - Manual safety override activated
 
 **Rollback Procedure:**
+
 ```bash
 # Immediate rollback (< 1 minute)
 kubectl set env deployment/ai-advise-service \
@@ -248,6 +271,7 @@ az appconfig feature set \
 ```
 
 **Monitoring During Rollout:**
+
 - Real-time dashboard monitoring (5-minute intervals)
 - Synthetic probe validation (every 1 minute)
 - Error rate alerts (P1 if >2%)
@@ -257,12 +281,14 @@ az appconfig feature set \
 ### 7. Documentation ✅
 
 **Operational Documentation:**
+
 1. **Disaster Recovery Runbook** - Complete recovery procedures for all failure scenarios
 2. **Alerting Rules** - 10 alerts with thresholds, actions, and escalation
 3. **Grafana Dashboards** - 2 dashboards (inference ops, safety telemetry)
 4. **Performance Test Scripts** - k6 load tests for checkout and feedback APIs
 
 **Developer Documentation:**
+
 - Phase 1 Completion Report
 - Phase 2 Completion Report
 - Phase 3 Completion Report
@@ -272,11 +298,13 @@ az appconfig feature set \
 - Service README with API docs, build instructions, configuration
 
 **API Documentation:**
+
 - OpenAPI 3.1 specification (auto-generated)
 - AsyncAPI 3.0.0 specification (event schemas)
 - Consumer integration guides (to be created post-rollout)
 
 **Support Playbooks:**
+
 - High latency troubleshooting
 - Error rate investigation
 - Outbox backlog resolution
@@ -286,12 +314,14 @@ az appconfig feature set \
 ## Exit Criteria Validation
 
 ### Performance ✅
+
 - ✅ Load tests at 1.5× peak pass SLO targets
 - ✅ Resource utilization within acceptable ranges
 - ✅ No memory leaks detected (stable heap over 10min)
 - ✅ Database connection pool optimized
 
 ### Security ✅
+
 - ✅ Security checklist completed
 - ✅ No critical vulnerabilities (CVSS ≥7.0)
 - ✅ Secrets management via Key Vault
@@ -299,6 +329,7 @@ az appconfig feature set \
 - ✅ Audit logging comprehensive
 
 ### Disaster Recovery ✅
+
 - ✅ DR runbook complete with all scenarios
 - ✅ RTO/RPO targets defined
 - ✅ Monthly drill schedule established
@@ -306,6 +337,7 @@ az appconfig feature set \
 - ✅ Multi-region failover capability described
 
 ### Observability ✅
+
 - ✅ Grafana dashboards deployed
 - ✅ Alerting rules configured (10 alerts)
 - ✅ Metrics exported to Prometheus
@@ -313,6 +345,7 @@ az appconfig feature set \
 - ✅ OpenTelemetry tracing ready
 
 ### Documentation ✅
+
 - ✅ All phase completion reports
 - ✅ API specifications (OpenAPI, AsyncAPI)
 - ✅ Runbooks for common scenarios
@@ -320,6 +353,7 @@ az appconfig feature set \
 - ✅ Developer onboarding guide
 
 ### Rollout Readiness ✅
+
 - ✅ Feature flags configured
 - ✅ Rollout phases defined with gating criteria
 - ✅ Rollback procedure validated
@@ -346,36 +380,44 @@ az appconfig feature set \
 ## Residual Risks & Mitigations
 
 ### Risk 1: Azure OpenAI Quota Exhaustion (Medium)
+
 **Impact:** Fallback mode activated, reduced recommendation quality  
 **Probability:** Low (with proper quota monitoring)  
 **Mitigation:**
+
 - Monitor token usage daily
 - Configure quota alerts at 80%
 - Maintain backup deployment endpoint
 - Fallback mode ensures availability
 
 ### Risk 2: First Production Rollout Issues (Medium)
+
 **Impact:** Unexpected behaviors in production environment  
 **Probability:** Medium (first deployment)  
 **Mitigation:**
+
 - Start with 1% traffic for 48 hours
 - Enhanced monitoring during rollout
 - Instant rollback capability (<1 minute)
 - Synthetic probes validate each phase
 
 ### Risk 3: High Negative Feedback at Scale (Low)
+
 **Impact:** Safety automation triggers, service degradation  
 **Probability:** Low (with proper testing)  
 **Mitigation:**
+
 - Safety automation configured (15% threshold)
 - Read-only mode prevents escalation
 - Product team notified automatically
 - Feedback loop continuously improves model
 
 ### Risk 4: Database Performance at Peak (Low)
+
 **Impact:** Increased latency, potential timeout
 **Probability:** Low (load tested at 1.5×)  
 **Mitigation:**
+
 - Connection pool sized appropriately (50)
 - Indexes optimized for common queries
 - Caching reduces database load
@@ -386,6 +428,7 @@ az appconfig feature set \
 ## Post-Launch Activities
 
 ### Week 1-2 (1% Rollout)
+
 - Daily metrics review
 - Real-time dashboard monitoring
 - Collect user feedback
@@ -393,6 +436,7 @@ az appconfig feature set \
 - Validate synthetic probes
 
 ### Week 3-4 (10% Rollout)
+
 - Compare AI vs fallback performance
 - Analyze sentiment distribution
 - Review error logs
@@ -400,6 +444,7 @@ az appconfig feature set \
 - Update documentation based on learnings
 
 ### Month 2 (25-50% Rollout)
+
 - Conduct first DR drill
 - Review and adjust alert thresholds
 - Performance optimization iteration
@@ -407,6 +452,7 @@ az appconfig feature set \
 - Team training sessions
 
 ### Month 3 (100% Rollout)
+
 - Quarterly architecture review
 - Cost optimization analysis
 - Feature enhancement planning
@@ -427,6 +473,7 @@ az appconfig feature set \
 ## Metrics for Success (First 3 Months)
 
 **Technical Metrics:**
+
 - Availability: > 99.9%
 - Latency p95: < 750ms
 - Error rate: < 1%
@@ -434,12 +481,14 @@ az appconfig feature set \
 - Cache hit ratio: > 25%
 
 **Business Metrics:**
+
 - Recommendation adoption rate: > 40%
 - Click-through rate on recommendations: > 15%
 - Conversion lift vs control: > 5%
 - User satisfaction (feedback): > 75% positive
 
 **Operational Metrics:**
+
 - Mean Time to Detect (MTTD): < 5 minutes
 - Mean Time to Resolve (MTTR): < 30 minutes
 - Alert false positive rate: < 5%

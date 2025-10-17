@@ -39,6 +39,7 @@ The service follows a hexagonal (ports and adapters) architecture with:
 ## Implementation Progress
 
 ### Phase 1 - Bootstrap ✅
+
 - Project structure created
 - Maven configuration
 - Domain entities (SupportCase, CaseNote, CaseAttachment, CaseSLATimer, OutboxEvent)
@@ -48,6 +49,7 @@ The service follows a hexagonal (ports and adapters) architecture with:
 - Initial tests
 
 ### Phase 2 - REST APIs ✅
+
 - REST controllers for case management
 - Application services (command/query separation)
 - SLA configuration with duration-based timers
@@ -55,6 +57,7 @@ The service follows a hexagonal (ports and adapters) architecture with:
 - Integration tests
 
 ### Phase 3 - Event Ingestion ✅
+
 - Service Bus event listeners
 - Cross-service event ingestion (Fulfillment, Return, Payment, Order)
 - Attachment management with pre-signed URLs
@@ -62,6 +65,7 @@ The service follows a hexagonal (ports and adapters) architecture with:
 - Idempotent event processing
 
 ### Phase 4 - AI & Resilience ✅
+
 - AI-powered case classification with fallback
 - AI-powered case summarization
 - AI response suggestions
@@ -82,29 +86,34 @@ The service follows a hexagonal (ports and adapters) architecture with:
 ### Setup
 
 1. Start infrastructure:
+
 ```bash
 docker-compose up -d postgres redis
 ```
 
-2. Build the service:
+1. Build the service:
+
 ```bash
 ../../mvnw clean package
 ```
 
-3. Run the service:
+1. Run the service:
+
 ```bash
 ../../mvnw spring-boot:run
 ```
 
-4. Access endpoints:
-- API: http://localhost:8090
-- Health: http://localhost:8090/actuator/health
-- Metrics: http://localhost:8090/actuator/metrics
-- OpenAPI: http://localhost:8090/swagger-ui.html
+1. Access endpoints:
+
+- API: <http://localhost:8090>
+- Health: <http://localhost:8090/actuator/health>
+- Metrics: <http://localhost:8090/actuator/metrics>
+- OpenAPI: <http://localhost:8090/swagger-ui.html>
 
 ## API Endpoints
 
 ### Case Management
+
 - `POST /api/v1/support/cases` - Create case
 - `GET /api/v1/support/cases/{id}` - Get case details
 - `GET /api/v1/support/cases` - List cases
@@ -115,9 +124,11 @@ docker-compose up -d postgres redis
 - `PATCH /api/v1/support/cases/{id}` - Update case
 
 ### Attachments
+
 - `POST /api/v1/support/cases/{id}/attachments:prepare` - Prepare attachment upload
 
 ### AI Features (Phase 4)
+
 - `GET /api/v1/support/cases/{id}/ai:classify` - AI case classification
 - `GET /api/v1/support/cases/{id}/ai:summarize` - AI case summary
 - `GET /api/v1/support/cases/{id}/ai:suggest-response` - AI response suggestion
@@ -125,19 +136,24 @@ docker-compose up -d postgres redis
 ## Configuration
 
 ### SLA Timers
+
 Configurable response and resolution SLA by severity:
+
 - CRITICAL: 1h response, 4h resolution
 - HIGH: 4h response, 24h resolution
 - MEDIUM: 24h response, 72h resolution
 - LOW: 72h response, 168h resolution
 
 ### AI Features
+
 Enable AI features via environment variables:
+
 ```bash
 FEAT_SUPPORT_AI_CLASSIFICATION=true
 ```
 
 ### Resilience
+
 Circuit breakers, bulkheads, rate limiters, and retry policies are configured in `application.yml` and can be customized per service type (default, AI, messaging).
 
 ## Metrics
@@ -160,6 +176,7 @@ The service exposes the following custom metrics:
 ## Testing
 
 Run unit and integration tests:
+
 ```bash
 ../../mvnw test
 ```

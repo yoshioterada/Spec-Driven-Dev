@@ -42,9 +42,11 @@ This runbook provides operational procedures for managing the Support Service in
 ### Key Dashboards
 
 #### 1. Service Health Dashboard
+
 **URL**: `https://grafana.skishop.com/d/support-health`
 
 **Metrics**:
+
 - Request rate (requests/second)
 - P50, P95, P99 latency
 - Error rate (%)
@@ -52,9 +54,11 @@ This runbook provides operational procedures for managing the Support Service in
 - CPU and memory utilization
 
 #### 2. Business Metrics Dashboard
+
 **URL**: `https://grafana.skishop.com/d/support-business`
 
 **Metrics**:
+
 - Cases created per hour
 - Cases closed per hour
 - Average case resolution time
@@ -62,9 +66,11 @@ This runbook provides operational procedures for managing the Support Service in
 - AI feature usage
 
 #### 3. Infrastructure Dashboard
+
 **URL**: `https://grafana.skishop.com/d/support-infra`
 
 **Metrics**:
+
 - Database connection pool
 - Redis hit rate
 - Service Bus message throughput
@@ -74,7 +80,8 @@ This runbook provides operational procedures for managing the Support Service in
 
 #### Critical Alerts
 
-**Alert: High Error Rate**
+#### Alert: High Error Rate
+
 - **Trigger**: Error rate > 1% for 5 minutes
 - **Impact**: Users cannot create or access cases
 - **Response**:
@@ -84,7 +91,8 @@ This runbook provides operational procedures for managing the Support Service in
   4. Check database connectivity
   5. Escalate if not resolved in 10 minutes
 
-**Alert: High Latency**
+#### Alert: High Latency
+
 - **Trigger**: P95 latency > 1200ms for 5 minutes
 - **Impact**: Degraded user experience
 - **Response**:
@@ -94,7 +102,8 @@ This runbook provides operational procedures for managing the Support Service in
   4. Scale pods if CPU/memory high: `kubectl scale deployment support-service --replicas=5 -n skishop-prod`
   5. Investigate slow operations in traces
 
-**Alert: Database Connection Pool Exhaustion**
+#### Alert: Database Connection Pool Exhaustion
+
 - **Trigger**: Available connections < 5
 - **Impact**: Service cannot process requests
 - **Response**:
@@ -103,7 +112,8 @@ This runbook provides operational procedures for managing the Support Service in
   3. Review database queries for long-running transactions
   4. Consider increasing pool size if needed
 
-**Alert: DLQ Size Exceeded**
+#### Alert: DLQ Size Exceeded
+
 - **Trigger**: Outbox DLQ size > 50
 - **Impact**: Events not being published, affecting downstream services
 - **Response**:
@@ -114,7 +124,8 @@ This runbook provides operational procedures for managing the Support Service in
 
 #### Warning Alerts
 
-**Alert: AI Failure Rate High**
+#### Alert: AI Failure Rate High
+
 - **Trigger**: AI failure rate > 2% for 10 minutes
 - **Impact**: AI features degraded, fallback to rule-based
 - **Response**:
@@ -123,7 +134,8 @@ This runbook provides operational procedures for managing the Support Service in
   3. Review AI service logs for errors
   4. Consider disabling AI temporarily if persistent
 
-**Alert: Event Ingestion Lag**
+#### Alert: Event Ingestion Lag
+
 - **Trigger**: Event processing lag > 5 seconds
 - **Impact**: Cases not created promptly from external events
 - **Response**:
@@ -227,11 +239,13 @@ SCAN 0 MATCH "cart:*" COUNT 100
 **Symptoms**: POST requests to `/api/v1/support/cases` return 500 errors
 
 **Diagnosis**:
+
 1. Check application logs for errors
 2. Verify database connectivity
 3. Check database connection pool
 
 **Resolution**:
+
 ```bash
 # Check logs
 kubectl logs -l app=support-service -n skishop-prod | grep ERROR
@@ -249,11 +263,13 @@ kubectl rollout restart deployment/support-service -n skishop-prod
 **Symptoms**: Pods approaching memory limit, frequent OOM kills
 
 **Diagnosis**:
+
 1. Check pod memory usage
 2. Review heap dump if available
 3. Check for memory leaks
 
 **Resolution**:
+
 ```bash
 # Check memory usage
 kubectl top pods -l app=support-service -n skishop-prod
@@ -272,11 +288,13 @@ kubectl patch deployment support-service -n skishop-prod -p \
 **Symptoms**: Cases not being created from external events
 
 **Diagnosis**:
+
 1. Check Service Bus message count
 2. Verify event listener is running
 3. Check event processing logs
 
 **Resolution**:
+
 ```bash
 # Check Service Bus queue depth
 az servicebus queue show --resource-group rg-skishop-prod \
@@ -296,11 +314,13 @@ kubectl scale deployment support-service --replicas=10 -n skishop-prod
 **Symptoms**: AI classification requests timeout or return errors
 
 **Diagnosis**:
+
 1. Check feature flag status
 2. Verify Azure OpenAI connectivity
 3. Check AI service logs
 
 **Resolution**:
+
 ```bash
 # Check feature flag
 az appconfig kv show --name appconfig-skishop-prod \
@@ -380,6 +400,7 @@ az servicebus queue message browse \
 ### 2. Database Backup and Restore
 
 **Backup** (automated daily):
+
 ```bash
 # Verify backup exists
 az postgres flexible-server backup list \
@@ -393,6 +414,7 @@ az postgres flexible-server backup create \
 ```
 
 **Restore** (if needed):
+
 ```bash
 # Restore to point in time
 az postgres flexible-server restore \
@@ -405,6 +427,7 @@ az postgres flexible-server restore \
 ### 3. Secret Rotation
 
 **Rotate database password**:
+
 ```bash
 # 1. Generate new password
 NEW_PASSWORD=$(openssl rand -base64 32)
@@ -506,4 +529,4 @@ kubectl scale deployment support-service --replicas=0 -n skishop-prod
 - **Incidents**: #incidents (Slack)
 - **Service Alerts**: #support-service-alerts (Slack)
 - **Team Channel**: #support-service-team (Slack)
-- **Email**: support-service-team@skishop.com
+- **Email**: <support-service-team@skishop.com>

@@ -11,6 +11,7 @@ This document outlines the security measures, controls, and best practices imple
 **Implementation**: RS256 signature validation with JWKS endpoint
 
 **Validation Steps**:
+
 1. Token signature verified using public key from JWKS
 2. Issuer (`iss`) claim validated against trusted issuers
 3. Audience (`aud`) claim validated
@@ -18,6 +19,7 @@ This document outlines the security measures, controls, and best practices imple
 5. Not-before (`nbf`) claim checked (if present)
 
 **Token Structure**:
+
 ```json
 {
   "sub": "user-id",
@@ -32,12 +34,14 @@ This document outlines the security measures, controls, and best practices imple
 ### Role-Based Access Control (RBAC)
 
 **Roles**:
+
 - `customer`: Can create and view own cases
 - `staff`: Can view and update all cases
 - `admin`: Full access including case deletion
 - `support`: Can view cases and add notes
 
 **Role Mapping**:
+
 | Endpoint | customer | staff | admin | support |
 |----------|----------|-------|-------|---------|
 | POST /api/v1/support/cases | ✓ | ✓ | ✓ | ✓ |
@@ -56,6 +60,7 @@ This document outlines the security measures, controls, and best practices imple
 **Implementation**: All PII is hashed or masked in logs and metrics
 
 **Masked Fields**:
+
 - User identifiers (hashed with salt)
 - Email addresses
 - Phone numbers
@@ -63,6 +68,7 @@ This document outlines the security measures, controls, and best practices imple
 - Payment information
 
 **Example Log Entry**:
+
 ```json
 {
   "timestamp": "2024-01-15T10:30:00Z",
@@ -77,11 +83,13 @@ This document outlines the security measures, controls, and best practices imple
 ### Encryption
 
 **At Rest**:
+
 - Database: Transparent Data Encryption (TDE) enabled
 - Redis: Encryption at rest enabled
 - Blob Storage: Server-side encryption (SSE) with customer-managed keys
 
 **In Transit**:
+
 - TLS 1.3 for all external communication
 - TLS 1.2 minimum for internal communication
 - Certificate rotation every 90 days
@@ -94,6 +102,7 @@ This document outlines the security measures, controls, and best practices imple
 **Metrics**: 90 days
 
 **Deletion Process**:
+
 1. Logical delete (soft delete) with timestamp
 2. Scheduled job anonymizes PII after 30 days
 3. Physical deletion after retention period
@@ -104,6 +113,7 @@ This document outlines the security measures, controls, and best practices imple
 ### Azure Key Vault Integration
 
 **Stored Secrets**:
+
 - Database connection strings
 - Redis connection strings
 - Service Bus connection strings
@@ -112,12 +122,14 @@ This document outlines the security measures, controls, and best practices imple
 - Azure OpenAI API keys
 
 **Access Control**:
+
 - Managed Identity for pod authentication
 - Key Vault access policies restrict to specific identities
 - Secrets rotated every 180 days
 - Emergency rotation procedure available (<4 hours)
 
 **Secret Rotation Schedule**:
+
 | Secret Type | Rotation Frequency | Last Rotated | Next Rotation |
 |-------------|-------------------|--------------|---------------|
 | Database Password | 180 days | TBD | TBD |
@@ -130,6 +142,7 @@ This document outlines the security measures, controls, and best practices imple
 **Scenario**: Secret compromised or suspected breach
 
 **Procedure**:
+
 1. Generate new secret
 2. Add new secret to Key Vault (don't remove old yet)
 3. Deploy application update to use new secret
@@ -146,11 +159,13 @@ This document outlines the security measures, controls, and best practices imple
 **Purpose**: Ensure event integrity and authenticity
 
 **Implementation**:
+
 - Events signed with HMAC-SHA256
 - Signature included in `X-Event-Signature` header
 - Key ID included in `X-Event-Key-Id` header for rotation
 
 **Event Envelope**:
+
 ```json
 {
   "id": "01HK7...",
@@ -165,6 +180,7 @@ This document outlines the security measures, controls, and best practices imple
 ```
 
 **Signature Verification**:
+
 1. Retrieve signing key using `X-Event-Key-Id`
 2. Calculate HMAC-SHA256 of event payload
 3. Compare with `X-Event-Signature`
@@ -175,6 +191,7 @@ This document outlines the security measures, controls, and best practices imple
 **PII Redaction**: User identifiers hashed, sensitive fields removed before publishing
 
 **Example**:
+
 ```json
 // Before redaction
 {
@@ -196,6 +213,7 @@ This document outlines the security measures, controls, and best practices imple
 **Implementation**: Rate limiter per IP address and per user
 
 **Limits**:
+
 - Anonymous requests: 100 requests/minute
 - Authenticated requests: 1000 requests/minute
 - AI endpoints: 20 requests/minute per user
@@ -206,6 +224,7 @@ This document outlines the security measures, controls, and best practices imple
 ### Input Validation
 
 **Validation Rules**:
+
 - Request size limited to 10MB
 - Attachment size limited to 25MB
 - String fields have max length limits
@@ -214,6 +233,7 @@ This document outlines the security measures, controls, and best practices imple
 - XSS prevention through output encoding
 
 **Example Validation**:
+
 ```java
 @NotBlank(message = "userHash is required")
 @Size(max = 255)
@@ -230,6 +250,7 @@ Severity severity;
 ### CORS Configuration
 
 **Allowed Origins**: Configured per environment
+
 - Production: `https://support.skishop.com`
 - Staging: `https://staging.skishop.com`
 - Development: `http://localhost:3000`
@@ -244,6 +265,7 @@ Severity severity;
 ### Dependency Scanning
 
 **Tools**:
+
 - OWASP Dependency Check (Maven plugin)
 - Trivy (container scanning)
 - GitHub Dependabot
@@ -251,12 +273,14 @@ Severity severity;
 **Schedule**: Daily scans in CI/CD pipeline
 
 **SLA**:
+
 - Critical (CVSS >= 9.0): Patch within 24 hours
 - High (CVSS 7.0-8.9): Patch within 72 hours
 - Medium (CVSS 4.0-6.9): Patch within 30 days
 - Low (CVSS < 4.0): Address in next release
 
 **Exception Process**:
+
 1. Document in `SECURITY_EXCEPTIONS.md`
 2. Include CVE ID, rationale, compensating controls
 3. Set expiry date for review
@@ -267,6 +291,7 @@ Severity severity;
 **Frequency**: Annually + after major changes
 
 **Scope**:
+
 - API endpoints
 - Authentication/authorization
 - Data access controls
@@ -281,16 +306,19 @@ Severity severity;
 ### Security Incident Classification
 
 **P1 - Critical**:
+
 - Active data breach
 - Compromised credentials
 - Service completely unavailable
 
 **P2 - High**:
+
 - Suspected data breach
 - Authentication bypass
 - Major vulnerability discovered
 
 **P3 - Medium**:
+
 - Minor vulnerability
 - Suspicious activity detected
 - Compliance issue
@@ -334,11 +362,13 @@ Severity severity;
 ### Communication Protocol
 
 **Internal**:
+
 - #security-incidents (Slack)
-- security-team@skishop.com
+- <security-team@skishop.com>
 - Weekly security review meeting
 
 **External** (if customer data affected):
+
 - Notify affected customers within 72 hours
 - Report to regulatory authorities if required
 - Public disclosure if significant breach
@@ -348,23 +378,27 @@ Severity severity;
 ### Standards & Frameworks
 
 **Implemented**:
+
 - OWASP Top 10 protection
 - CIS Benchmarks for containers
 - NIST Cybersecurity Framework
 
 **In Progress**:
+
 - SOC 2 Type II
 - ISO 27001
 
 ### Data Privacy
 
 **GDPR Compliance**:
+
 - Right to access: Users can request case data via support
 - Right to erasure: Logical delete + anonymization after 30 days
 - Right to portability: Export functionality available
 - Data processing agreement with Azure
 
 **Privacy Controls**:
+
 - Data minimization: Only collect necessary data
 - Purpose limitation: Data used only for support
 - Storage limitation: 7-year retention policy
@@ -373,6 +407,7 @@ Severity severity;
 ### Audit Logging
 
 **Audit Events**:
+
 - All case state changes
 - Note additions
 - Case assignments
@@ -381,6 +416,7 @@ Severity severity;
 - Failed authentication attempts
 
 **Audit Log Format**:
+
 ```json
 {
   "timestamp": "2024-01-15T10:30:00Z",
@@ -405,6 +441,7 @@ Severity severity;
 ### Automated Testing
 
 **Tests Included**:
+
 - Authentication bypass attempts
 - Authorization checks for all endpoints
 - SQL injection attempts
@@ -418,6 +455,7 @@ Severity severity;
 ### Manual Testing
 
 **Activities**:
+
 - Code review with security focus
 - Threat modeling sessions
 - Penetration testing (annual)
@@ -425,16 +463,17 @@ Severity severity;
 
 ## Security Contacts
 
-**Security Team**: security@skishop.com
-**CISO**: ciso@skishop.com
+**Security Team**: <security@skishop.com>
+**CISO**: <ciso@skishop.com>
 **On-Call Security**: PagerDuty @security-oncall
 
-**Report Security Issue**: security-report@skishop.com
-**PGP Key**: Available at https://skishop.com/security/pgp
+**Report Security Issue**: <security-report@skishop.com>
+**PGP Key**: Available at <https://skishop.com/security/pgp>
 
 ## Security Training
 
 **Required Training**:
+
 - Secure coding practices (annual)
 - OWASP Top 10 (annual)
 - Data privacy awareness (annual)
