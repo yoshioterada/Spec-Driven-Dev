@@ -1,21 +1,25 @@
 package com.skishop.platform.cart.scheduled;
 
-import com.github.f4b6a3.ulid.UlidCreator;
 import com.skishop.platform.cart.domain.*;
+import com.skishop.platform.cart.event.DomainEventFactory;
+import com.skishop.platform.cart.event.EventEnvelopeBuilder;
 import com.skishop.platform.cart.repository.CartRepository;
 import com.skishop.platform.cart.repository.OutboxEventRepository;
+import com.skishop.platform.cart.service.FeatureFlagService;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
-import java.util.List;
 
 /**
- * Abandoned cart detection service.
- * Identifies carts that have been inactive for a threshold period and marks them as abandoned.
+ * Abandoned cart detection service with optimized queries.
+ * Spec: §5.1, §12 - Optimized queries with pagination and spec-compliant events
  */
 @Service
 public class AbandonedCartDetectionService {
@@ -23,93 +27,126 @@ public class AbandonedCartDetectionService {
     private static final Logger logger = LoggerFactory.getLogger(AbandonedCartDetectionService.class);
     private static final int ABANDONMENT_THRESHOLD_HOURS = 24;
     private static final int RECOVERY_EMAIL_DELAY_HOURS = 1;
+    private static final int BATCH_SIZE = 100;
 
     private final CartRepository cartRepository;
     private final OutboxEventRepository outboxEventRepository;
+    private final EventEnvelopeBuilder eventEnvelopeBuilder;
+    private final FeatureFlagService featureFlagService;
 
-    public AbandonedCartDetectionService(CartRepository cartRepository,
-                                         OutboxEventRepository outboxEventRepository) {
+    public AbandonedCartDetectionService(
+            CartRepository cartRepository,
+            OutboxEventRepository outboxEventRepository,
+            EventEnvelopeBuilder eventEnvelopeBuilder,
+            FeatureFlagService featureFlagService) {
         this.cartRepository = cartRepository;
         this.outboxEventRepository = outboxEventRepository;
+        this.eventEnvelopeBuilder = eventEnvelopeBuilder;
+        this.featureFlagService = featureFlagService;
     }
 
     /**
      * Detect and mark abandoned carts.
-     * Runs every hour.
+     * Spec: §12 - Optimized with status/timestamp filtering and pagination
      */
     @Scheduled(fixedDelay = 3600000, initialDelay = 60000) // 1 hour
     @Transactional
     public void detectAbandonedCarts() {
-        OffsetDateTime abandonmentThreshold = OffsetDateTime.now().minusHours(ABANDONMENT_THRESHOLD_HOURS);
+        if (!featureFlagService.isAbandonedRecoveryEnabled()) {
+            logger.debug("Abandoned cart recovery is disabled");
+            return;
+        }
 
+        OffsetDateTime abandonmentThreshold = OffsetDateTime.now().minusHours(ABANDONMENT_THRESHOLD_HOURS);
         logger.info("Detecting abandoned carts since {}", abandonmentThreshold);
 
-        // Find active carts that haven't been updated in ABANDONMENT_THRESHOLD_HOURS
-        List<Cart> carts = cartRepository.findAll();
         int abandonedCount = 0;
+        int pageNumber = 0;
+        Page<Cart> page;
 
-        for (Cart cart : carts) {
-            if (cart.getStatus() == CartStatus.ACTIVE &&
-                    cart.getUpdatedAt().isBefore(abandonmentThreshold) &&
-                    cart.getAbandonedAt() == null &&
-                    !cart.getLines().isEmpty()) {
+        do {
+            Pageable pageable = PageRequest.of(pageNumber, BATCH_SIZE);
+            
+            // Optimized query: filter by status and timestamp
+            page = cartRepository.findByStatusAndUpdatedAtBeforeAndAbandonedAtIsNull(
+                CartStatus.ACTIVE,
+                abandonmentThreshold,
+                pageable
+            );
 
-                // Mark as abandoned
-                cart.setAbandonedAt(OffsetDateTime.now());
-                cart.setStatus(CartStatus.ABANDONED);
-                cartRepository.save(cart);
+            for (Cart cart : page.getContent()) {
+                if (!cart.getLines().isEmpty()) {
+                    // Mark as abandoned
+                    cart.setAbandonedAt(OffsetDateTime.now());
+                    cart.setStatus(CartStatus.ABANDONED);
+                    cartRepository.save(cart);
 
-                // Emit abandoned cart event
-                emitAbandonedCartEvent(cart);
+                    // Emit spec-compliant abandoned cart event
+                    emitAbandonedCartEvent(cart);
 
-                abandonedCount++;
-                logger.info("Marked cart {} as abandoned", cart.getId());
+                    abandonedCount++;
+                    logger.debug("Marked cart {} as abandoned", cart.getId());
+                }
             }
-        }
+
+            pageNumber++;
+        } while (page.hasNext());
 
         logger.info("Detected {} abandoned carts", abandonedCount);
     }
 
     /**
-     * Send recovery emails for abandoned carts.
-     * Runs every hour.
+     * Send recovery reminders for abandoned carts.
+     * Spec: §12 - Batch processing with pagination
      */
     @Scheduled(fixedDelay = 3600000, initialDelay = 120000) // 1 hour, 2 min initial delay
     @Transactional
-    public void sendRecoveryEmails() {
+    public void sendRecoveryReminders() {
+        if (!featureFlagService.isAbandonedRecoveryEnabled()) {
+            logger.debug("Abandoned cart recovery is disabled");
+            return;
+        }
+
         OffsetDateTime recoveryThreshold = OffsetDateTime.now().minusHours(RECOVERY_EMAIL_DELAY_HOURS);
+        logger.info("Sending recovery reminders for carts abandoned before {}", recoveryThreshold);
 
-        logger.info("Sending recovery emails for carts abandoned before {}", recoveryThreshold);
-
-        List<Cart> carts = cartRepository.findAll();
         int emailCount = 0;
+        int pageNumber = 0;
+        Page<Cart> page;
 
-        for (Cart cart : carts) {
-            if (cart.getStatus() == CartStatus.ABANDONED &&
-                    cart.getAbandonedAt() != null &&
-                    cart.getAbandonedAt().isBefore(recoveryThreshold) &&
-                    cart.getRecoveryEmailSentAt() == null) {
+        do {
+            Pageable pageable = PageRequest.of(pageNumber, BATCH_SIZE);
+            
+            // Optimized query: filter by status, timestamp, and null recovery email
+            page = cartRepository.findByStatusAndAbandonedAtBeforeAndRecoveryEmailSentAtIsNull(
+                CartStatus.ABANDONED,
+                recoveryThreshold,
+                pageable
+            );
 
+            for (Cart cart : page.getContent()) {
                 // Mark recovery email as sent
                 cart.setRecoveryEmailSentAt(OffsetDateTime.now());
                 cartRepository.save(cart);
 
-                // Emit recovery email event
-                emitRecoveryEmailEvent(cart);
+                // Emit spec-compliant recovery reminder event
+                emitRecoveryReminderEvent(cart);
 
                 emailCount++;
-                logger.info("Sent recovery email for cart {}", cart.getId());
+                logger.debug("Sent recovery reminder for cart {}", cart.getId());
             }
-        }
 
-        logger.info("Sent {} recovery emails", emailCount);
+            pageNumber++;
+        } while (page.hasNext());
+
+        logger.info("Sent {} recovery reminders", emailCount);
     }
 
     /**
-     * Emit abandoned cart event.
+     * Emit Cart.Cart.Abandoned event (spec-compliant).
+     * Spec: §12 - Replace non-spec Cart.Cart.RecoveryEmailRequested with Cart.Cart.Abandoned
      */
     private void emitAbandonedCartEvent(Cart cart) {
-        String eventId = UlidCreator.getUlid().toString();
         String payload = String.format("""
                 {
                   "cartId": "%s",
@@ -117,7 +154,8 @@ public class AbandonedCartDetectionService {
                   "channel": "%s",
                   "itemCount": %d,
                   "cartTotal": %s,
-                  "abandonedAt": "%s"
+                  "abandonedAt": "%s",
+                  "currency": "USD"
                 }
                 """,
                 cart.getId(),
@@ -128,13 +166,11 @@ public class AbandonedCartDetectionService {
                 cart.getAbandonedAt()
         );
 
-        OutboxEvent event = new OutboxEvent(
-                eventId,
+        OutboxEvent event = eventEnvelopeBuilder.buildEvent(
                 "Cart",
                 cart.getId(),
                 "Cart.Cart.Abandoned",
                 payload,
-                null,
                 null
         );
 
@@ -142,18 +178,18 @@ public class AbandonedCartDetectionService {
     }
 
     /**
-     * Emit recovery email event.
+     * Emit Cart.Cart.AbandonmentReminder event (spec-compliant).
+     * Spec: §12 - Use spec-defined Cart.Cart.AbandonmentReminder instead of RecoveryEmailRequested
      */
-    private void emitRecoveryEmailEvent(Cart cart) {
-        String eventId = UlidCreator.getUlid().toString();
+    private void emitRecoveryReminderEvent(Cart cart) {
         String payload = String.format("""
                 {
                   "cartId": "%s",
                   "userId": "%s",
-                  "email": "user@example.com",
                   "cartTotal": %s,
                   "itemCount": %d,
-                  "recoveryLink": "/cart/recover/%s"
+                  "recoveryLink": "/cart/recover/%s",
+                  "currency": "USD"
                 }
                 """,
                 cart.getId(),
@@ -163,13 +199,11 @@ public class AbandonedCartDetectionService {
                 cart.getId()
         );
 
-        OutboxEvent event = new OutboxEvent(
-                eventId,
+        OutboxEvent event = eventEnvelopeBuilder.buildEvent(
                 "Cart",
                 cart.getId(),
-                "Cart.Cart.RecoveryEmailRequested",
+                "Cart.Cart.AbandonmentReminder",
                 payload,
-                null,
                 null
         );
 

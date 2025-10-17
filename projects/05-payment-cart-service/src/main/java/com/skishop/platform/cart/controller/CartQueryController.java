@@ -57,4 +57,62 @@ public class CartQueryController {
         List<CartSummaryDto> carts = cartService.listCarts(userId);
         return ResponseEntity.ok(carts);
     }
+    
+    /**
+     * Get cart totals.
+     * Spec: §6.2 - GET /api/v1/carts/{cartId}/totals
+     */
+    @GetMapping("/{cartId}/totals")
+    @Operation(summary = "Get cart totals", description = "Retrieves pricing totals for the cart")
+    public ResponseEntity<CartTotalsDto> getCartTotals(@PathVariable String cartId) {
+        CartDetailDto cart = projectionService.getCartView(cartId)
+            .orElseThrow(() -> new CartNotFoundException("Cart not found: " + cartId));
+        
+        CartTotalsDto totals = new CartTotalsDto(
+            cart.merchandiseTotal(),
+            cart.discountTotal(),
+            cart.taxTotal(),
+            cart.payableTotal(),
+            "USD"
+        );
+        return ResponseEntity.ok(totals);
+    }
+    
+    /**
+     * Get cart audit history.
+     * Spec: §6.2 - GET /api/v1/carts/{cartId}/audit
+     */
+    @GetMapping("/{cartId}/audit")
+    @Operation(summary = "Get audit history", description = "Retrieves cart audit history")
+    public ResponseEntity<CartAuditResponse> getAuditHistory(
+            @PathVariable String cartId,
+            @RequestParam(required = false, defaultValue = "json") String format) {
+        
+        // In production, this would retrieve from cart_history table
+        return ResponseEntity.ok(
+            new CartAuditResponse(cartId, java.util.List.of(), format)
+        );
+    }
+    
+    // Response DTOs
+    public record CartTotalsDto(
+        java.math.BigDecimal merchandiseTotal,
+        java.math.BigDecimal discountTotal,
+        java.math.BigDecimal taxTotal,
+        java.math.BigDecimal payableTotal,
+        String currency
+    ) {}
+    
+    public record CartAuditResponse(
+        String cartId,
+        java.util.List<AuditEntry> entries,
+        String format
+    ) {}
+    
+    public record AuditEntry(
+        String action,
+        String timestamp,
+        String actor,
+        String details
+    ) {}
 }

@@ -184,6 +184,100 @@ public class CartService {
     }
 
     /**
+     * Apply coupon to cart.
+     * Spec: §6.1 - POST /api/v1/carts/{cartId}/coupons
+     */
+    @Transactional
+    public CartDetailDto applyCoupon(String cartId, String couponCode) {
+        Cart cart = cartRepository.findById(cartId)
+                .orElseThrow(() -> new CartNotFoundException("Cart not found: " + cartId));
+
+        // In production, this would validate with pricing service
+        logger.info("Applying coupon {} to cart {}", couponCode, cartId);
+        
+        // Create coupon (simplified - production would validate first)
+        CartCoupon coupon = new CartCoupon(
+            UlidCreator.getUlid().toString(),
+            couponCode,
+            BigDecimal.TEN // Placeholder discount
+        );
+        cart.addCoupon(coupon);
+        
+        recalculateTotals(cart);
+        cart = cartRepository.save(cart);
+
+        OutboxEvent event = domainEventFactory.createCartUpdatedEvent(cart, "Coupon applied", null);
+        outboxEventRepository.save(event);
+
+        return toCartDetailDto(cart);
+    }
+
+    /**
+     * Remove coupon from cart.
+     * Spec: §6.1 - DELETE /api/v1/carts/{cartId}/coupons/{couponCode}
+     */
+    @Transactional
+    public void removeCoupon(String cartId, String couponCode) {
+        Cart cart = cartRepository.findById(cartId)
+                .orElseThrow(() -> new CartNotFoundException("Cart not found: " + cartId));
+
+        logger.info("Removing coupon {} from cart {}", couponCode, cartId);
+        
+        cart.getCoupons().removeIf(c -> c.getCouponCode().equals(couponCode));
+        
+        recalculateTotals(cart);
+        cartRepository.save(cart);
+
+        OutboxEvent event = domainEventFactory.createCartUpdatedEvent(cart, "Coupon removed", null);
+        outboxEventRepository.save(event);
+    }
+
+    /**
+     * Add payment method to cart.
+     * Spec: §6.1 - POST /api/v1/carts/{cartId}/payments
+     */
+    @Transactional
+    public CartDetailDto addPaymentMethod(String cartId, com.skishop.platform.cart.controller.CartPaymentController.AddPaymentRequest request) {
+        Cart cart = cartRepository.findById(cartId)
+                .orElseThrow(() -> new CartNotFoundException("Cart not found: " + cartId));
+
+        logger.info("Adding payment method {} to cart {}", request.method(), cartId);
+        
+        // Create payment allocation
+        CartPayment payment = new CartPayment(
+            UlidCreator.getUlid().toString(),
+            PaymentMethod.valueOf(request.method()),
+            request.amount()
+        );
+        cart.addPayment(payment);
+        
+        cart = cartRepository.save(cart);
+
+        OutboxEvent event = domainEventFactory.createCartUpdatedEvent(cart, "Payment method added", null);
+        outboxEventRepository.save(event);
+
+        return toCartDetailDto(cart);
+    }
+
+    /**
+     * Remove payment method from cart.
+     * Spec: §6.1 - DELETE /api/v1/carts/{cartId}/payments/{paymentId}
+     */
+    @Transactional
+    public void removePaymentMethod(String cartId, String paymentId) {
+        Cart cart = cartRepository.findById(cartId)
+                .orElseThrow(() -> new CartNotFoundException("Cart not found: " + cartId));
+
+        logger.info("Removing payment {} from cart {}", paymentId, cartId);
+        
+        cart.getPayments().removeIf(p -> p.getId().equals(paymentId));
+        cartRepository.save(cart);
+
+        OutboxEvent event = domainEventFactory.createCartUpdatedEvent(cart, "Payment method removed", null);
+        outboxEventRepository.save(event);
+    }
+
+    /**
      * Recalculate cart totals.
      */
     private void recalculateTotals(Cart cart) {

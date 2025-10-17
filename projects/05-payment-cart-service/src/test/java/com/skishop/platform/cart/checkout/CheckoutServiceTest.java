@@ -127,8 +127,8 @@ class CheckoutServiceTest {
         assertThat(savedSaga.getCartId()).isEqualTo(cartId);
         assertThat(savedSaga.getCorrelationId()).isEqualTo(correlationId);
 
-        // Verify outbox event created
-        verify(outboxEventRepository, times(1)).save(any(OutboxEvent.class));
+        // Verify outbox events created (2: Cart.CheckedOut + Payment.Authorized)
+        verify(outboxEventRepository, times(2)).save(any(OutboxEvent.class));
     }
 
     @Test

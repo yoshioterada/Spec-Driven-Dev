@@ -40,7 +40,9 @@ public record CartDetailDto(
                 line.getQuantity(),
                 line.getUnitPrice(),
                 line.getExtendedPrice(),
-                line.getReservationId()
+                line.getReservationId(),
+                line.getAttributes(),
+                line.getCreatedAt()
             ))
             .collect(Collectors.toList());
         
