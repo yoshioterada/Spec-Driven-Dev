@@ -243,3 +243,223 @@ databaseChangeLog:
                   name: status
               - column:
                   name: occurred_at
+
+  - changeSet:
+      id: 6-create-coupon-table
+      author: coupon-service
+      changes:
+        - createTable:
+            schemaName: coupon
+            tableName: coupon
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: campaign_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: code_hash
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: type
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: discount_type
+                  type: VARCHAR(50)
+              - column:
+                  name: discount_value
+                  type: DECIMAL(19,4)
+              - column:
+                  name: min_purchase_amount
+                  type: DECIMAL(19,4)
+              - column:
+                  name: max_discount_amount
+                  type: DECIMAL(19,4)
+              - column:
+                  name: issued_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: metadata
+                  type: TEXT
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValue: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+
+  - changeSet:
+      id: 7-create-coupon-customer-table
+      author: coupon-service
+      changes:
+        - createTable:
+            schemaName: coupon
+            tableName: coupon_customer
+            columns:
+              - column:
+                  name: coupon_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: customer_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: assigned_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            schemaName: coupon
+            tableName: coupon_customer
+            columnNames: coupon_id,customer_id
+            constraintName: pk_coupon_customer
+
+  - changeSet:
+      id: 8-create-coupon-redemption-table
+      author: coupon-service
+      changes:
+        - createTable:
+            schemaName: coupon
+            tableName: coupon_redemption
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: coupon_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: order_id
+                  type: VARCHAR(26)
+              - column:
+                  name: customer_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: discount_value
+                  type: DECIMAL(19,4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: redeemed_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 9-create-coupon-indexes
+      author: coupon-service
+      changes:
+        - createIndex:
+            schemaName: coupon
+            tableName: coupon
+            indexName: idx_coupon_campaign
+            columns:
+              - column:
+                  name: campaign_id
+        - createIndex:
+            schemaName: coupon
+            tableName: coupon
+            indexName: idx_coupon_code_hash
+            columns:
+              - column:
+                  name: code_hash
+        - createIndex:
+            schemaName: coupon
+            tableName: coupon
+            indexName: idx_coupon_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            schemaName: coupon
+            tableName: coupon_customer
+            indexName: idx_coupon_customer_customer
+            columns:
+              - column:
+                  name: customer_id
+        - createIndex:
+            schemaName: coupon
+            tableName: coupon_redemption
+            indexName: idx_coupon_redemption_coupon
+            columns:
+              - column:
+                  name: coupon_id
+        - createIndex:
+            schemaName: coupon
+            tableName: coupon_redemption
+            indexName: idx_coupon_redemption_order
+            columns:
+              - column:
+                  name: order_id
+        - createIndex:
+            schemaName: coupon
+            tableName: coupon_redemption
+            indexName: idx_coupon_redemption_customer
+            columns:
+              - column:
+                  name: customer_id
