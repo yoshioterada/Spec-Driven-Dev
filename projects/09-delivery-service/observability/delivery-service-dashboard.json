@@ -1,0 +1,177 @@
+{
+  "dashboard": {
+    "title": "Delivery Service Monitoring",
+    "tags": ["delivery", "fulfillment", "ski-shop"],
+    "timezone": "browser",
+    "schemaVersion": 38,
+    "refresh": "30s",
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "Shipment Creation Latency (p50, p95, p99)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "fulfillment_shipment_create_latency{quantile=\"0.5\"}",
+            "legendFormat": "p50"
+          },
+          {
+            "expr": "fulfillment_shipment_create_latency{quantile=\"0.95\"}",
+            "legendFormat": "p95"
+          },
+          {
+            "expr": "fulfillment_shipment_create_latency{quantile=\"0.99\"}",
+            "legendFormat": "p99"
+          }
+        ],
+        "yaxes": [{
+          "label": "milliseconds",
+          "format": "ms"
+        }],
+        "alert": {
+          "name": "High Shipment Latency",
+          "conditions": [
+            {
+              "query": {
+                "params": ["A", "5m", "now"]
+              },
+              "reducer": {
+                "params": [],
+                "type": "avg"
+              },
+              "evaluator": {
+                "params": [1200],
+                "type": "gt"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": 2,
+        "title": "Carrier API Failure Rates",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "fulfillment_carrier_api_failure_rate",
+            "legendFormat": "{{carrier}}"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Outbox Dispatch Lag (p95)",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "fulfillment_outbox_dispatch_lag"
+          }
+        ],
+        "thresholds": "5000,10000"
+      },
+      {
+        "id": 4,
+        "title": "Pickup Capacity Utilization",
+        "type": "heatmap",
+        "targets": [
+          {
+            "expr": "fulfillment_pickup_capacity_utilization",
+            "legendFormat": "{{location_id}}"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Exception Rate by Type",
+        "type": "barchart",
+        "targets": [
+          {
+            "expr": "rate(fulfillment_shipment_exception_rate[5m])",
+            "legendFormat": "{{type}}"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Exception Rate by Severity",
+        "type": "piechart",
+        "targets": [
+          {
+            "expr": "sum(rate(fulfillment_shipment_exception_rate[5m])) by (severity)"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Label Generation Success Rate",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "sum(rate(fulfillment_label_generation_success[5m]))"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Webhook Ingestion Rate",
+        "type": "counter",
+        "targets": [
+          {
+            "expr": "sum(rate(fulfillment_webhook_received[1m])) by (carrier)"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Event Consumer Lag",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "fulfillment_event_consumer_lag",
+            "format": "table"
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "title": "Circuit Breaker Status",
+        "type": "state-timeline",
+        "targets": [
+          {
+            "expr": "resilience4j_circuitbreaker_state"
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "title": "Thread Pool Utilization",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "resilience4j_bulkhead_available_concurrent_calls",
+            "legendFormat": "{{name}}"
+          }
+        ]
+      },
+      {
+        "id": 12,
+        "title": "Request Rate & Error Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "sum(rate(http_server_requests_seconds_count[1m]))",
+            "legendFormat": "Requests/sec"
+          },
+          {
+            "expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..\"}[1m]))",
+            "legendFormat": "Errors/sec"
+          }
+        ]
+      }
+    ]
+  }
+}
