@@ -131,6 +131,14 @@ loyalty:
     rma-adjustments-enabled: false
     fraud-risk-check-enabled: false
     advanced-analytics-enabled: false
+  # Scheduled Job Configuration
+  jobs:
+    expiration:
+      cron: "0 0 2 * * *"  # Daily at 2 AM
+    expiration-notification:
+      cron: "0 0 10 * * *"  # Daily at 10 AM
+    reservation-cleanup:
+      interval: 300000  # Every 5 minutes
 
 # Azure Service Bus Configuration
 azure:
@@ -207,16 +215,3 @@ resilience4j:
         timeout-duration: 2s
       tierEvaluation:
         timeout-duration: 1s
-
-
-
-# Azure Service Bus Configuration
-
-# Scheduled Job Configuration
-  jobs:
-    expiration:
-      cron: "0 0 2 * * *"  # Daily at 2 AM
-    expiration-notification:
-      cron: "0 0 10 * * *"  # Daily at 10 AM
-    reservation-cleanup:
-      interval: 300000  # Every 5 minutes
