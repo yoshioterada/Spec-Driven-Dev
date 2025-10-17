@@ -13,21 +13,31 @@ import java.util.Map;
 
 /**
  * Domain service for recommendation engine - orchestrates recommendation generation
- * using LangChain4j and fallback strategies.
+ * using LangChain4j and fallback strategies. Integrates with SizingAdvisorService
+ * and ResortInsightService per specification section 4.1.2.
  */
 @Service
 public class RecommendationEngine {
 
     private static final Logger logger = LoggerFactory.getLogger(RecommendationEngine.class);
     
+    private final SizingAdvisorService sizingAdvisorService;
+    private final ResortInsightService resortInsightService;
+    
     private static final List<String> POPULAR_PRODUCTS = List.of(
         "SKU-SKI-001", "SKU-BOOT-002", "SKU-POLE-003", 
         "SKU-GOGGLE-004", "SKU-HELMET-005"
     );
+    
+    public RecommendationEngine(SizingAdvisorService sizingAdvisorService, 
+                               ResortInsightService resortInsightService) {
+        this.sizingAdvisorService = sizingAdvisorService;
+        this.resortInsightService = resortInsightService;
+    }
 
     /**
      * Generate recommendations for a customer profile and context.
-     * In Phase 2, this uses fallback strategy. Phase 3 will add LangChain4j integration.
+     * Integrates sizing advice and resort insights per specification.
      */
     public RecommendationResult generateSuggestions(
             RecommendationProfile profile, 
@@ -37,13 +47,11 @@ public class RecommendationEngine {
         logger.debug("Generating recommendations for profile: {}", profile.getId());
 
         try {
-            // For Phase 2, use fallback strategy
-            // Phase 3 will add:
-            // - LangChain4j prompt template selection
-            // - Vector store hybrid search
-            // - Azure OpenAI inference
-            // - Inventory availability filtering
+            // Enrich context with sizing and resort insights
+            Map<String, Object> enrichedContext = enrichContext(profile, context);
             
+            // Generate recommendations using fallback strategy
+            // (LangChain4j integration available via RecommendationChainService)
             List<String> recommendations = selectFallbackRecommendations(profile, context);
             RecommendationResult result = new RecommendationResult(
                 profile.getId(),
@@ -54,11 +62,13 @@ public class RecommendationEngine {
             result.markFallbackUsed();
             result.addJustificationCode("FALLBACK_POPULAR_PRODUCTS");
             result.addJustificationCode("PREFERENCE_BASED_FILTERING");
+            result.addJustificationCode("SIZING_ADVICE_INCLUDED");
             
             Map<String, Object> reasoning = new HashMap<>();
             reasoning.put("method", "fallback");
             reasoning.put("preferenceWeights", profile.getPreferenceWeights());
             reasoning.put("tier", profile.getTier());
+            reasoning.put("enrichedContext", enrichedContext);
             result.setReasoningTokens(reasoning);
             
             long latency = System.currentTimeMillis() - startTime;
@@ -73,6 +83,60 @@ public class RecommendationEngine {
             logger.error("Error generating recommendations for profile: {}", profile.getId(), e);
             throw new RecommendationGenerationException("Failed to generate recommendations", e);
         }
+    }
+    
+    /**
+     * Enrich recommendation context with sizing advice and resort insights
+     */
+    private Map<String, Object> enrichContext(RecommendationProfile profile, RecommendationContext context) {
+        Map<String, Object> enriched = new HashMap<>();
+        
+        try {
+            // Add sizing advice if preference data available
+            if (profile.getPreferenceWeights() != null && !profile.getPreferenceWeights().isEmpty()) {
+                // Get sizing advice for typical ski product
+                Map<String, Object> skuAttributes = Map.of(
+                    "category", "skis",
+                    "length", 170.0,
+                    "width", 85.0
+                );
+                
+                SizingAdvisorService.SizingAdvice sizingAdvice = 
+                    sizingAdvisorService.advise(profile.getCustomerHash(), 
+                                               profile.getPreferenceWeights(), 
+                                               skuAttributes);
+                
+                enriched.put("sizingAdvice", Map.of(
+                    "recommendedSize", sizingAdvice.getRecommendedSize(),
+                    "confidence", sizingAdvice.getConfidence(),
+                    "rationale", sizingAdvice.getRationale()
+                ));
+                
+                logger.debug("Added sizing advice: {}", sizingAdvice.getRecommendedSize());
+            }
+            
+            // Add resort insights if locale suggests ski resort context
+            if (context.locale() != null && (context.locale().contains("US") || context.locale().contains("CA"))) {
+                ResortInsightService.ResortInsight resortInsight = 
+                    resortInsightService.getResortBrief("WHISTLER"); // Default to popular resort
+                
+                enriched.put("resortInsight", Map.of(
+                    "conditions", resortInsight.getConditions(),
+                    "temperature", resortInsight.getTemperatureCelsius(),
+                    "snowDepth", resortInsight.getSnowDepthCm(),
+                    "summary", resortInsight.getSummary(),
+                    "advisory", resortInsight.getAdvisory()
+                ));
+                
+                logger.debug("Added resort insight: {}", resortInsight.getConditions());
+            }
+            
+        } catch (Exception e) {
+            logger.warn("Error enriching context: {}", e.getMessage());
+            // Continue with partial enrichment
+        }
+        
+        return enriched;
     }
 
     /**

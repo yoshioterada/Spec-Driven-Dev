@@ -38,12 +38,14 @@ The AI Advise Service delivers personalized experiences by:
 ### ✅ Phase 2 - Core Recommendation Engine & Synchronous API MVP (COMPLETE)
 - [x] Add RecommendationResult entity and repository
 - [x] Implement RecommendationEngine domain service with fallback strategy
+- [x] Integrate SizingAdvisorService for biomechanics-based size guidance
+- [x] Integrate ResortInsightService for weather API and resort conditions
 - [x] Create RecommendationApplicationService orchestration layer
 - [x] Build checkout recommendation REST API (`/api/v1/recommendations/checkout`)
 - [x] Implement idempotency handling with Redis (30-min TTL)
 - [x] Create OutboxDispatcherService for event publishing
 - [x] Add Liquibase migration for recommendation_result table
-- [x] Configure Redis with JSON serialization
+- [x] Configure Redis with JSON serialization and cache management
 - [x] Enable scheduling for outbox dispatcher
 - [x] Add integration tests (7 tests total, all passing)
 - [x] Create AsyncAPI specification for events

@@ -47,6 +47,9 @@ spring:
     redis:
       time-to-live: 300000
       cache-null-values: false
+    cache-names:
+      - resortInsights
+      - sizingAdvice
   
   security:
     oauth2:
@@ -149,6 +152,10 @@ resilience4j:
         baseConfig: default
         failureRateThreshold: 15
         waitDurationInOpenState: 10s
+      weatherApi:
+        baseConfig: default
+        failureRateThreshold: 20
+        waitDurationInOpenState: 15s
   retry:
     configs:
       default:
@@ -160,6 +167,10 @@ resilience4j:
       redis:
         baseConfig: default
         maxAttempts: 2
+      weatherApi:
+        baseConfig: default
+        maxAttempts: 2
+        waitDuration: 200ms
   timelimiter:
     configs:
       default:
