@@ -103,5 +103,23 @@ public class OutboxAdminService {
         return new EventStatusCounts(pending, published, failed);
     }
     
+    /**
+     * Remove an event from outbox (admin cleanup operation).
+     * Use with caution - typically for removing permanently failed/corrupted events from DLQ.
+     */
+    @Transactional
+    public boolean removeEvent(String eventId) {
+        log.warn("Admin removing event from outbox: {}", eventId);
+        
+        if (!outboxEventRepository.existsById(eventId)) {
+            log.warn("Event not found for removal: {}", eventId);
+            return false;
+        }
+        
+        outboxEventRepository.deleteById(eventId);
+        log.info("Event removed from outbox: {}", eventId);
+        return true;
+    }
+    
     public record EventStatusCounts(long pending, long published, long failed) {}
 }

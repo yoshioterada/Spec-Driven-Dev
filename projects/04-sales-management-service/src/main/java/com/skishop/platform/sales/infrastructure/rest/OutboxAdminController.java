@@ -77,6 +77,26 @@ public class OutboxAdminController {
     }
     
     /**
+     * Remove a DLQ event (admin cleanup operation).
+     * Per runbook specification.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Map<String, Object>> removeEvent(@PathVariable String id) {
+        String actor = getCurrentUser();
+        
+        auditLogService.logResourceAccess(
+            actor, "outbox_event", id, "DELETE_EVENT"
+        );
+        
+        boolean success = outboxAdminService.removeEvent(id);
+        return ResponseEntity.ok(Map.of(
+            "success", success,
+            "eventId", id,
+            "message", success ? "Event removed successfully" : "Event not found"
+        ));
+    }
+    
+    /**
      * Get current authenticated user from security context.
      */
     private String getCurrentUser() {

@@ -127,8 +127,7 @@ public class OrderCompensationService {
      */
     private void recordCompensationExecuted(String reason, String orderId) {
         log.info("Recording compensation metric - reason: {}, order: {}", reason, orderId);
-        // TODO: Add specific compensation metric
-        // orderMetrics.recordCompensationExecuted(reason);
+        orderMetrics.recordCompensationExecuted(reason);
     }
     
     /**

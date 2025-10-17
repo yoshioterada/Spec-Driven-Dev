@@ -172,6 +172,16 @@ azure:
 - Lag metric tracking
 - Comprehensive error handling
 
+**Monitoring & Alerts:**
+
+| Metric | Threshold | Alert |
+|--------|-----------|-------|
+| `order.checkout.latency.p95` | > 1200ms | 5 min |
+| `payment.authorization.failure_rate` | > 2% | 10 min |
+| `inventory.reservation.latency.p95` | > 5000ms | 5 min |
+| `order.created.error_rate` | > 1% | 5 min |
+| `outbox.dlq.size` | > 50 | immediate |
+
 ### 7. CQRS Read Model (Item #4 - High Priority) ✅
 
 **Implementation:**

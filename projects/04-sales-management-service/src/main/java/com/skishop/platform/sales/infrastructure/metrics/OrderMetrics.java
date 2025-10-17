@@ -124,4 +124,37 @@ public class OrderMetrics {
                 .register(registry)
                 .increment();
     }
+    
+    /**
+     * Record compensation execution for observability.
+     * Critical for tracking rollback telemetry per Spec §7.2.
+     */
+    public void recordCompensationExecuted(String reason) {
+        Counter.builder("order.compensation.executed.total")
+                .description("Total number of compensation workflows executed")
+                .tag("service", "sales-management")
+                .tag("reason", reason)
+                .register(registry)
+                .increment();
+    }
+    
+    /**
+     * Time compensation execution duration.
+     */
+    public Timer.Sample startCompensationTimer() {
+        return Timer.start(registry);
+    }
+    
+    /**
+     * Record compensation latency.
+     */
+    public void recordCompensationLatency(Timer.Sample sample, String reason) {
+        Timer timer = Timer.builder("order.compensation.latency")
+                .description("Compensation workflow execution latency")
+                .tag("service", "sales-management")
+                .tag("reason", reason)
+                .publishPercentiles(0.5, 0.95, 0.99)
+                .register(registry);
+        sample.stop(timer);
+    }
 }

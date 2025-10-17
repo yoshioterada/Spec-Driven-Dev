@@ -68,8 +68,12 @@ public class OrderController {
             
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
             
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to process order creation", e);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize order response", e);
+        } catch (com.skishop.platform.sales.infrastructure.rest.exception.IdempotencyConflictException e) {
+            throw e; // Re-throw to preserve 409 status
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw new RuntimeException("Invalid order request: " + e.getMessage(), e);
         }
     }
     
