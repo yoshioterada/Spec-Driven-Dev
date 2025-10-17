@@ -1,0 +1,103 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0002-pickup-schema
+      author: copilot
+      changes:
+        - createTable:
+            tableName: pickup
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: shipment_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: location_id
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: location_type
+                  type: VARCHAR(20)
+              - column:
+                  name: pickup_time
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: qr_code
+                  type: VARCHAR(100)
+              - column:
+                  name: customer_phone
+                  type: VARCHAR(20)
+              - column:
+                  name: special_instructions
+                  type: TEXT
+              - column:
+                  name: reserved_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: checked_in_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: completed_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: cancelled_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValue: 0
+
+        - addForeignKeyConstraint:
+            baseTableName: pickup
+            baseColumnNames: shipment_id
+            constraintName: fk_pickup_shipment
+            referencedTableName: shipment
+            referencedColumnNames: id
+            onDelete: CASCADE
+
+        - createIndex:
+            tableName: pickup
+            indexName: idx_pickup_shipment_id
+            columns:
+              - column:
+                  name: shipment_id
+
+        - createIndex:
+            tableName: pickup
+            indexName: idx_pickup_location_status
+            columns:
+              - column:
+                  name: location_id
+              - column:
+                  name: status
+
+        - createIndex:
+            tableName: pickup
+            indexName: idx_pickup_qr_code
+            unique: true
+            columns:
+              - column:
+                  name: qr_code
+
+        - createIndex:
+            tableName: pickup
+            indexName: idx_pickup_time
+            columns:
+              - column:
+                  name: pickup_time

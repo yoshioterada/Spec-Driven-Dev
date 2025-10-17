@@ -91,6 +91,10 @@ delivery:
     retry:
       max-attempts: 3
       backoff-ms: 100,300,700
+  
+  features:
+    pickup:
+      enabled: ${DELIVERY_PICKUP_ENABLED:true}
 
 # Resilience4j configuration
 resilience4j:
