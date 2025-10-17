@@ -127,7 +127,7 @@ public class CampaignApplicationService {
         Campaign campaign = campaignRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Campaign not found: " + id));
         
-        campaign.setStatus(CampaignStatus.INACTIVE);
+        campaign.setStatus(CampaignStatus.DEACTIVATED);
         campaignRepository.save(campaign);
         
         logger.info("Campaign deactivated: {}", id);
