@@ -1,0 +1,126 @@
+{
+  "dashboard": {
+    "title": "AI Advise Service - Safety Telemetry",
+    "uid": "aiadvise-safety",
+    "editable": true,
+    "timezone": "UTC",
+    "refresh": "1m",
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "title": "Negative Feedback Rate (1-hour window)",
+        "type": "graph",
+        "gridPos": {"h": 10, "w": 24, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "rate(recommendation_feedback_total{sentiment=~\"NEGATIVE|VERY_NEGATIVE\"}[1h]) / rate(recommendation_feedback_total[1h])",
+            "legendFormat": "Negative Rate (Threshold: 15%)",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "percentunit", "label": "Rate", "max": 0.5},
+          {"show": false}
+        ],
+        "alert": {
+          "conditions": [
+            {
+              "evaluator": {"params": [0.15], "type": "gt"},
+              "operator": {"type": "and"},
+              "query": {"params": ["A", "5m", "now"]},
+              "reducer": {"params": [], "type": "avg"},
+              "type": "query"
+            }
+          ],
+          "executionErrorState": "alerting",
+          "frequency": "5m",
+          "handler": 1,
+          "name": "High Negative Feedback Rate",
+          "message": "Negative feedback rate exceeded 15% threshold. Safety automation may activate read-only mode.",
+          "noDataState": "no_data"
+        },
+        "thresholds": [
+          {"value": 0.15, "colorMode": "critical", "op": "gt", "fill": true, "line": true}
+        ]
+      },
+      {
+        "title": "Action-Required Feedback Count",
+        "type": "stat",
+        "gridPos": {"h": 8, "w": 8, "x": 0, "y": 10},
+        "targets": [
+          {
+            "expr": "sum(recommendation_feedback_total{action_required=\"true\"})",
+            "refId": "A"
+          }
+        ],
+        "thresholds": [
+          {"value": 0, "color": "green"},
+          {"value": 10, "color": "yellow"},
+          {"value": 50, "color": "red"}
+        ]
+      },
+      {
+        "title": "Safety Automation Status",
+        "type": "stat",
+        "gridPos": {"h": 8, "w": 8, "x": 8, "y": 10},
+        "targets": [
+          {
+            "expr": "safety_readonly_mode_active",
+            "refId": "A"
+          }
+        ],
+        "mappings": [
+          {"value": 0, "text": "NORMAL", "color": "green"},
+          {"value": 1, "text": "READ-ONLY MODE", "color": "red"}
+        ]
+      },
+      {
+        "title": "Guardrail Violations (Last 24h)",
+        "type": "stat",
+        "gridPos": {"h": 8, "w": 8, "x": 16, "y": 10},
+        "targets": [
+          {
+            "expr": "sum(increase(recommendation_chain_error_total{error_type=\"GUARDRAIL_VIOLATION\"}[24h]))",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "title": "Feedback Response Time",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 18},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(feedback_processing_latency_bucket[5m]))",
+            "legendFormat": "p95",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "ms", "label": "Latency"},
+          {"show": false}
+        ]
+      },
+      {
+        "title": "Safety Alerts Timeline",
+        "type": "table",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 18},
+        "targets": [
+          {
+            "expr": "safety_alert_triggered_total",
+            "format": "table",
+            "refId": "A"
+          }
+        ],
+        "columns": [
+          {"text": "Time", "value": "Time"},
+          {"text": "Alert Type", "value": "alert_type"},
+          {"text": "Severity", "value": "severity"}
+        ]
+      }
+    ]
+  }
+}

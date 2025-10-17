@@ -1,0 +1,288 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1-create-schema
+      author: ai-advise-service
+      changes:
+        - sql:
+            sql: CREATE SCHEMA IF NOT EXISTS aiadv;
+
+  - changeSet:
+      id: 2-create-feature-profile-table
+      author: ai-advise-service
+      changes:
+        - createTable:
+            schemaName: aiadv
+            tableName: feature_profile
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: customer_hash
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: preference_weights
+                  type: jsonb
+              - column:
+                  name: embedding
+                  type: bytea
+              - column:
+                  name: embedding_model
+                  type: VARCHAR(100)
+              - column:
+                  name: tier
+                  type: VARCHAR(50)
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: BIGINT
+                  defaultValue: 0
+
+  - changeSet:
+      id: 3-create-behavior-event-table
+      author: ai-advise-service
+      changes:
+        - createTable:
+            schemaName: aiadv
+            tableName: behavior_event
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: profile_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: type
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: attributes
+                  type: jsonb
+              - column:
+                  name: occurred_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - createIndex:
+            schemaName: aiadv
+            tableName: behavior_event
+            indexName: idx_behavior_profile_occurred
+            columns:
+              - column:
+                  name: profile_id
+              - column:
+                  name: occurred_at
+                  descending: true
+
+  - changeSet:
+      id: 4-create-outbox-message-table
+      author: ai-advise-service
+      changes:
+        - createTable:
+            schemaName: aiadv
+            tableName: outbox_message
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: event_type
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payload
+                  type: jsonb
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: retry_count
+                  type: INTEGER
+                  defaultValue: 0
+              - column:
+                  name: last_error
+                  type: TEXT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: processed_at
+                  type: TIMESTAMP WITH TIME ZONE
+        - createIndex:
+            schemaName: aiadv
+            tableName: outbox_message
+            indexName: idx_outbox_status_created
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: created_at
+
+  - changeSet:
+      id: 5-create-gin-index-on-preference-weights
+      author: ai-advise-service
+      changes:
+        - sql:
+            sql: CREATE INDEX idx_feature_profile_preferences ON aiadv.feature_profile USING GIN (preference_weights jsonb_path_ops);
+
+  - changeSet:
+      id: 6-create-recommendation-result-table
+      author: ai-advise-service
+      changes:
+        - createTable:
+            schemaName: aiadv
+            tableName: recommendation_result
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: profile_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: recommended_sku_ids
+                  type: jsonb
+              - column:
+                  name: justification_codes
+                  type: jsonb
+              - column:
+                  name: reasoning_tokens
+                  type: jsonb
+              - column:
+                  name: confidence
+                  type: DOUBLE PRECISION
+                  constraints:
+                    nullable: false
+              - column:
+                  name: campaign_applied
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+                  defaultValueBoolean: false
+              - column:
+                  name: fallback_used
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+                  defaultValueBoolean: false
+              - column:
+                  name: inference_latency_ms
+                  type: BIGINT
+              - column:
+                  name: generated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - createIndex:
+            schemaName: aiadv
+            tableName: recommendation_result
+            indexName: idx_result_profile_generated
+            columns:
+              - column:
+                  name: profile_id
+              - column:
+                  name: generated_at
+                  descending: true
+
+  - changeSet:
+      id: 7-create-feedback-message-table
+      author: ai-advise-service
+      changes:
+        - createTable:
+            schemaName: aiadv
+            tableName: feedback_message
+            columns:
+              - column:
+                  name: id
+                  type: VARCHAR(26)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: recommendation_id
+                  type: VARCHAR(26)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: customer_hash
+                  type: VARCHAR(64)
+              - column:
+                  name: sentiment
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: comments
+                  type: TEXT
+              - column:
+                  name: channel
+                  type: VARCHAR(50)
+              - column:
+                  name: action_required
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+                  defaultValueBoolean: false
+              - column:
+                  name: staff_reviewed
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+                  defaultValueBoolean: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - createIndex:
+            schemaName: aiadv
+            tableName: feedback_message
+            indexName: idx_feedback_recommendation
+            columns:
+              - column:
+                  name: recommendation_id
+        - createIndex:
+            schemaName: aiadv
+            tableName: feedback_message
+            indexName: idx_feedback_created
+            columns:
+              - column:
+                  name: created_at
+                  descending: true
