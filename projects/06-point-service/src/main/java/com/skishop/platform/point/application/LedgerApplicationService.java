@@ -7,10 +7,12 @@ import com.skishop.platform.point.domain.repository.OutboxEventRepository;
 import com.skishop.platform.point.domain.repository.PointsBalanceRepository;
 import com.skishop.platform.point.domain.repository.PointsJournalRepository;
 import com.skishop.platform.point.domain.repository.PointsReservationRepository;
+import com.skishop.platform.point.domain.service.LedgerDomainService;
 import com.skishop.platform.point.dto.AccrualRequest;
 import com.skishop.platform.point.dto.LoyaltyBalanceDto;
 import com.skishop.platform.point.dto.RedemptionRequest;
 import com.skishop.platform.point.dto.RedemptionTokenDto;
+import com.skishop.platform.point.infrastructure.LoyaltyBalanceCacheService;
 import com.skishop.platform.point.messaging.EventEnvelope;
 import com.skishop.platform.point.messaging.EventEnvelopeBuilder;
 import com.skishop.platform.point.observability.MetricsService;
@@ -38,6 +40,8 @@ public class LedgerApplicationService {
     private final ObjectMapper objectMapper;
     private final MetricsService metricsService;
     private final EventEnvelopeBuilder envelopeBuilder;
+    private final LedgerDomainService ledgerDomainService;
+    private final LoyaltyBalanceCacheService cacheService;
 
     public LedgerApplicationService(
             PointsBalanceRepository balanceRepository,
@@ -46,7 +50,9 @@ public class LedgerApplicationService {
             PointsReservationRepository reservationRepository,
             ObjectMapper objectMapper,
             MetricsService metricsService,
-            EventEnvelopeBuilder envelopeBuilder) {
+            EventEnvelopeBuilder envelopeBuilder,
+            LedgerDomainService ledgerDomainService,
+            LoyaltyBalanceCacheService cacheService) {
         this.balanceRepository = balanceRepository;
         this.journalRepository = journalRepository;
         this.outboxRepository = outboxRepository;
@@ -54,6 +60,8 @@ public class LedgerApplicationService {
         this.objectMapper = objectMapper;
         this.metricsService = metricsService;
         this.envelopeBuilder = envelopeBuilder;
+        this.ledgerDomainService = ledgerDomainService;
+        this.cacheService = cacheService;
     }
 
     @Transactional
@@ -67,17 +75,15 @@ public class LedgerApplicationService {
                     return balanceRepository.save(newBalance);
                 });
 
-        // Create journal entry
-        String journalId = UlidCreator.getMonotonicUlid().toLowerCase();
-        PointsJournal journal = new PointsJournal(
-                journalId,
+        // Create journal entry with checksum chaining
+        PointsJournal journal = ledgerDomainService.createJournalWithChecksum(
                 customerId,
                 JournalType.ACCRUAL,
                 request.getPoints(),
                 request.getReferenceId(),
-                request.getReason()
+                request.getReason(),
+                performedBy
         );
-        journal.setPerformedBy(performedBy);
         journalRepository.save(journal);
 
         // Update balance
@@ -85,7 +91,17 @@ public class LedgerApplicationService {
         balanceRepository.save(balance);
 
         // Create outbox event
-        createAccrualEvent(journalId, customerId, request.getPoints(), balance.getAvailablePoints(), balance.getTier());
+        createAccrualEvent(journal.getId(), customerId, request.getPoints(), balance.getAvailablePoints(), balance.getTier());
+
+        // Update cache after mutation
+        LoyaltyBalanceDto balanceDto = new LoyaltyBalanceDto(
+                customerId,
+                balance.getAvailablePoints(),
+                balance.getReservedPoints(),
+                balance.getTier(),
+                balance.getUpdatedAt()
+        );
+        cacheService.updateAfterMutation(customerId, balanceDto);
 
         logger.info("Successfully accrued {} points for customer {}, new balance: {}", 
                 request.getPoints(), customerId, balance.getAvailablePoints());
@@ -93,14 +109,28 @@ public class LedgerApplicationService {
 
     @Transactional(readOnly = true)
     public Optional<LoyaltyBalanceDto> getBalance(String customerId) {
-        return balanceRepository.findByCustomerId(customerId)
-                .map(balance -> new LoyaltyBalanceDto(
-                        balance.getCustomerId(),
-                        balance.getAvailablePoints(),
-                        balance.getReservedPoints(),
-                        balance.getTier(),
-                        balance.getUpdatedAt()
-                ));
+        // Try cache first
+        Optional<LoyaltyBalanceDto> cached = cacheService.getBalance(customerId);
+        if (cached.isPresent()) {
+            return cached;
+        }
+        
+        // Fallback to database
+        Optional<LoyaltyBalanceDto> fromDb = balanceRepository.findByCustomerId(customerId)
+                .map(balance -> {
+                    LoyaltyBalanceDto dto = new LoyaltyBalanceDto(
+                            balance.getCustomerId(),
+                            balance.getAvailablePoints(),
+                            balance.getReservedPoints(),
+                            balance.getTier(),
+                            balance.getUpdatedAt()
+                    );
+                    // Cache for next time
+                    cacheService.cacheBalance(customerId, dto);
+                    return dto;
+                });
+        
+        return fromDb;
     }
 
     @Transactional(readOnly = true)
@@ -205,17 +235,15 @@ public class LedgerApplicationService {
         PointsBalance balance = balanceRepository.findByCustomerIdForUpdate(reservation.getCustomerId())
                 .orElseThrow(() -> new IllegalStateException("Customer balance not found"));
 
-        // Create deduction journal entry
-        String journalId = UlidCreator.getMonotonicUlid().toLowerCase();
-        PointsJournal journal = new PointsJournal(
-                journalId,
+        // Create deduction journal entry with checksum chaining
+        PointsJournal journal = ledgerDomainService.createJournalWithChecksum(
                 reservation.getCustomerId(),
                 JournalType.DEDUCTION,
                 reservation.getPoints(),
                 reservation.getId(),
-                "Redemption finalized"
+                "Redemption finalized",
+                "system"
         );
-        journal.setPerformedBy("system");
         journalRepository.save(journal);
 
         // Deduct reserved points (they stay reserved, we just record the deduction)
@@ -228,7 +256,7 @@ public class LedgerApplicationService {
         balanceRepository.save(balance);
 
         // Create outbox event
-        createDeductionEvent(journalId, reservation.getCustomerId(), reservation.getPoints(), balance.getAvailablePoints(), balance.getTier());
+        createDeductionEvent(journal.getId(), reservation.getCustomerId(), reservation.getPoints(), balance.getAvailablePoints(), balance.getTier());
 
         logger.info("Successfully finalized redemption for reservation {}", reservationId);
     }

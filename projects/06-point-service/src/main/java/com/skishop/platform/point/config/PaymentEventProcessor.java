@@ -1,4 +1,5 @@
 package com.skishop.platform.point.config;
+import org.springframework.stereotype.Component;
 
 import com.azure.messaging.servicebus.ServiceBusErrorContext;
 import com.azure.messaging.servicebus.ServiceBusReceivedMessageContext;
@@ -17,7 +18,6 @@ import java.util.Map;
  * Handles Payment.Payment.Captured and Payment.Payment.AuthorizationFailed events.
  */
 @Component
-@ConditionalOnProperty(name = "azure.servicebus.connection-string")
 public class PaymentEventProcessor {
 
     private static final Logger logger = LoggerFactory.getLogger(PaymentEventProcessor.class);

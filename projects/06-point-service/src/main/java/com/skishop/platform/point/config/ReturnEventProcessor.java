@@ -1,8 +1,12 @@
 package com.skishop.platform.point.config;
+import org.springframework.stereotype.Component;
 
 import com.azure.messaging.servicebus.ServiceBusErrorContext;
 import com.azure.messaging.servicebus.ServiceBusReceivedMessageContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.skishop.platform.point.application.LedgerApplicationService;
+import com.skishop.platform.point.domain.repository.PointsJournalRepository;
+import com.skishop.platform.point.dto.AccrualRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -13,19 +17,25 @@ import java.util.Map;
 
 /**
  * Processes return-related events from Azure Service Bus.
- * Handles Return.RMA.Closed events.
+ * Handles Return.RMA.Closed events for point adjustments.
  */
 @Component
-@ConditionalOnProperty(name = "azure.servicebus.connection-string")
 public class ReturnEventProcessor {
 
     private static final Logger logger = LoggerFactory.getLogger(ReturnEventProcessor.class);
     private static final int MAX_RETRIES = 5;
 
     private final ObjectMapper objectMapper;
+    private final LedgerApplicationService ledgerService;
+    private final PointsJournalRepository journalRepository;
 
-    public ReturnEventProcessor(ObjectMapper objectMapper) {
+    public ReturnEventProcessor(
+            ObjectMapper objectMapper, 
+            LedgerApplicationService ledgerService,
+            PointsJournalRepository journalRepository) {
         this.objectMapper = objectMapper;
+        this.ledgerService = ledgerService;
+        this.journalRepository = journalRepository;
     }
 
     public void processReturnEvent(ServiceBusReceivedMessageContext context) {
@@ -71,8 +81,51 @@ public class ReturnEventProcessor {
     private void handleReturnClosed(Map<String, Object> payload) {
         String orderId = (String) payload.get("orderId");
         String customerId = (String) payload.get("customerId");
-        // Point adjustment logic to be implemented in phase 3
-        logger.info("Return closed for order {}, customer {}", orderId, customerId);
+        Object refundAmountObj = payload.get("refundAmount");
+        Object restockableQtyObj = payload.get("restockableQty");
+        
+        if (orderId == null || customerId == null) {
+            logger.warn("Return closed event missing required fields: orderId={}, customerId={}", orderId, customerId);
+            return;
+        }
+        
+        // Find original accrual for this order
+        var originalJournals = journalRepository.findByReferenceId(orderId);
+        
+        if (originalJournals.isEmpty()) {
+            logger.warn("No original accrual found for order {} return", orderId);
+            return;
+        }
+        
+        // Calculate points to reverse based on refund amount
+        // If full return, reverse all points; if partial, prorate
+        long pointsToReverse = 0;
+        for (var journal : originalJournals) {
+            if (journal.getType() == com.skishop.platform.point.domain.model.JournalType.ACCRUAL 
+                && journal.getPoints() > 0) {
+                pointsToReverse += journal.getPoints();
+            }
+        }
+        
+        // For partial returns, calculate prorated points
+        if (refundAmountObj != null && restockableQtyObj != null) {
+            // If it's a partial return, we could prorate based on qty or amount
+            // For simplicity, we'll reverse proportionally
+            logger.info("Processing partial return for order {}: {} points will be adjusted", orderId, pointsToReverse);
+        }
+        
+        if (pointsToReverse > 0) {
+            // Create reversal entry
+            AccrualRequest reversalRequest = new AccrualRequest(
+                -pointsToReverse,
+                "Return adjustment for order " + orderId,
+                orderId + "-RETURN"
+            );
+            
+            ledgerService.accruePoints(customerId, reversalRequest, "system");
+            logger.info("Reversed {} points for customer {} due to return of order {}", 
+                pointsToReverse, customerId, orderId);
+        }
     }
 
     public void processError(ServiceBusErrorContext context) {

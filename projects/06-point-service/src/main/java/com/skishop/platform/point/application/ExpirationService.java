@@ -7,6 +7,7 @@ import com.skishop.platform.point.domain.repository.OutboxEventRepository;
 import com.skishop.platform.point.domain.repository.PointsBalanceRepository;
 import com.skishop.platform.point.domain.repository.PointsExpirationRepository;
 import com.skishop.platform.point.domain.repository.PointsJournalRepository;
+import com.skishop.platform.point.domain.service.LedgerDomainService;
 import com.skishop.platform.point.messaging.EventEnvelope;
 import com.skishop.platform.point.messaging.EventEnvelopeBuilder;
 import org.slf4j.Logger;
@@ -32,6 +33,7 @@ public class ExpirationService {
     private final OutboxEventRepository outboxRepository;
     private final ObjectMapper objectMapper;
     private final EventEnvelopeBuilder envelopeBuilder;
+    private final LedgerDomainService ledgerDomainService;
 
     public ExpirationService(
             PointsExpirationRepository expirationRepository,
@@ -39,13 +41,15 @@ public class ExpirationService {
             PointsJournalRepository journalRepository,
             OutboxEventRepository outboxRepository,
             ObjectMapper objectMapper,
-            EventEnvelopeBuilder envelopeBuilder) {
+            EventEnvelopeBuilder envelopeBuilder,
+            LedgerDomainService ledgerDomainService) {
         this.expirationRepository = expirationRepository;
         this.balanceRepository = balanceRepository;
         this.journalRepository = journalRepository;
         this.outboxRepository = outboxRepository;
         this.objectMapper = objectMapper;
         this.envelopeBuilder = envelopeBuilder;
+        this.ledgerDomainService = ledgerDomainService;
     }
 
     @Transactional
@@ -112,17 +116,15 @@ public class ExpirationService {
             balance.deductPoints(expiration.getPoints());
             balanceRepository.save(balance);
 
-            // Create expiration journal entry
-            String journalId = UlidCreator.getMonotonicUlid().toLowerCase();
-            PointsJournal journal = new PointsJournal(
-                    journalId,
+            // Create expiration journal entry with checksum chaining
+            PointsJournal journal = ledgerDomainService.createJournalWithChecksum(
                     customerId,
                     JournalType.EXPIRATION,
                     expiration.getPoints(),
                     expiration.getJournalId(),
-                    "Points expired"
+                    "Points expired",
+                    "system"
             );
-            journal.setPerformedBy("system");
             journalRepository.save(journal);
 
             // Mark expiration as processed

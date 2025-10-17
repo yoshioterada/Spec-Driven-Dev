@@ -1,8 +1,10 @@
 package com.skishop.platform.point.config;
+import org.springframework.stereotype.Component;
 
 import com.azure.messaging.servicebus.ServiceBusErrorContext;
 import com.azure.messaging.servicebus.ServiceBusReceivedMessageContext;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.skishop.platform.point.infrastructure.FeatureFlagService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -13,19 +15,20 @@ import java.util.Map;
 
 /**
  * Processes feature flag events from Azure Service Bus.
- * Handles FeatureFlag.Updated events.
+ * Handles FeatureFlag.Updated events and refreshes local cache.
  */
 @Component
-@ConditionalOnProperty(name = "azure.servicebus.connection-string")
 public class FeatureFlagEventProcessor {
 
     private static final Logger logger = LoggerFactory.getLogger(FeatureFlagEventProcessor.class);
     private static final int MAX_RETRIES = 5;
 
     private final ObjectMapper objectMapper;
+    private final FeatureFlagService featureFlagService;
 
-    public FeatureFlagEventProcessor(ObjectMapper objectMapper) {
+    public FeatureFlagEventProcessor(ObjectMapper objectMapper, FeatureFlagService featureFlagService) {
         this.objectMapper = objectMapper;
+        this.featureFlagService = featureFlagService;
     }
 
     public void processFeatureFlagEvent(ServiceBusReceivedMessageContext context) {
@@ -71,8 +74,17 @@ public class FeatureFlagEventProcessor {
     private void handleFeatureFlagUpdated(Map<String, Object> payload) {
         String flagKey = (String) payload.get("flagKey");
         Object value = payload.get("value");
-        // Flag cache refresh logic to be implemented in phase 3
-        logger.info("Feature flag updated: key={}, value={}", flagKey, value);
+        String changedAt = (String) payload.get("changedAt");
+        
+        if (flagKey == null || value == null) {
+            logger.warn("Feature flag update event missing required fields: flagKey={}, value={}", flagKey, value);
+            return;
+        }
+        
+        // Update the flag in cache
+        featureFlagService.updateFlag(flagKey, value);
+        
+        logger.info("Feature flag updated: key={}, value={}, changedAt={}", flagKey, value, changedAt);
     }
 
     public void processError(ServiceBusErrorContext context) {

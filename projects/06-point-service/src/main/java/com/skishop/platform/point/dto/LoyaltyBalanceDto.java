@@ -2,9 +2,12 @@ package com.skishop.platform.point.dto;
 
 import com.skishop.platform.point.domain.model.TierLevel;
 
+import java.io.Serializable;
 import java.time.OffsetDateTime;
 
-public class LoyaltyBalanceDto {
+public class LoyaltyBalanceDto implements Serializable {
+    private static final long serialVersionUID = 1L;
+    
     private String customerId;
     private Long availablePoints;
     private Long reservedPoints;
