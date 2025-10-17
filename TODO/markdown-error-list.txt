@@ -1,1 +1,1 @@
-# All markdown errors have been fixed!
+# Errors will be regenerated after running markdownlint
