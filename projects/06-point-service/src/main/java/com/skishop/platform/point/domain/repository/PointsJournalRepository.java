@@ -14,6 +14,6 @@ public interface PointsJournalRepository extends JpaRepository<PointsJournal, St
 
     Page<PointsJournal> findByCustomerIdOrderByOccurredAtDesc(String customerId, Pageable pageable);
 
-    Optional<PointsJournal> findByReferenceId(String referenceId);
+    List<PointsJournal> findByReferenceId(String referenceId);
     
 }

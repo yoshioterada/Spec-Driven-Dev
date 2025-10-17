@@ -203,12 +203,12 @@ public class LedgerApplicationService {
         journalRepository.save(journal);
 
         // Deduct reserved points (they stay reserved, we just record the deduction)
-        // Reserved points will be decremented when reservation is finalized
+        // Reserved points are decremented when reservation is finalized
         reservation.finalizeReservation();
         reservationRepository.save(reservation);
 
-        // Decrement reserved points with bounds checking
-        balance.decrementReservedPoints(reservation.getPoints());
+        // Finalize redemption - decrement reserved points
+        balance.finalizeRedemption(reservation.getPoints());
         balanceRepository.save(balance);
 
         // Create outbox event

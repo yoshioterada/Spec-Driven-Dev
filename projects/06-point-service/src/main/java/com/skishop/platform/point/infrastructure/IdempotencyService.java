@@ -2,6 +2,7 @@ package com.skishop.platform.point.infrastructure;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -17,7 +18,7 @@ public class IdempotencyService {
 
     private final RedisTemplate<String, String> idempotencyRedisTemplate;
 
-    public IdempotencyService(RedisTemplate<String, String> idempotencyRedisTemplate) {
+    public IdempotencyService(@Qualifier("idempotencyRedisTemplate") RedisTemplate<String, String> idempotencyRedisTemplate) {
         this.idempotencyRedisTemplate = idempotencyRedisTemplate;
     }
 

@@ -376,3 +376,15 @@ databaseChangeLog:
                   name: expires_at
               - column:
                   name: status
+
+  - changeSet:
+      id: 007-add-correlation-id-to-outbox-event
+      author: point-service
+      changes:
+        - addColumn:
+            tableName: outbox_event
+            columns:
+              - column:
+                  name: correlation_id
+                  type: VARCHAR(100)
+                  remarks: Correlation ID for tracking events across services

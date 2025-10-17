@@ -145,9 +145,20 @@ public class PointsBalance {
             throw new IllegalArgumentException("Points to release must be non-negative");
         }
         if (this.reservedPoints < points) {
-            throw new IllegalStateException("Insufficient reserved points");
+            throw new IllegalStateException("Insufficient reserved points to release");
         }
         this.reservedPoints -= points;
         this.availablePoints += points;
+    }
+
+    public void finalizeRedemption(Long points) {
+        if (points < 0) {
+            throw new IllegalArgumentException("Points to finalize must be non-negative");
+        }
+        if (this.reservedPoints < points) {
+            throw new IllegalStateException("Insufficient reserved points to finalize");
+        }
+        this.reservedPoints -= points;
+        // Points are consumed, not moved to available
     }
 }

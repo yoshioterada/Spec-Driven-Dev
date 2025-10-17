@@ -38,6 +38,9 @@ public class OutboxEvent {
     @Column(name = "error_message", length = 1000)
     private String errorMessage;
 
+    @Column(name = "correlation_id", length = 100)
+    private String correlationId;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = OffsetDateTime.now();
@@ -139,5 +142,13 @@ public class OutboxEvent {
         this.status = OutboxStatus.FAILED;
         this.errorMessage = error;
         this.retryCount++;
+    }
+
+    public String getCorrelationId() {
+        return correlationId;
+    }
+
+    public void setCorrelationId(String correlationId) {
+        this.correlationId = correlationId;
     }
 }

@@ -3,6 +3,10 @@ FROM eclipse-temurin:21-jre-jammy
 
 WORKDIR /app
 
+# Install curl for health checks
+USER root
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+
 # Copy the JAR file
 COPY target/point-service-*.jar app.jar
 

@@ -60,7 +60,7 @@ class LedgerApplicationServiceTest extends PostgresTestContainer {
         assertThat(balance.get().getReservedPoints()).isEqualTo(0L);
 
         // Verify journal entry was created
-        assertThat(journalRepository.findByReferenceId("REF-001")).isPresent();
+        assertThat(journalRepository.findByReferenceId("REF-001")).isNotEmpty();
         
         // Verify outbox event was created
         assertThat(outboxRepository.findByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING))
