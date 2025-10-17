@@ -51,6 +51,13 @@ channels:
         $ref: '#/components/messages/RecommendationModelProfileUpdated'
     description: Channel for profile update events
 
+  recommendation/feedback:
+    address: recommendation.feedback.received
+    messages:
+      FeedbackReceived:
+        $ref: '#/components/messages/RecommendationFeedbackReceived'
+    description: Channel for feedback reception events
+
 operations:
   publishRecommendationSuggestion:
     action: send
@@ -78,6 +85,15 @@ operations:
     description: |
       Published when a customer recommendation profile is
       enriched with new behavioral signals.
+
+  publishFeedbackReceived:
+    action: send
+    channel:
+      $ref: '#/channels/recommendation~1feedback'
+    summary: Publish a feedback reception event
+    description: |
+      Published when user or staff feedback is submitted
+      about a recommendation, includes sentiment classification.
 
 components:
   messages:
@@ -108,6 +124,16 @@ components:
       contentType: application/json
       payload:
         $ref: '#/components/schemas/ProfileUpdatedPayload'
+      headers:
+        $ref: '#/components/schemas/EventEnvelope'
+
+    RecommendationFeedbackReceived:
+      name: Recommendation.Feedback.Received
+      title: Recommendation Feedback Received
+      summary: User or staff feedback has been submitted
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/FeedbackReceivedPayload'
       headers:
         $ref: '#/components/schemas/EventEnvelope'
 
@@ -257,3 +283,39 @@ components:
           type: string
           format: ulid
           description: Correlation ID from triggering event
+
+    FeedbackReceivedPayload:
+      type: object
+      required:
+        - feedbackId
+        - recommendationId
+        - sentiment
+        - actionRequired
+        - timestamp
+      properties:
+        feedbackId:
+          type: string
+          format: ulid
+          description: Unique feedback identifier
+        recommendationId:
+          type: string
+          format: ulid
+          description: ID of the recommendation being reviewed
+        sentiment:
+          type: string
+          enum:
+            - POSITIVE
+            - NEUTRAL
+            - NEGATIVE
+            - VERY_NEGATIVE
+          description: Classified sentiment from feedback
+        actionRequired:
+          type: boolean
+          description: True if feedback requires staff review
+        channel:
+          type: string
+          description: Feedback submission channel (web, mobile, etc.)
+        timestamp:
+          type: string
+          format: date-time
+          description: Feedback submission timestamp

@@ -48,11 +48,26 @@ The AI Advise Service delivers personalized experiences by:
 - [x] Create AsyncAPI specification for events
 - [x] Document Phase 2 completion
 
+### ✅ Phase 3 - Conversational Concierge, Feedback Loop & Profile Governance (COMPLETE)
+- [x] Implement FeedbackMessage entity with sentiment classification
+- [x] Create FeedbackClassifier with rule-based sentiment analysis
+- [x] Add FeedbackApplicationService for feedback processing
+- [x] Implement ProfileManagementService for staff profile retrieval
+- [x] Build feedback and profile REST APIs
+- [x] Update database schema for feedback_message table
+- [x] Add profile weight adjustment based on feedback sentiment
+- [x] Create comprehensive unit and integration tests (20 tests total)
+- [x] Update AsyncAPI specification with Feedback.Received event
+- [x] Document Phase 3 completion
+- [ ] Conversational concierge API (deferred to Phase 4 - optional)
+- [ ] Extended event consumers (deferred to Phase 4)
+- [ ] Profile retrain endpoint (deferred to Phase 4)
+
 **Current Test Status:**
 ```
-Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
-- 4 unit tests (repository layer)
-- 3 integration tests (API layer with Testcontainers)
+Tests run: 20, Failures: 0, Errors: 0, Skipped: 0
+- 9 unit tests (FeedbackClassifier)
+- 11 integration tests (APIs with Testcontainers)
 Build: SUCCESS
 ```
 
@@ -112,11 +127,21 @@ The service will start on port 8088 by default.
   - Header: `Idempotency-Key` (optional, 30-min TTL)
   - Response: Ranked SKU recommendations with confidence scores
   - Status: 201 Created (new), 200 OK (cached idempotent response)
+
+### Feedback & Profile APIs ✅ Phase 3 Implemented
+- `POST /api/v1/recommendations/feedback` - Submit user/staff feedback
+  - Request: Recommendation ID, sentiment, comments, channel
+  - Response: Acknowledgement with follow-up token
+  - Status: 201 Created
   
-### Upcoming APIs (Phase 3)
-- `GET /api/v1/recommendations/profiles/{customerHash}` - Get profile snapshot
-- `POST /api/v1/recommendations/conversation` - Conversational concierge
-- `POST /api/v1/recommendations/feedback` - Submit feedback
+- `GET /api/v1/recommendations/profiles/{customerHash}` - Get profile snapshot (staff)
+  - Query: `includeHistory` (optional, 30-day window)
+  - Response: Profile with preference weights, tier, recent count
+  - Status: 200 OK or 404 Not Found
+  
+### Upcoming APIs (Phase 4)
+- `POST /api/v1/recommendations/conversation` - Conversational concierge (optional)
+- `POST /api/v1/recommendations/profile-retrain` - Trigger profile retraining
 
 ## Database Schema
 
@@ -125,6 +150,7 @@ The service uses the `aiadv` schema with the following tables:
 - `behavior_event` - Time-series user interaction events
 - `outbox_message` - Transactional outbox for event publishing
 - `recommendation_result` - Inference results with latency tracking (Phase 2)
+- `feedback_message` - User/staff feedback with sentiment classification (Phase 3)
 
 ## Event Contracts
 
@@ -138,6 +164,7 @@ The service uses the `aiadv` schema with the following tables:
 - `Recommendation.Model.ProfileUpdated` - Profile enrichment completed
 - `Recommendation.Suggestion.Generated` - Recommendations produced ✅ Phase 2
 - `Recommendation.Model.InferenceLogged` - Inference telemetry ✅ Phase 2
+- `Recommendation.Feedback.Received` - User/staff feedback submitted ✅ Phase 3
 
 See `docs/api/asyncapi.yaml` for complete event specifications.
 
