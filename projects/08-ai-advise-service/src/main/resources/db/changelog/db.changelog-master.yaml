@@ -286,43 +286,6 @@ databaseChangeLog:
               - column:
                   name: created_at
                   descending: true
-                  type: VARCHAR(26)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: recommended_sku_ids
-                  type: jsonb
-              - column:
-                  name: justification_codes
-                  type: jsonb
-              - column:
-                  name: reasoning_tokens
-                  type: jsonb
-              - column:
-                  name: confidence
-                  type: DOUBLE PRECISION
-                  constraints:
-                    nullable: false
-              - column:
-                  name: campaign_applied
-                  type: BOOLEAN
-                  constraints:
-                    nullable: false
-                  defaultValueBoolean: false
-              - column:
-                  name: fallback_used
-                  type: BOOLEAN
-                  constraints:
-                    nullable: false
-                  defaultValueBoolean: false
-              - column:
-                  name: inference_latency_ms
-                  type: BIGINT
-              - column:
-                  name: generated_at
-                  type: TIMESTAMP WITH TIME ZONE
-                  constraints:
-                    nullable: false
         - createIndex:
             schemaName: aiadv
             tableName: recommendation_result
