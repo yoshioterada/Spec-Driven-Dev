@@ -16,5 +16,4 @@ public interface PointsJournalRepository extends JpaRepository<PointsJournal, St
 
     Optional<PointsJournal> findByReferenceId(String referenceId);
     
-    List<PointsJournal> findByReferenceId(String referenceId);
 }
