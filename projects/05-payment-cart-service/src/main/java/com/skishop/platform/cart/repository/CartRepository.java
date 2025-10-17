@@ -4,12 +4,15 @@ import com.skishop.platform.cart.domain.Cart;
 import com.skishop.platform.cart.domain.CartStatus;
 import com.skishop.platform.cart.domain.Channel;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.OffsetDateTime;
 import java.util.Optional;
 
 /**
@@ -39,4 +42,24 @@ public interface CartRepository extends JpaRepository<Cart, String> {
      */
     @Query("SELECT c FROM Cart c WHERE c.userId = :userId ORDER BY c.createdAt DESC")
     java.util.List<Cart> findByUserId(@Param("userId") String userId);
+
+    /**
+     * Find carts by status and updated timestamp for abandoned cart detection.
+     * Spec: §12 - Optimized query with status/timestamp filtering
+     */
+    @Query("SELECT c FROM Cart c WHERE c.status = :status AND c.updatedAt < :updatedBefore AND c.abandonedAt IS NULL")
+    Page<Cart> findByStatusAndUpdatedAtBeforeAndAbandonedAtIsNull(
+            @Param("status") CartStatus status,
+            @Param("updatedBefore") OffsetDateTime updatedBefore,
+            Pageable pageable);
+
+    /**
+     * Find abandoned carts for recovery reminder.
+     * Spec: §12 - Optimized query with pagination
+     */
+    @Query("SELECT c FROM Cart c WHERE c.status = :status AND c.abandonedAt < :abandonedBefore AND c.recoveryEmailSentAt IS NULL")
+    Page<Cart> findByStatusAndAbandonedAtBeforeAndRecoveryEmailSentAtIsNull(
+            @Param("status") CartStatus status,
+            @Param("abandonedBefore") OffsetDateTime abandonedBefore,
+            Pageable pageable);
 }

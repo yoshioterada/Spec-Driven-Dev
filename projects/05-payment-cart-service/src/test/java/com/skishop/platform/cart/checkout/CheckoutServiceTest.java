@@ -3,6 +3,10 @@ package com.skishop.platform.cart.checkout;
 import com.skishop.platform.cart.domain.*;
 import com.skishop.platform.cart.dto.CheckoutRequest;
 import com.skishop.platform.cart.dto.CheckoutResponse;
+import com.skishop.platform.cart.event.DomainEventFactory;
+import com.skishop.platform.cart.gateway.PaymentAuthorizationRequest;
+import com.skishop.platform.cart.gateway.PaymentAuthorizationResponse;
+import com.skishop.platform.cart.gateway.PaymentGateway;
 import com.skishop.platform.cart.repository.CartRepository;
 import com.skishop.platform.cart.repository.CheckoutSagaRepository;
 import com.skishop.platform.cart.repository.OutboxEventRepository;
@@ -38,6 +42,12 @@ class CheckoutServiceTest {
     @Mock
     private OutboxEventRepository outboxEventRepository;
 
+    @Mock
+    private DomainEventFactory domainEventFactory;
+
+    @Mock
+    private PaymentGateway paymentGateway;
+
     @InjectMocks
     private CheckoutService checkoutService;
 
@@ -46,6 +56,28 @@ class CheckoutServiceTest {
 
     @BeforeEach
     void setUp() {
+        // Setup default domain event factory behavior
+        lenient().when(domainEventFactory.createCartCheckedOutEvent(any(), any(), any(), any(), any()))
+                .thenReturn(new OutboxEvent("event-id", "Cart", "cart-id", "Cart.Cart.CheckedOut", "{}", null, null));
+        
+        lenient().when(domainEventFactory.createPaymentAuthorizedEvent(any(), any(), any(), any(), any(), any()))
+                .thenReturn(new OutboxEvent("event-id", "Payment", "payment-id", "Payment.Payment.Authorized", "{}", null, null));
+
+        lenient().when(domainEventFactory.createPaymentAuthorizationFailedEvent(any(), any(), any(), any(), any()))
+                .thenReturn(new OutboxEvent("event-id", "Payment", "payment-id", "Payment.Payment.AuthorizationFailed", "{}", null, null));
+
+        // Setup default payment gateway behavior
+        lenient().when(paymentGateway.authorize(any(PaymentAuthorizationRequest.class)))
+                .thenAnswer(invocation -> {
+                    PaymentAuthorizationRequest req = invocation.getArgument(0);
+                    return PaymentAuthorizationResponse.success(
+                        "pi_test_123",
+                        req.amount(),
+                        req.currency(),
+                        java.time.OffsetDateTime.now().plusMinutes(30)
+                    );
+                });
+
         // Create test cart with items
         testCart = new Cart("cart-123", "user-123", Channel.WEB);
         testCart.setStatus(CartStatus.ACTIVE);
@@ -95,8 +127,8 @@ class CheckoutServiceTest {
         assertThat(savedSaga.getCartId()).isEqualTo(cartId);
         assertThat(savedSaga.getCorrelationId()).isEqualTo(correlationId);
 
-        // Verify outbox event created
-        verify(outboxEventRepository, times(1)).save(any(OutboxEvent.class));
+        // Verify outbox events created (2: Cart.CheckedOut + Payment.Authorized)
+        verify(outboxEventRepository, times(2)).save(any(OutboxEvent.class));
     }
 
     @Test

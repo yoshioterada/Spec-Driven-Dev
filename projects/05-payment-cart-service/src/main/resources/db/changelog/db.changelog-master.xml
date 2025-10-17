@@ -9,5 +9,6 @@
     <include file="db/changelog/changes/002-phase2-schema.xml"/>
     <include file="db/changelog/changes/003-phase3-schema.xml"/>
     <include file="db/changelog/changes/004-add-missing-phase2-tables.xml"/>
+    <include file="db/changelog/changes/005-add-outbox-envelope-fields.xml"/>
 
 </databaseChangeLog>

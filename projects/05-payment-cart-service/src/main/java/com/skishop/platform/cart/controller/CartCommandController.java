@@ -84,28 +84,6 @@ public class CartCommandController {
     }
 
     /**
-     * Get cart details.
-     */
-    @GetMapping("/{cartId}")
-    @Operation(summary = "Get cart details", description = "Retrieves detailed cart information including line items")
-    public ResponseEntity<CartDetailDto> getCart(@PathVariable String cartId) {
-        CartDetailDto cart = cartService.getCart(cartId);
-        return ResponseEntity.ok(cart);
-    }
-
-    /**
-     * List carts for a user.
-     */
-    @GetMapping
-    @Operation(summary = "List user carts", description = "Lists all carts for a specific user")
-    public ResponseEntity<List<CartSummaryDto>> listCarts(
-            @RequestParam String userId) {
-
-        List<CartSummaryDto> carts = cartService.listCarts(userId);
-        return ResponseEntity.ok(carts);
-    }
-
-    /**
      * Initiate checkout for a cart.
      */
     @PostMapping("/{cartId}/checkout")

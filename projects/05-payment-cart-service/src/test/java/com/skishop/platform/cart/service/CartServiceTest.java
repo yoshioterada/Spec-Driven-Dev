@@ -2,6 +2,7 @@ package com.skishop.platform.cart.service;
 
 import com.skishop.platform.cart.domain.*;
 import com.skishop.platform.cart.dto.*;
+import com.skishop.platform.cart.event.DomainEventFactory;
 import com.skishop.platform.cart.repository.CartRepository;
 import com.skishop.platform.cart.repository.OutboxEventRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +36,9 @@ class CartServiceTest {
     @Mock
     private PricingService pricingService;
 
+    @Mock
+    private DomainEventFactory domainEventFactory;
+
     @InjectMocks
     private CartService cartService;
 
@@ -45,6 +49,13 @@ class CartServiceTest {
             BigDecimal subtotal = invocation.getArgument(0);
             return subtotal.multiply(new BigDecimal("0.10"));
         });
+
+        // Setup default domain event factory behavior
+        lenient().when(domainEventFactory.createCartCreatedEvent(any(), any()))
+                .thenReturn(new OutboxEvent("event-id", "Cart", "cart-id", "Cart.Cart.Created", "{}", null, null));
+        
+        lenient().when(domainEventFactory.createCartUpdatedEvent(any(), any(), any()))
+                .thenReturn(new OutboxEvent("event-id", "Cart", "cart-id", "Cart.Cart.Updated", "{}", null, null));
     }
 
     @Test

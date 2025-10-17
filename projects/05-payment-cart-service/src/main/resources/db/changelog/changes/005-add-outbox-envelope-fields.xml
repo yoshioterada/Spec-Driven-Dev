@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="005-add-outbox-envelope-fields" author="copilot">
+        <comment>
+            Add producer and schema_version fields to outbox_event table for spec compliance.
+            Spec: §2.3.2 - Event envelope contract requires producer ID and schema versioning
+        </comment>
+
+        <addColumn tableName="outbox_event">
+            <column name="producer" type="VARCHAR(100)" defaultValue="payment-cart-service">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+
+        <addColumn tableName="outbox_event">
+            <column name="schema_version" type="VARCHAR(20)" defaultValue="1.0">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+
+        <rollback>
+            <dropColumn tableName="outbox_event" columnName="producer"/>
+            <dropColumn tableName="outbox_event" columnName="schema_version"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

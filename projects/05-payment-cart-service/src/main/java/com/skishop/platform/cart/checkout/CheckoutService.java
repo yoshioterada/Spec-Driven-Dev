@@ -4,10 +4,15 @@ import com.github.f4b6a3.ulid.UlidCreator;
 import com.skishop.platform.cart.domain.*;
 import com.skishop.platform.cart.dto.CheckoutRequest;
 import com.skishop.platform.cart.dto.CheckoutResponse;
+import com.skishop.platform.cart.event.DomainEventFactory;
+import com.skishop.platform.cart.gateway.PaymentAuthorizationRequest;
+import com.skishop.platform.cart.gateway.PaymentAuthorizationResponse;
+import com.skishop.platform.cart.gateway.PaymentGateway;
 import com.skishop.platform.cart.repository.CartRepository;
 import com.skishop.platform.cart.repository.CheckoutSagaRepository;
 import com.skishop.platform.cart.repository.OutboxEventRepository;
 import com.skishop.platform.cart.service.CartNotFoundException;
+import io.micrometer.core.annotation.Timed;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,19 +33,26 @@ public class CheckoutService {
     private final CartRepository cartRepository;
     private final CheckoutSagaRepository sagaRepository;
     private final OutboxEventRepository outboxEventRepository;
+    private final DomainEventFactory domainEventFactory;
+    private final PaymentGateway paymentGateway;
 
     public CheckoutService(CartRepository cartRepository,
                           CheckoutSagaRepository sagaRepository,
-                          OutboxEventRepository outboxEventRepository) {
+                          OutboxEventRepository outboxEventRepository,
+                          DomainEventFactory domainEventFactory,
+                          PaymentGateway paymentGateway) {
         this.cartRepository = cartRepository;
         this.sagaRepository = sagaRepository;
         this.outboxEventRepository = outboxEventRepository;
+        this.domainEventFactory = domainEventFactory;
+        this.paymentGateway = paymentGateway;
     }
 
     /**
      * Initiate checkout process for a cart.
      */
     @Transactional
+    @Timed(value = "cart.checkout.initiate", description = "Time to initiate cart checkout", percentiles = {0.5, 0.95, 0.99})
     public CheckoutResponse initiateCheckout(String cartId, CheckoutRequest request, String correlationId) {
         logger.info("Initiating checkout for cart {} with correlation {}", cartId, correlationId);
 
@@ -128,31 +140,64 @@ public class CheckoutService {
     }
 
     /**
-     * Authorize payment (placeholder implementation).
+     * Authorize payment using payment gateway.
+     * Spec: §1.1, §2.1 - Integrated payment gateway authorization
      */
+    @Timed(value = "cart.payment.authorize", description = "Time to authorize payment", percentiles = {0.5, 0.95, 0.99})
     private String authorizePayment(Cart cart, String correlationId) {
-        logger.info("Authorizing payment for cart {} (placeholder)", cart.getId());
-        // In Phase 3, this will integrate with payment gateway
-        // For now, just generate a payment intent ID
-        String paymentIntentId = "pi_" + UlidCreator.getUlid().toString();
-
+        logger.info("Authorizing payment for cart {} via payment gateway", cart.getId());
+        
+        // Create authorization request
+        PaymentAuthorizationRequest authRequest = new PaymentAuthorizationRequest(
+            cart.getId(),
+            cart.getPayableTotal(),
+            "USD",
+            "CREDIT_CARD",
+            "tok_" + UlidCreator.getUlid().toString(), // Mock token
+            correlationId
+        );
+        
+        // Call payment gateway
+        PaymentAuthorizationResponse authResponse = paymentGateway.authorize(authRequest);
+        
+        if (!authResponse.authorized()) {
+            logger.error("Payment authorization failed for cart {}: {} - {}",
+                cart.getId(), authResponse.errorCode(), authResponse.errorMessage());
+            
+            // Publish authorization failed event
+            OutboxEvent failedEvent = domainEventFactory.createPaymentAuthorizationFailedEvent(
+                "pi_failed_" + UlidCreator.getUlid().toString(),
+                cart.getId(),
+                authResponse.errorMessage(),
+                authResponse.errorCode(),
+                correlationId
+            );
+            outboxEventRepository.save(failedEvent);
+            
+            throw new CheckoutException("Payment authorization failed: " + authResponse.errorMessage());
+        }
+        
+        String paymentIntentId = authResponse.paymentIntentId();
+        
         // Create payment intent record in cart
         CartPayment payment = new CartPayment(
-                UlidCreator.getUlid().toString(),
-                PaymentMethod.CREDIT_CARD,
-                cart.getPayableTotal()
+            UlidCreator.getUlid().toString(),
+            PaymentMethod.CREDIT_CARD,
+            cart.getPayableTotal()
         );
         payment.setPaymentIntentId(paymentIntentId);
         payment.setStatus(PaymentStatus.AUTHORIZED);
         payment.setAuthorizedAt(OffsetDateTime.now());
         cart.addPayment(payment);
-
+        
+        logger.info("Payment authorized successfully: {}", paymentIntentId);
         return paymentIntentId;
     }
 
     /**
      * Reserve inventory (placeholder implementation).
      */
+    @Timed(value = "cart.inventory.reserve", description = "Time to reserve inventory", percentiles = {0.5, 0.95, 0.99})
     private String reserveInventory(Cart cart, String correlationId) {
         logger.info("Reserving inventory for cart {} (placeholder)", cart.getId());
         // In Phase 2, this will publish event to inventory service
@@ -173,39 +218,28 @@ public class CheckoutService {
     private void publishCheckoutEvent(Cart cart, CheckoutSaga saga, String correlationId) {
         logger.info("Publishing checkout event for cart {}", cart.getId());
 
-        String eventId = UlidCreator.getUlid().toString();
-        String payload = String.format("""
-                {
-                  "cartId": "%s",
-                  "checkoutToken": "%s",
-                  "userId": "%s",
-                  "paymentIntentId": "%s",
-                  "inventoryReservationId": "%s",
-                  "totalAmount": %s,
-                  "currency": "USD",
-                  "lineCount": %d
-                }
-                """,
-                cart.getId(),
+        OutboxEvent event = domainEventFactory.createCartCheckedOutEvent(
+                cart,
                 saga.getCheckoutToken(),
-                cart.getUserId(),
                 saga.getPaymentIntentId(),
                 saga.getInventoryReservationId(),
-                cart.getPayableTotal(),
-                cart.getLines().size()
-        );
-
-        OutboxEvent event = new OutboxEvent(
-                eventId,
-                "Cart",
-                cart.getId(),
-                "Cart.Cart.CheckedOut",
-                payload,
-                correlationId,
-                null  // traceId would come from OpenTelemetry context
+                correlationId
         );
 
         outboxEventRepository.save(event);
+        
+        // Also publish payment authorized event
+        OffsetDateTime expiresAt = OffsetDateTime.now().plusMinutes(30);
+        OutboxEvent paymentEvent = domainEventFactory.createPaymentAuthorizedEvent(
+                saga.getPaymentIntentId(),
+                cart.getId(),
+                cart.getPayableTotal().toString(),
+                "USD",
+                expiresAt.toString(),
+                correlationId
+        );
+        
+        outboxEventRepository.save(paymentEvent);
     }
 
     /**
