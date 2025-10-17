@@ -5,6 +5,7 @@ AI-powered recommendation and advisory service for the Ski Shop E-commerce Platf
 ## Overview
 
 The AI Advise Service delivers personalized experiences by:
+
 - Analyzing customer behavior and purchase history
 - Generating contextual product recommendations
 - Providing sizing advice based on customer profiles
@@ -25,6 +26,7 @@ The AI Advise Service delivers personalized experiences by:
 ## Current Implementation Status
 
 ### ✅ Phase 1 - Service Bootstrap & Profile Ingestion Foundation (COMPLETE)
+
 - [x] Maven module structure created
 - [x] Core domain entities (RecommendationProfile, BehaviorEvent, OutboxMessage)
 - [x] Repository layer with JPA
@@ -36,6 +38,7 @@ The AI Advise Service delivers personalized experiences by:
 - [x] Unit and integration tests (4 tests passing)
 
 ### ✅ Phase 2 - Core Recommendation Engine & Synchronous API MVP (COMPLETE)
+
 - [x] Add RecommendationResult entity and repository
 - [x] Implement RecommendationEngine domain service with fallback strategy
 - [x] Integrate SizingAdvisorService for biomechanics-based size guidance
@@ -52,6 +55,7 @@ The AI Advise Service delivers personalized experiences by:
 - [x] Document Phase 2 completion
 
 ### ✅ Phase 3 - Conversational Concierge, Feedback Loop & Profile Governance (COMPLETE)
+
 - [x] Implement FeedbackMessage entity with sentiment classification
 - [x] Create FeedbackClassifier with rule-based sentiment analysis
 - [x] Add FeedbackApplicationService for feedback processing
@@ -67,6 +71,7 @@ The AI Advise Service delivers personalized experiences by:
 - [ ] Profile retrain endpoint (deferred to Phase 4)
 
 ### ✅ Phase 4 - Resilience, Observability & Safety Automation (COMPLETE)
+
 - [x] Update to LangChain4j 1.7.1 (latest stable version)
 - [x] Create Azure OpenAI configuration with conditional bean creation
 - [x] Implement RecommendationChainService with LangChain4j prompt templates
@@ -77,6 +82,7 @@ The AI Advise Service delivers personalized experiences by:
 - [x] Document Phase 4 completion
 
 ### ✅ Phase 5 - Production Hardening, Compliance & Progressive Rollout (COMPLETE)
+
 - [x] Create k6 performance test scripts (checkout and feedback APIs)
 - [x] Build Grafana dashboards (inference operations, safety telemetry)
 - [x] Define alerting rules (10 alerts with SLO thresholds)
@@ -87,7 +93,8 @@ The AI Advise Service delivers personalized experiences by:
 - [x] Document Phase 5 completion
 
 **Current Test Status:**
-```
+
+```text
 Tests run: 20, Failures: 0, Errors: 0, Skipped: 0
 - 9 unit tests (FeedbackClassifier)
 - 11 integration tests (APIs with Testcontainers)
@@ -99,12 +106,14 @@ Build: SUCCESS
 ## Building and Running
 
 ### Prerequisites
+
 - Java 21
 - PostgreSQL 16
 - Redis 7.2
 - Azure Service Bus (or local emulator)
 
 ### Build
+
 ```bash
 # From project root
 ./mvnw clean package -pl :ai-advise-service -am
@@ -114,6 +123,7 @@ Build: SUCCESS
 ```
 
 ### Run Locally
+
 ```bash
 # Set environment variables
 export DB_HOST=localhost
@@ -137,11 +147,13 @@ The service will start on port 8088 by default.
 ## API Endpoints
 
 ### Health & Admin
+
 - `GET /actuator/health` - Health check
 - `GET /actuator/prometheus` - Prometheus metrics
 - `GET /internal/health/profile-cache` - Profile cache status
 
 ### Recommendation APIs ✅ Phase 2 Implemented
+
 - `POST /api/v1/recommendations/checkout` - Generate checkout recommendations
   - Request: Cart context with SKUs, channel, locale, feature flags
   - Header: `Idempotency-Key` (optional, 30-min TTL)
@@ -149,6 +161,7 @@ The service will start on port 8088 by default.
   - Status: 201 Created (new), 200 OK (cached idempotent response)
 
 ### Feedback & Profile APIs ✅ Phase 3 Implemented
+
 - `POST /api/v1/recommendations/feedback` - Submit user/staff feedback
   - Request: Recommendation ID, sentiment, comments, channel
   - Response: Acknowledgement with follow-up token
@@ -160,12 +173,14 @@ The service will start on port 8088 by default.
   - Status: 200 OK or 404 Not Found
   
 ### Upcoming APIs (Phase 4)
+
 - `POST /api/v1/recommendations/conversation` - Conversational concierge (optional)
 - `POST /api/v1/recommendations/profile-retrain` - Trigger profile retraining
 
 ## Database Schema
 
 The service uses the `aiadv` schema with the following tables:
+
 - `feature_profile` - Customer recommendation profiles
 - `behavior_event` - Time-series user interaction events
 - `outbox_message` - Transactional outbox for event publishing
@@ -175,12 +190,14 @@ The service uses the `aiadv` schema with the following tables:
 ## Event Contracts
 
 ### Consumed Events
+
 - `Order.Order.Created` - Updates customer profile with purchase behavior
 - `Inventory.Stock.Adjusted` - Tracks product availability for recommendations
 - `Loyalty.Points.Accrued` - Adjusts recommendations based on loyalty tier
 - `Campaign.Coupon.Issued` - Incorporates active campaigns
 
 ### Published Events
+
 - `Recommendation.Model.ProfileUpdated` - Profile enrichment completed
 - `Recommendation.Suggestion.Generated` - Recommendations produced ✅ Phase 2
 - `Recommendation.Model.InferenceLogged` - Inference telemetry ✅ Phase 2
@@ -191,6 +208,7 @@ See `docs/api/asyncapi.yaml` for complete event specifications.
 ## Configuration
 
 Key configuration properties in `application.yml`:
+
 - `langchain4j.azure-openai.*` - Azure OpenAI settings
 - `app.recommendation.*` - Recommendation engine parameters
 - `app.outbox.dispatcher.*` - Outbox dispatcher settings
@@ -212,12 +230,14 @@ Key configuration properties in `application.yml`:
 ## Development
 
 ### Adding New Features
+
 1. Follow the phase plan in `imple-plan/08-AI-Advise-Service-PLAN.md`
 2. Implement domain logic first, then infrastructure
 3. Add tests for all new functionality
 4. Update documentation
 
 ### Testing Strategy
+
 - Unit tests for domain logic
 - Repository tests with `@DataJpaTest`
 - Integration tests with Testcontainers (PostgreSQL, Redis, Service Bus)

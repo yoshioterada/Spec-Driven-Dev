@@ -12,17 +12,20 @@ Successfully bootstrapped the AI Advise Service microservice with all foundation
 ## Accomplishments
 
 ### 1. Maven Module Structure ✅
+
 - Created `projects/08-ai-advise-service` module
 - Integrated with parent POM and BOM
 - Added module to reactor build
 
 ### 2. Dependency Management ✅
+
 - Added LangChain4j 1.0.0-beta1 to BOM
 - Configured Azure OpenAI dependencies
 - Established Spring Boot 3.5.6 baseline
 - All dependencies properly managed through BOM
 
 ### 3. Core Domain Entities ✅
+
 Implemented three primary entities following DDD principles:
 
 - **RecommendationProfile**: Customer recommendation profiles with:
@@ -43,18 +46,22 @@ Implemented three primary entities following DDD principles:
   - Status tracking
 
 ### 4. Repository Layer ✅
+
 - `RecommendationProfileRepository` with custom queries
 - `BehaviorEventRepository` with time-based filtering
 - `OutboxMessageRepository` with pessimistic locking for polling
 
 ### 5. Database Schema ✅
+
 Liquibase migrations for:
+
 - Schema creation (`aiadv`)
 - Table definitions with proper constraints
 - Indexes for performance (GIN, B-tree)
 - Support for JSONB and bytea columns
 
 ### 6. Configuration ✅
+
 - Production configuration with schema separation
 - Test configuration with Testcontainers
 - Redis caching setup
@@ -62,23 +69,27 @@ Liquibase migrations for:
 - LangChain4j configuration structure
 
 ### 7. Service Layer ✅
+
 - `ProfileIngestionService` for event processing
 - Transactional event handling
 - Outbox message creation
 - Preference weight updates based on orders
 
 ### 8. REST Endpoints ✅
+
 - Internal health endpoint (`/internal/health/profile-cache`)
 - Monitoring for profile count and outbox status
 - Foundation for Phase 2 public APIs
 
 ### 9. Testing Infrastructure ✅
+
 - Testcontainers configuration for PostgreSQL
 - Repository layer tests (3 test methods)
 - Application context test
 - All tests passing (4/4)
 
 ### 10. Documentation ✅
+
 - Comprehensive README.md
 - API endpoint documentation
 - Build and run instructions
@@ -86,7 +97,7 @@ Liquibase migrations for:
 
 ## Test Results
 
-```
+```text
 Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
 Build: SUCCESS
 Coverage: JaCoCo configured (85% threshold)
@@ -102,6 +113,7 @@ Coverage: JaCoCo configured (85% threshold)
 ## Files Created
 
 **Source:**
+
 - AiAdviseServiceApplication.java
 - 3 domain entities
 - 3 repository interfaces
@@ -110,19 +122,23 @@ Coverage: JaCoCo configured (85% threshold)
 - 2 event DTOs
 
 **Resources:**
+
 - application.yml
 - db.changelog-master.yaml
 
 **Tests:**
+
 - AiAdviseServiceApplicationTests
 - RecommendationProfileRepositoryTest
 - TestContainersConfiguration
 - application-test.yml
 
 **Documentation:**
+
 - README.md
 
 **Build:**
+
 - pom.xml
 
 ## Dependencies Added to BOM

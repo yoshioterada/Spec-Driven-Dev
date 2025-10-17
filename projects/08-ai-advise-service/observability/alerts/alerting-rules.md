@@ -1,11 +1,13 @@
 # AI Advise Service - Alerting Rules
 
 ## Overview
+
 This document defines alerting rules for the AI Advise Service based on SLO targets and operational thresholds.
 
 ## Critical Alerts (P1 - Immediate Response Required)
 
 ### 1. High Recommendation Latency
+
 **Metric:** `recommendation.inference.latency`  
 **Condition:** p95 > 750ms for 5 minutes  
 **Threshold:** 750ms (SLO target)  
@@ -26,6 +28,7 @@ This document defines alerting rules for the AI Advise Service based on SLO targ
 ```
 
 ### 2. High Error Rate
+
 **Metric:** `recommendation.generation.total`  
 **Condition:** Error rate > 2% for 10 minutes  
 **Threshold:** 2% error rate  
@@ -49,6 +52,7 @@ This document defines alerting rules for the AI Advise Service based on SLO targ
 ```
 
 ### 3. Outbox Backlog Critical
+
 **Metric:** `recommendation.outbox.backlog.count`  
 **Condition:** Backlog > 500 messages for 10 minutes  
 **Threshold:** 500 messages  
@@ -69,6 +73,7 @@ This document defines alerting rules for the AI Advise Service based on SLO targ
 ```
 
 ### 4. Safety Threshold Breach
+
 **Metric:** `recommendation.feedback.total`  
 **Condition:** Negative feedback rate > 15% (1-hour window)  
 **Threshold:** 15% negative sentiment  
@@ -96,6 +101,7 @@ This document defines alerting rules for the AI Advise Service based on SLO targ
 ## High Priority Alerts (P2 - Respond within 30 minutes)
 
 ### 5. Circuit Breaker Open
+
 **Metric:** `resilience4j_circuitbreaker_state`  
 **Condition:** Azure OpenAI circuit breaker open for 5 minutes  
 **Action:** Investigate dependency health  
@@ -114,6 +120,7 @@ This document defines alerting rules for the AI Advise Service based on SLO targ
 ```
 
 ### 6. High Fallback Usage
+
 **Metric:** `recommendation.generation.total`  
 **Condition:** Fallback rate > 50% for 15 minutes  
 **Threshold:** 50% fallback usage  
@@ -136,6 +143,7 @@ This document defines alerting rules for the AI Advise Service based on SLO targ
 ```
 
 ### 7. Low Cache Hit Ratio
+
 **Metric:** `recommendation.cache.access`  
 **Condition:** Cache hit ratio < 20% for 20 minutes  
 **Threshold:** 20% hit rate  
@@ -160,6 +168,7 @@ This document defines alerting rules for the AI Advise Service based on SLO targ
 ## Medium Priority Alerts (P3 - Respond within 2 hours)
 
 ### 8. Outbox Backlog Warning
+
 **Metric:** `recommendation.outbox.backlog.count`  
 **Condition:** Backlog > 100 messages for 15 minutes  
 **Threshold:** 100 messages  
@@ -177,6 +186,7 @@ This document defines alerting rules for the AI Advise Service based on SLO targ
 ```
 
 ### 9. Increased Profile Update Latency
+
 **Metric:** `recommendation.profile.update.duration`  
 **Condition:** p95 > 500ms for 20 minutes  
 **Threshold:** 500ms  
@@ -194,6 +204,7 @@ This document defines alerting rules for the AI Advise Service based on SLO targ
 ```
 
 ### 10. Action-Required Feedback Accumulation
+
 **Metric:** `recommendation.feedback.total`  
 **Condition:** > 25 action-required feedback items  
 **Threshold:** 25 items  
@@ -215,16 +226,19 @@ This document defines alerting rules for the AI Advise Service based on SLO targ
 ## Notification Channels
 
 ### PagerDuty
+
 - **Critical (P1):** Immediate page to on-call engineer
 - **High (P2):** Alert via PagerDuty app
 - **Warning (P3):** Email notification
 
 ### Microsoft Teams
+
 - **Channel:** `#ai-advise-alerts`
 - **Severity:** All alerts posted with severity tag
 - **Mentions:** Critical alerts mention @oncall
 
 ### Email
+
 - **Recipients:** `ai-advise-ops@company.com`
 - **Severity:** Warning and above
 - **Format:** HTML with runbook links
@@ -239,6 +253,7 @@ This document defines alerting rules for the AI Advise Service based on SLO targ
 ## Testing
 
 ### Synthetic Alert Testing
+
 Run monthly to verify alert delivery:
 
 ```bash
@@ -252,6 +267,7 @@ curl -X POST http://localhost:9090/api/v1/alerts \
 ```
 
 ### Runbook Validation
+
 Quarterly validation of all runbooks with on-call rotation.
 
 ## Escalation Policy
@@ -263,12 +279,14 @@ Quarterly validation of all runbooks with on-call rotation.
 ## Maintenance Windows
 
 Alert suppression during planned maintenance:
+
 - Window announced 24h in advance
 - Alerts silenced via Alertmanager
 - Synthetic probes disabled
 - Post-maintenance verification checklist
 
 ## References
+
 - [SLO Definitions](../docs/slo-definitions.md)
 - [Runbooks](../runbooks/)
 - [Grafana Dashboards](./grafana/)
