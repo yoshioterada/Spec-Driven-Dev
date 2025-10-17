@@ -21,6 +21,7 @@ public interface RuleVersionRepository extends JpaRepository<RuleVersion, String
     Optional<RuleVersion> findTopByRuleIdOrderByVersionDesc(String ruleId);
     
     default Optional<RuleVersion> findLatestVersionByCampaignId(String campaignId) {
-        return findTopByRuleIdOrderByVersionDesc(campaignId);
+        List<RuleVersion> versions = findByCampaignIdOrderByVersionDesc(campaignId);
+        return versions.isEmpty() ? Optional.empty() : Optional.of(versions.get(0));
     }
 }
