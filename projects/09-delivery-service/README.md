@@ -4,7 +4,7 @@ The Delivery Service orchestrates shipment execution for all sales channels, spa
 
 ## Delivered Scope
 
-### Phase 1 – Service Bootstrap & Shipment Ledger Foundation
+### Phase 1 – Service Bootstrap & Shipment Ledger Foundation ✅
 
 - Spring Boot 3.5.6 application with Java 21, inheriting platform governance
 - Liquibase baseline for canonical ledger tables (`shipment`, `package_item`, `carrier_booking`, `pickup_window`, `outbox_message`, `shipment_event`)
@@ -14,6 +14,27 @@ The Delivery Service orchestrates shipment execution for all sales channels, spa
 - OAuth2 resource server security with JWT authentication
 - Health endpoints and basic observability
 - OpenAPI documentation
+
+### Phase 2 – Core Command APIs & Event Publication (In Progress) 🚧
+
+- REST API endpoints for shipment operations:
+  - `POST /api/v1/shipments` - Create shipment (with idempotency support planned)
+  - `POST /api/v1/shipments/{id}/labels` - Generate carrier label
+  - `PATCH /api/v1/shipments/{id}` - Update shipment status
+  - `GET /api/v1/shipments/{id}` - Get shipment details
+  - `GET /api/v1/shipments` - List shipments with pagination
+  - `GET /api/v1/shipments/{id}/events` - Get shipment event timeline
+- Application services:
+  - `ShipmentApplicationService` - Orchestrates shipment commands with transactional outbox
+  - `ShipmentQueryService` - Provides read-only access to shipment data
+- Domain services:
+  - `RoutingDomainService` - Delivery date calculation and carrier selection
+- Outbox dispatcher:
+  - `OutboxDispatcherService` - Scheduled polling and publishing of pending events
+  - `LoggingEventPublisher` - Local development event publisher
+- DTOs for API layer with validation
+- Jackson configuration for JSON serialization
+- @JsonIgnore annotations to prevent circular references
 
 ## Local Development
 
@@ -89,27 +110,50 @@ The service follows a hexagonal architecture pattern:
 ```
 api/           - REST controllers and DTOs
 application/   - Application services and use cases
-domain/        - Domain entities, enums, and repositories
+  command/     - Command handlers (write operations)
+  query/       - Query handlers (read operations)
+domain/        - Domain entities, enums, repositories, and services
 infrastructure/- Persistence, messaging, and external adapters
+  outbox/      - Outbox dispatcher and event publishers
 config/        - Spring configuration
 ```
 
 ### Key Components
 
 - **Shipment Aggregate**: Core domain entity managing shipment lifecycle
-- **Transactional Outbox**: Ensures reliable event publishing
+- **Transactional Outbox**: Ensures reliable event publishing via OutboxDispatcherService
 - **JPA Repositories**: Data access layer with Spring Data JPA
 - **Liquibase Migrations**: Database schema versioning
+- **Application Services**: Orchestrate business logic and coordinate repositories
+- **Domain Services**: Encapsulate domain-specific logic (routing, etc.)
+- **REST Controllers**: Expose HTTP APIs with OAuth2 security
 
-## Next Steps (Phase 2)
+## API Endpoints
 
-- Implement REST command APIs (create shipment, generate label, update status)
-- Implement query APIs (get shipment, list shipments, get events)
-- Create application services and domain services
-- Build carrier booking adapters (sandbox mode)
-- Implement outbox dispatcher for event publishing
-- Add Redis projection cache
-- Complete OpenAPI and AsyncAPI contracts
-- Expand test coverage with integration tests
+### Command APIs (Requires `SCOPE_delivery.write`)
+
+- `POST /api/v1/shipments` - Create a new shipment
+- `POST /api/v1/shipments/{id}/labels` - Generate carrier label
+- `PATCH /api/v1/shipments/{id}` - Update shipment status
+
+### Query APIs (Requires `SCOPE_delivery.read`)
+
+- `GET /api/v1/shipments/{id}` - Get shipment details
+- `GET /api/v1/shipments` - List shipments (paginated)
+- `GET /api/v1/shipments/{id}/events` - Get shipment event timeline
+
+## Next Steps (Remaining Phase 2 Tasks)
+
+- ~~Implement REST command APIs (create shipment, generate label, update status)~~ ✅ Done
+- ~~Implement query APIs (get shipment, list shipments, get events)~~ ✅ Done
+- ~~Create application services and domain services~~ ✅ Done
+- ~~Implement outbox dispatcher for event publishing~~ ✅ Done
+- Add Redis projection cache for shipment status
+- Add idempotency key support for command endpoints
+- Build carrier booking adapter (sandbox mode)
+- Complete AsyncAPI contracts for Fulfillment.* events
+- Add integration tests with Testcontainers (PostgreSQL, Redis)
+- Implement circuit breakers and retry policies for carrier adapters
+- Add metrics for outbox dispatcher (lag, throughput)
 
 See `../../imple-plan/09-Delivery-Service-PLAN.md` for the complete implementation roadmap.
