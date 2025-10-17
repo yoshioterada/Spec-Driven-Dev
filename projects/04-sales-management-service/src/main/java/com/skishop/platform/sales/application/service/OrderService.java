@@ -3,6 +3,7 @@ package com.skishop.platform.sales.application.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.skishop.platform.sales.application.dto.*;
+import com.skishop.platform.sales.application.query.OrderProjectionUpdater;
 import com.skishop.platform.sales.domain.model.*;
 import com.skishop.platform.sales.infrastructure.metrics.OrderMetrics;
 import com.skishop.platform.sales.infrastructure.persistence.OrderRepository;
@@ -26,15 +27,18 @@ public class OrderService {
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
     private final OrderMetrics orderMetrics;
+    private final OrderProjectionUpdater projectionUpdater;
     
     public OrderService(OrderRepository orderRepository, 
                        OutboxEventRepository outboxEventRepository,
                        ObjectMapper objectMapper,
-                       OrderMetrics orderMetrics) {
+                       OrderMetrics orderMetrics,
+                       OrderProjectionUpdater projectionUpdater) {
         this.orderRepository = orderRepository;
         this.outboxEventRepository = outboxEventRepository;
         this.objectMapper = objectMapper;
         this.orderMetrics = orderMetrics;
+        this.projectionUpdater = projectionUpdater;
     }
     
     @Transactional
@@ -82,6 +86,9 @@ public class OrderService {
         
         // Publish domain event via outbox
         publishOrderCreatedEvent(savedOrder);
+        
+        // Update read projection (CQRS)
+        projectionUpdater.updateProjection(savedOrder);
         
         // Record metrics
         orderMetrics.recordOrderCreated();

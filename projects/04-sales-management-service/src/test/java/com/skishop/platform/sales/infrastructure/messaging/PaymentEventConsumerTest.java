@@ -28,13 +28,19 @@ class PaymentEventConsumerTest {
     @Mock
     private OrderDomainService orderDomainService;
     
+    @Mock
+    private com.skishop.platform.sales.infrastructure.metrics.OrderMetrics orderMetrics;
+    
+    @Mock
+    private com.skishop.platform.sales.application.compensation.OrderCompensationService compensationService;
+    
     private PaymentEventConsumer paymentEventConsumer;
     private ObjectMapper objectMapper;
     
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        paymentEventConsumer = new PaymentEventConsumer(orderRepository, orderDomainService, objectMapper);
+        paymentEventConsumer = new PaymentEventConsumer(orderRepository, orderDomainService, orderMetrics, compensationService, objectMapper);
     }
     
     @Test

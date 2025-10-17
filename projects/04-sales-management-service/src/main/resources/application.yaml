@@ -120,3 +120,29 @@ resilience4j:
         timeoutDuration: 3s
       inventory:
         timeoutDuration: 2s
+
+# Azure Service Bus Configuration
+azure:
+  servicebus:
+    # For local development, use connection string
+    connection-string: ${AZURE_SERVICEBUS_CONNECTION_STRING:}
+    # For production, use namespace with Managed Identity
+    namespace: ${AZURE_SERVICEBUS_NAMESPACE:}
+    topic:
+      order: ${AZURE_SERVICEBUS_TOPIC_ORDER:domain.order.v1}
+    signing:
+      key-id: ${AZURE_EVENT_SIGNING_KEY_ID:key-001}
+      secret: ${AZURE_EVENT_SIGNING_SECRET:changeme-in-production}
+
+# Security Configuration
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AZURE_ENTRA_ISSUER_URI:}
+          jwk-set-uri: ${AZURE_ENTRA_JWKS_URI:}
+
+security:
+  hashing:
+    salt: ${SECURITY_HASHING_SALT:default-salt-change-in-production}

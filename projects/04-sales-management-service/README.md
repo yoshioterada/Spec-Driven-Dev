@@ -211,7 +211,40 @@ Key environment variables:
 
 Service is ready for progressive rollout to production following the documented deployment strategy.
 
+## Spec Compliance Improvements (2025-10)
+
+Recent enhancements to align implementation with design specification:
+
+✅ **Redis-backed Idempotency Service** - 30-minute TTL with duplicate detection metrics
+✅ **Azure Service Bus Event Publisher** - HMAC-SHA256 signing, X-Event-Key-Id headers, W3C traceparent
+✅ **Comprehensive Event Handlers** - Inventory (confirmed/expired/released), Payment (captured/failed)
+✅ **RFC7807 Problem+JSON** - Standardized error responses with trace correlation
+✅ **Saga State Machine Foundation** - Spring Statemachine with OrderSagaState and OrderSagaEvent enums
+
+See `docs/SPEC_COMPLIANCE_IMPROVEMENTS.md` for detailed implementation notes.
+
+## Configuration
+
+Key environment variables:
+
+### Database
+- `SPRING_DATASOURCE_URL`: PostgreSQL connection URL
+- `SPRING_DATASOURCE_USERNAME`: Database username
+- `SPRING_DATASOURCE_PASSWORD`: Database password
+
+### Redis
+- `SPRING_REDIS_HOST`: Redis host (default: localhost)
+- `SPRING_REDIS_PORT`: Redis port (default: 6379)
+
+### Azure Service Bus
+- `AZURE_SERVICEBUS_CONNECTION_STRING`: Connection string (local dev)
+- `AZURE_SERVICEBUS_NAMESPACE`: Namespace (production with Managed Identity)
+- `AZURE_SERVICEBUS_TOPIC_ORDER`: Order topic name (default: domain.order.v1)
+- `AZURE_EVENT_SIGNING_KEY_ID`: Key identifier for HMAC signing
+- `AZURE_EVENT_SIGNING_SECRET`: Secret for HMAC signing
+
 ## Documentation
 
-See `design-docs/04-Sales-Management-Service.md` for detailed design specification.
-See `imple-plan/04-Sales-Management-Service-PLAN.md` for phased implementation plan.
+- Design Specification: `design-docs/04-Sales-Management-Service.md`
+- Implementation Plan: `imple-plan/04-Sales-Management-Service-PLAN.md`
+- Spec Compliance: `docs/SPEC_COMPLIANCE_IMPROVEMENTS.md`

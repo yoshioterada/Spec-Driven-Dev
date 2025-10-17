@@ -1,10 +1,13 @@
 package com.skishop.platform.sales.infrastructure.messaging.consumer;
 
 import com.skishop.platform.sales.domain.event.InventoryReservedEvent;
+import com.skishop.platform.sales.domain.event.inbound.*;
 import com.skishop.platform.sales.domain.model.Order;
 import com.skishop.platform.sales.domain.model.OrderLine;
 import com.skishop.platform.sales.domain.model.OrderLineStatus;
+import com.skishop.platform.sales.domain.model.OrderStatus;
 import com.skishop.platform.sales.domain.service.OrderDomainService;
+import com.skishop.platform.sales.infrastructure.metrics.OrderMetrics;
 import com.skishop.platform.sales.infrastructure.persistence.OrderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,8 +18,7 @@ import java.util.Optional;
 
 /**
  * Consumes inventory events from Azure Service Bus.
- * In Phase 2, this is a stub implementation.
- * Full Service Bus integration will be added when infrastructure is available.
+ * Handles reservation lifecycle events per Spec §2.3.1.
  */
 @Component
 public class InventoryEventConsumer {
@@ -25,11 +27,14 @@ public class InventoryEventConsumer {
     
     private final OrderRepository orderRepository;
     private final OrderDomainService orderDomainService;
+    private final OrderMetrics orderMetrics;
     
     public InventoryEventConsumer(OrderRepository orderRepository,
-                                 OrderDomainService orderDomainService) {
+                                 OrderDomainService orderDomainService,
+                                 OrderMetrics orderMetrics) {
         this.orderRepository = orderRepository;
         this.orderDomainService = orderDomainService;
+        this.orderMetrics = orderMetrics;
     }
     
     /**
@@ -72,5 +77,101 @@ public class InventoryEventConsumer {
         
         log.info("Order {} line reserved: {} units of {}", 
                  order.getId(), event.reservedQty(), event.sku());
+    }
+    
+    /**
+     * Handle inventory stock confirmed event (Spec §2.3.1).
+     * Marks line items as ALLOCATED and advances order state.
+     */
+    @Transactional
+    public void handleInventoryStockConfirmed(InventoryStockConfirmedEvent event) {
+        log.info("Processing InventoryStockConfirmed event for reservation: {}", event.reservationId());
+        
+        Optional<Order> orderOpt = findOrderByReservationId(event.reservationId());
+        if (orderOpt.isEmpty()) {
+            log.warn("Order not found for reservation: {}", event.reservationId());
+            return;
+        }
+        
+        Order order = orderOpt.get();
+        OrderLine line = findLineByReservationId(order, event.reservationId());
+        
+        if (line != null) {
+            orderDomainService.updateLineStatus(
+                order, line, OrderLineStatus.ALLOCATED,
+                "Inventory confirmed: " + event.confirmedQty() + " units"
+            );
+            orderRepository.save(order);
+            log.info("Order {} line allocated: {} units", order.getId(), event.confirmedQty());
+        }
+    }
+    
+    /**
+     * Handle inventory reservation expired event (Spec §2.3.1).
+     * Flags order line as RESERVATION_FAILED and triggers compensation.
+     */
+    @Transactional
+    public void handleInventoryReservationExpired(InventoryStockReservationExpiredEvent event) {
+        log.warn("Processing InventoryReservationExpired event for reservation: {} - {}", 
+            event.reservationId(), event.reason());
+        
+        Optional<Order> orderOpt = findOrderByReservationId(event.reservationId());
+        if (orderOpt.isEmpty()) {
+            log.warn("Order not found for reservation: {}", event.reservationId());
+            return;
+        }
+        
+        Order order = orderOpt.get();
+        OrderLine line = findLineByReservationId(order, event.reservationId());
+        
+        if (line != null) {
+            orderDomainService.updateLineStatus(
+                order, line, OrderLineStatus.RESERVATION_FAILED,
+                "Reservation expired: " + event.reason()
+            );
+            orderMetrics.recordInventoryReservationFailure();
+            orderRepository.save(order);
+            log.info("Order {} line reservation failed", order.getId());
+        }
+    }
+    
+    /**
+     * Handle inventory stock released event (Spec §2.3.1).
+     * Adjusts order, triggers alternate sourcing or cancellation.
+     */
+    @Transactional
+    public void handleInventoryStockReleased(InventoryStockReleasedEvent event) {
+        log.info("Processing InventoryStockReleased event for reservation: {} - {}", 
+            event.reservationId(), event.reason());
+        
+        Optional<Order> orderOpt = findOrderByReservationId(event.reservationId());
+        if (orderOpt.isEmpty()) {
+            log.warn("Order not found for reservation: {}", event.reservationId());
+            return;
+        }
+        
+        Order order = orderOpt.get();
+        OrderLine line = findLineByReservationId(order, event.reservationId());
+        
+        if (line != null) {
+            orderDomainService.updateLineStatus(
+                order, line, OrderLineStatus.PENDING,
+                "Inventory released: " + event.reason()
+            );
+            orderRepository.save(order);
+            log.info("Order {} inventory released: {} units", order.getId(), event.releasedQty());
+        }
+    }
+    
+    private Optional<Order> findOrderByReservationId(String reservationId) {
+        // Use indexed query to avoid full table scan
+        return orderRepository.findByLines_ReservationId(reservationId);
+    }
+    
+    private OrderLine findLineByReservationId(Order order, String reservationId) {
+        return order.getLines().stream()
+            .filter(line -> reservationId.equals(line.getReservationId()))
+            .findFirst()
+            .orElse(null);
     }
 }

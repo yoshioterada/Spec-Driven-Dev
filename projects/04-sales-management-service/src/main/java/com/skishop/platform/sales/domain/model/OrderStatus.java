@@ -4,6 +4,7 @@ public enum OrderStatus {
     PENDING,
     PAYMENT_PENDING,
     PAYMENT_AUTHORIZED,
+    PAYMENT_CAPTURED,    // Payment captured but not yet allocated/fulfilled
     PAYMENT_FAILED,
     INVENTORY_ALLOCATED,
     READY_TO_SHIP,
