@@ -19,14 +19,10 @@ spring:
       host: localhost
       port: 6379
 
-langchain4j:
-  azure-openai:
-    api-key: test-key
-    endpoint: https://test.openai.azure.com
-    deployment-name: test-deployment
-    embedding-deployment-name: test-embedding
-
+# Azure OpenAI disabled in tests (using fallback)
 azure:
+  openai:
+    enabled: false
   servicebus:
     connection-string: Endpoint=sb://test.servicebus.windows.net/;SharedAccessKeyName=test;SharedAccessKey=test
 

@@ -84,18 +84,21 @@ management:
     sampling:
       probability: 0.1
 
-# AI/LangChain4j Configuration
-langchain4j:
-  azure-openai:
-    api-key: ${AZURE_OPENAI_API_KEY:}
+# Azure OpenAI Configuration (LangChain4j 1.7.1)
+azure:
+  openai:
+    enabled: ${AZURE_OPENAI_ENABLED:false}
     endpoint: ${AZURE_OPENAI_ENDPOINT:}
+    api-key: ${AZURE_OPENAI_API_KEY:}
     deployment-name: ${AZURE_OPENAI_DEPLOYMENT:gpt-4o-mini}
     embedding-deployment-name: ${AZURE_OPENAI_EMBEDDING_DEPLOYMENT:text-embedding-ada-002}
-    timeout: PT30S
-    max-retries: 3
-
-# Service Bus Configuration
-azure:
+    temperature: 0.3
+    max-tokens: 800
+    timeout-seconds: 3
+    max-retries: 2
+    log-requests-and-responses: false
+  
+  # Service Bus Configuration
   servicebus:
     connection-string: ${AZURE_SERVICEBUS_CONNECTION_STRING:}
     namespace: ${AZURE_SERVICEBUS_NAMESPACE:}
