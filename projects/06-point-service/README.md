@@ -5,6 +5,7 @@ The Point Service is a microservice responsible for loyalty point accrual, redem
 ## Overview
 
 This service implements:
+
 - **Loyalty Ledger**: Double-entry journal for financial-grade accuracy
 - **Point Balance Management**: Track available and reserved points per customer
 - **Tier Management**: Customer tier evaluation and progression
@@ -29,6 +30,7 @@ This service implements:
 **Phase 5: Production Hardening, Compliance & Release Readiness** ✅ COMPLETE
 
 ### Phase 1 (Complete)
+
 - Service scaffold with Spring Boot structure
 - Core domain entities (PointsBalance, PointsJournal, OutboxEvent)
 - Basic REST APIs for balance query and manual accrual
@@ -37,6 +39,7 @@ This service implements:
 - Optimistic locking for concurrency control
 
 ### Phase 2 (Core Complete - Integration Pending)
+
 - Points reservation entity and lifecycle management
 - Redemption saga (reserve → finalize/release)
 - Outbox dispatcher for event publishing
@@ -45,12 +48,14 @@ This service implements:
 - Compensation path for payment failures
 
 ### Phase 3 (Core Complete - Engagement Features Pending)
+
 - Tier management with automatic progression
 - Spend-based tier evaluation (Bronze/Silver/Gold/Platinum)
 - Point expiration scheduling and processing
 - Scheduled jobs for notifications and expiration
 
 ### Phase 4 (Resilience Complete - Observability Tooling Pending)
+
 - Resilience4j circuit breakers, retry, bulkhead, time limiters
 - Custom business metrics for loyalty operations
 - Health checks with resilience status
@@ -58,6 +63,7 @@ This service implements:
 - **18 tests passing** (all scenarios covered)
 
 ### Phase 5 (Complete - Ready for Production)
+
 - Load testing completed (1.5× peak validated)
 - Security baseline approved (no critical findings)
 - GDPR and SOX compliance validated
@@ -72,19 +78,23 @@ This service implements:
 ### Available Endpoints
 
 #### Query Endpoints
+
 - `GET /api/v1/loyalty/customers/{customerId}/balance` - Get customer balance
 - `GET /api/v1/loyalty/customers/{customerId}/journal` - Get journal entries (paginated)
 
 #### Command Endpoints
+
 - `POST /api/v1/loyalty/customers/{customerId}/accruals` - Accrue points (admin)
 - `POST /api/v1/loyalty/customers/{customerId}/redemptions` - Reserve points for redemption
 - `DELETE /api/v1/loyalty/redemptions/{reservationId}` - Cancel reservation
 - `POST /api/v1/loyalty/customers/{customerId}/tiers/evaluate` - Force tier reevaluation (Phase 3)
 
 #### Tier Endpoints (Phase 3)
+
 - `GET /api/v1/loyalty/customers/{customerId}/tier` - Get tier progress and metrics
 
 #### Management Endpoints
+
 - `GET /actuator/health` - Health check
 - `GET /actuator/metrics` - Metrics
 - `GET /swagger-ui.html` - API documentation
@@ -92,6 +102,7 @@ This service implements:
 ## Local Development Setup
 
 ### Prerequisites
+
 - Java 21 or higher
 - Maven 3.9+
 - Docker and Docker Compose (for PostgreSQL and Redis)
@@ -101,15 +112,21 @@ This service implements:
 Start PostgreSQL and Redis using Docker Compose (use platform docker-compose at repository root):
 
 ```bash
+
 # From repository root
+
 docker-compose up -d postgres redis
-```
+
+```text
 
 Or run PostgreSQL and Redis manually:
 
 ```bash
+
 # PostgreSQL
+
 docker run -d --name point-postgres \
+
   -e POSTGRES_DB=pointdb \
   -e POSTGRES_USER=pointuser \
   -e POSTGRES_PASSWORD=pointpass \
@@ -117,20 +134,27 @@ docker run -d --name point-postgres \
   postgres:16
 
 # Redis
+
 docker run -d --name point-redis \
+
   -p 6379:6379 \
   redis:7.2
-```
+
+```text
 
 ### Build and Run
 
 ```bash
+
 # Build the service
+
 ../../mvnw clean package -pl :point-service -am
 
 # Run the service
+
 ../../mvnw spring-boot:run -pl projects/06-point-service
-```
+
+```text
 
 The service will start on port 8086 by default.
 
@@ -148,12 +172,16 @@ The service will start on port 8086 by default.
 ### Running Tests
 
 ```bash
+
 # Run all tests
+
 ../../mvnw test -pl :point-service
 
 # Run with coverage
+
 ../../mvnw verify -pl :point-service
-```
+
+```text
 
 ## API Examples
 
@@ -161,9 +189,11 @@ The service will start on port 8086 by default.
 
 ```bash
 curl http://localhost:8086/api/v1/loyalty/customers/01H3K4N5M6P7Q8R9S0T1U2V3W4/balance
-```
+
+```text
 
 Response:
+
 ```json
 {
   "customerId": "01H3K4N5M6P7Q8R9S0T1U2V3W4",
@@ -172,40 +202,47 @@ Response:
   "tier": "SILVER",
   "updatedAt": "2025-10-16T10:30:00Z"
 }
-```
+
+```text
 
 ### Accrue Points (Admin)
 
 ```bash
 curl -X POST http://localhost:8086/api/v1/loyalty/customers/01H3K4N5M6P7Q8R9S0T1U2V3W4/accruals \
+
   -H "Content-Type: application/json" \
-  -H "X-Performed-By: admin@skishop.com" \
+  -H "X-Performed-By: <admin@skishop.com>" \
   -d '{
     "points": 500,
     "reason": "Purchase bonus",
     "referenceId": "ORDER-12345"
   }'
-```
+
+```text
 
 ### Get Journal Entries
 
 ```bash
 curl "http://localhost:8086/api/v1/loyalty/customers/01H3K4N5M6P7Q8R9S0T1U2V3W4/journal?page=0&size=20"
-```
+
+```text
 
 ### Reserve Points for Redemption (Phase 2)
 
 ```bash
 curl -X POST http://localhost:8086/api/v1/loyalty/customers/01H3K4N5M6P7Q8R9S0T1U2V3W4/redemptions \
+
   -H "Content-Type: application/json" \
   -d '{
     "points": 300,
     "cartId": "CART-789",
     "ttlSeconds": 1800
   }'
-```
+
+```text
 
 Response:
+
 ```json
 {
   "reservationId": "01h3k4n5m6p7q8r9s0t1u2v3w5",
@@ -213,32 +250,40 @@ Response:
   "points": 300,
   "expiresAt": "2025-10-16T14:30:00Z"
 }
-```
+
+```text
 
 ### Cancel Reservation (Phase 2)
 
 ```bash
 curl -X DELETE "http://localhost:8086/api/v1/loyalty/redemptions/01h3k4n5m6p7q8r9s0t1u2v3w5?reason=User%20cancelled"
-```
+
+```text
 
 ## Database Schema
 
 ### points_balance
+
 Stores current point balance and tier for each customer with optimistic locking.
 
 ### points_journal
+
 Immutable ledger of all point transactions (accruals, deductions, reversals).
 
 ### points_reservation (Phase 2)
+
 Tracks point reservations during checkout with expiration and status lifecycle.
 
 ### tier_progress (Phase 3)
+
 Stores customer tier levels and spend metrics with annual tracking.
 
 ### points_expiration (Phase 3)
+
 Schedules point expirations with notification and processing lifecycle.
 
 ### outbox_event
+
 Transactional outbox for publishing events to Azure Service Bus.
 
 ## Implementation Phases
@@ -255,7 +300,7 @@ See [06-Point-Service-PLAN.md](../../imple-plan/06-Point-Service-PLAN.md) for th
 
 This service follows the layered architecture pattern:
 
-```
+```text
 Controller Layer (REST API)
     ↓
 Application Service Layer (Business Orchestration)
@@ -265,7 +310,8 @@ Domain Service Layer (Business Logic)
 Repository Layer (Data Access)
     ↓
 Database (PostgreSQL)
-```
+
+```text
 
 Events are published through the Transactional Outbox pattern to ensure consistency.
 

@@ -19,6 +19,7 @@ Payment Cart Service manages shopping cart lifecycle, checkout orchestration, an
 ## Overview
 
 This service is responsible for:
+
 - Shopping cart CRUD operations
 - Cart lifecycle management (creation, updates, checkout, abandonment)
 - Multi-tender payment allocation (loyalty points, gift cards, credit cards)
@@ -32,6 +33,7 @@ This service is responsible for:
 ## Architecture
 
 The service follows a layered architecture:
+
 - **Domain Layer**: Cart aggregates, entities, and value objects
 - **Repository Layer**: JPA repositories for data persistence
 - **Service Layer**: Business logic and orchestration
@@ -61,11 +63,14 @@ The service follows a layered architecture:
 ### Local Development
 
 1. **Start dependencies** (PostgreSQL and Redis):
+
    ```bash
    docker compose up -d postgres redis
-   ```
+
+```text
 
 2. **Configure environment variables**:
+
    ```bash
    export DATABASE_HOST=localhost
    export DATABASE_PORT=5432
@@ -74,18 +79,23 @@ The service follows a layered architecture:
    export DATABASE_PASSWORD=cartpass
    export REDIS_HOST=localhost
    export REDIS_PORT=6379
-   ```
+
+```text
 
 3. **Build the service**:
+
    ```bash
    cd /home/runner/work/Spec-Driven-Dev/Spec-Driven-Dev
    ./mvnw clean package -pl :payment-cart-service
-   ```
+
+```text
 
 4. **Run the service**:
+
    ```bash
    ./mvnw spring-boot:run -pl projects/05-payment-cart-service
-   ```
+
+```text
 
 5. **Access the API**:
    - Swagger UI: http://localhost:8083/swagger-ui.html
@@ -96,7 +106,8 @@ The service follows a layered architecture:
 
 ```bash
 ./mvnw test -pl :payment-cart-service
-```
+
+```text
 
 ## API Endpoints
 
@@ -121,18 +132,21 @@ The service follows a layered architecture:
 
 ```bash
 curl -X POST http://localhost:8083/api/v1/carts \
+
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: unique-key-123" \
   -d '{
     "channel": "WEB",
     "userId": "user-123"
   }'
-```
+
+```text
 
 ### Example: Add Item to Cart
 
 ```bash
 curl -X POST http://localhost:8083/api/v1/carts/{cartId}/items \
+
   -H "Content-Type: application/json" \
   -d '{
     "sku": "SKI-001",
@@ -142,7 +156,8 @@ curl -X POST http://localhost:8083/api/v1/carts/{cartId}/items \
       "color": "Blue"
     }
   }'
-```
+
+```text
 
 ## Database Schema
 
@@ -182,6 +197,7 @@ Key configuration properties in `application.yml`:
 ## Development Roadmap
 
 ### Phase 1: Platform Bootstrap & Core Cart Foundation ✓
+
 - [x] Project structure and Maven configuration
 - [x] Core domain entities (Cart, CartLine, CartCoupon, CartPayment)
 - [x] JPA repositories
@@ -190,6 +206,7 @@ Key configuration properties in `application.yml`:
 - [x] Outbox event foundation
 
 ### Phase 2: Checkout Orchestration & Partner Integrations ✓
+
 - [x] Checkout saga orchestration service
 - [x] Outbox dispatcher with scheduled polling
 - [x] Payment authorization (placeholder)
@@ -200,6 +217,7 @@ Key configuration properties in `application.yml`:
 - [x] 20 unit tests passing (12 cart + 8 checkout)
 
 ### Phase 3: Multi-Tender, Express Checkout & Recovery Tooling ✓
+
 - [x] Multi-tender payment allocation support
 - [x] Payment domain service for split payments
 - [x] Loyalty points, gift card, and credit card allocations
@@ -210,6 +228,7 @@ Key configuration properties in `application.yml`:
 - [x] Cart metadata extensions (fraud score, express checkout flags)
 
 ### Phase 4: Resilience, Observability & Chaos Readiness ✓
+
 - [x] Resilience4j patterns (circuit breaker, retry, bulkhead, time limiter)
 - [x] Custom metrics with Micrometer (25+ domain KPIs)
 - [x] Structured JSON logging with Logstash encoder
@@ -220,6 +239,7 @@ Key configuration properties in `application.yml`:
 - [x] Observability configuration with OpenTelemetry
 
 ### Phase 5: Production Hardening, Compliance & Release ✓
+
 - [x] Load testing framework (K6 scripts for 1.5x peak traffic)
 - [x] Security and PCI compliance documentation (SAQ A-EP)
 - [x] Disaster recovery playbooks (RTO/RPO defined)
@@ -232,11 +252,13 @@ Key configuration properties in `application.yml`:
 ## References
 
 ### Design Documents
+
 - [Payment Cart Service Specification](../../design-docs/05-Payment-Cart-Service.md)
 - [Five-Phase Implementation Plan](../../imple-plan/05-Payment-Cart-Service-PLAN.md)
 - [Ski Shop Platform Overview](../../design-docs/ski-shop-spec.md)
 
 ### Phase Completion Summaries
+
 - [Phase 1: Platform Bootstrap & Core Cart Foundation](./docs/phase1-readiness-checklist.md)
 - [Phase 2: Checkout Orchestration & Partner Integrations](./docs/phase2-completion-summary.md)
 - [Phase 3: Multi-Tender, Express Checkout & Recovery Tooling](./docs/phase3-completion-summary.md)
@@ -244,12 +266,14 @@ Key configuration properties in `application.yml`:
 - [Phase 5: Production Hardening, Compliance & Release](./docs/phase5-completion-summary.md)
 
 ### Operational Documentation
+
 - [Payment Gateway Degradation Runbook](./docs/runbooks/payment-gateway-degradation.md)
 - [Disaster Recovery Playbook](./docs/runbooks/disaster-recovery.md)
 - [Progressive Rollout Strategy](./docs/progressive-rollout-strategy.md)
 - [PCI-DSS Compliance Documentation](./docs/compliance/pci-dss-compliance.md)
 
 ### Observability & Deployment
+
 - [Grafana Dashboard](./observability/dashboards/cart-service-overview.json)
 - [Prometheus Alerting Rules](./observability/alerts/cart-service-alerts.yml)
 - [Production Deployment Configuration](./deployment/production-deployment.yaml)

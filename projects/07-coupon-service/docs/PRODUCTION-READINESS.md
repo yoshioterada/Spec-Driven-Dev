@@ -20,6 +20,7 @@
 ## Functional Requirements
 
 ### Core Features
+
 - [x] Campaign management (create, activate, deactivate)
 - [x] Coupon issuance with unique code generation
 - [x] Customer assignment workflow
@@ -32,6 +33,7 @@
 - [x] Admin APIs for cache management
 
 ### Integration Points
+
 - [x] Transactional outbox for event publishing
 - [x] Cart.CheckedOut event consumer
 - [x] Order.Canceled event consumer
@@ -42,6 +44,7 @@
 ## Non-Functional Requirements
 
 ### Performance
+
 - [x] Validation endpoint: Target p95 < 1.2s *(instrumented, production validation pending)*
 - [x] Issuance endpoint: Target p95 < 2s *(instrumented, production validation pending)*
 - [x] Redemption endpoint: Target p95 < 1.5s *(instrumented, production validation pending)*
@@ -50,6 +53,7 @@
 - [ ] Load test at 1.5x peak capacity *(requires production-like environment)*
 
 ### Scalability
+
 - [x] Stateless service design (horizontal scaling ready)
 - [x] Database connection pooling (HikariCP)
 - [x] Redis caching for rate limiting
@@ -57,6 +61,7 @@
 - [ ] Capacity planning documented *(pending traffic projections)*
 
 ### Reliability
+
 - [x] Circuit breakers configured (ServiceBus, Redis, Drools)
 - [x] Retry policies with exponential backoff
 - [x] Bulkhead isolation for critical operations
@@ -67,6 +72,7 @@
 - [ ] Chaos engineering validated *(deferred to post-launch)*
 
 ### Security
+
 - [x] OAuth2/JWT authentication implemented
 - [x] RBAC foundation (roles claim mapping)
 - [x] SHA-256 coupon code hashing
@@ -78,6 +84,7 @@
 - [ ] SOX/GDPR compliance validation *(requires legal review)*
 
 ### Observability
+
 - [x] Structured JSON logging (Logstash format)
 - [x] Micrometer metrics with Prometheus export
 - [x] OpenTelemetry tracing ready
@@ -92,6 +99,7 @@
 ## Infrastructure Dependencies
 
 ### Azure Services (Ready)
+
 - [x] Azure Database for PostgreSQL (schema DDL ready)
 - [x] Azure Redis Cache (configuration ready)
 - [x] Azure Service Bus (topic/subscription design ready)
@@ -100,6 +108,7 @@
 - [x] Azure Monitor (metrics export configured)
 
 ### Kubernetes Configuration (Ready)
+
 - [x] Deployment manifests
 - [x] Service definitions
 - [x] ConfigMaps for non-secret config
@@ -108,6 +117,7 @@
 - [x] HPA (Horizontal Pod Autoscaler) guidelines
 
 ### Pending Production Setup
+
 - [ ] AKS cluster provisioned
 - [ ] PostgreSQL database created and migrations applied
 - [ ] Redis cache instance created
@@ -120,6 +130,7 @@
 ## Operational Readiness
 
 ### Documentation
+
 - [x] README with service overview
 - [x] API documentation (OpenAPI/Swagger)
 - [x] Deployment guide with rollout strategy
@@ -131,6 +142,7 @@
 - [x] Architecture decision records (in design docs)
 
 ### Monitoring & Alerting
+
 - [x] Alert definitions documented:
   - [x] High validation latency (p95 > 1.2s for 5min)
   - [x] Outbox backlog growth (> 100 for 10min)
@@ -142,6 +154,7 @@
 - [ ] Slack notifications configured
 
 ### Disaster Recovery
+
 - [x] Database backup strategy defined (PostgreSQL PITR)
 - [x] Redis persistence configuration documented
 - [x] Rollback procedures documented
@@ -150,6 +163,7 @@
 - [ ] Recovery Point Objective (RPO): < 15 minutes *(target)*
 
 ### Testing
+
 - [x] Unit tests (context loading verified)
 - [x] Integration tests (basic flow validated)
 - [x] Contract tests (OpenAPI schema validated)
@@ -160,12 +174,14 @@
 ## Risk Assessment
 
 ### High Risks (Mitigation Required)
+
 | Risk | Impact | Probability | Mitigation | Owner | Status |
 |------|--------|-------------|------------|-------|--------|
 | Test configuration for Redis/Cache | Medium | High | Fix test mocks in Phase 5 | Dev Team | ⚠️ In Progress |
 | Untested at production scale | High | Medium | Run load tests post-deployment | Platform Team | 📋 Planned |
 
 ### Medium Risks (Monitored)
+
 | Risk | Impact | Probability | Mitigation | Owner | Status |
 |------|--------|-------------|------------|-------|--------|
 | Service Bus throttling under peak load | Medium | Low | Circuit breaker + retry configured | Platform Team | ✅ Mitigated |
@@ -173,6 +189,7 @@
 | Coupon code enumeration attacks | Medium | Medium | Rate limiting + monitoring | Security Team | ✅ Mitigated |
 
 ### Low Risks (Accepted)
+
 | Risk | Impact | Probability | Notes |
 |------|--------|-------------|-------|
 | Redis cache miss storm | Low | Low | Falls back to database; acceptable latency impact |
@@ -181,6 +198,7 @@
 ## Compliance & Governance
 
 ### Security Review
+
 - [x] Code review completed
 - [x] Dependency security scan (OWASP checks integrated)
 - [ ] SAST (Static Application Security Testing) *(CI/CD integration pending)*
@@ -188,12 +206,14 @@
 - [ ] Threat modeling session *(requires security team)*
 
 ### Data Protection
+
 - [x] PII minimization (hashed identifiers in logs)
 - [x] Data retention policy defined (audit logs 90 days)
 - [x] GDPR right-to-be-forgotten support (customer data deletion via admin API)
 - [ ] Privacy impact assessment *(requires legal review)*
 
 ### Compliance Certifications
+
 - [ ] SOX controls validation *(requires audit team)*
 - [ ] PCI-DSS relevance assessment *(no card data handled directly)*
 - [ ] ISO 27001 alignment *(organization-level)*
@@ -211,6 +231,7 @@
 | Compliance Team | Compliance approval | ⏳ Pending | TBD | Requires legal review |
 
 ### Launch Criteria Met
+
 - [x] All functional requirements implemented
 - [x] Non-functional requirements addressed (with noted production validations pending)
 - [x] Documentation complete
@@ -224,26 +245,31 @@
 ## Progressive Rollout Plan
 
 ### Stage 1: Canary (1% traffic, 2 hours)
+
 - Validation metrics within SLOs
 - No increase in error rates
 - Downstream services functioning normally
 
 ### Stage 2: 10% traffic (4 hours)
+
 - End-to-end integration validated
 - Budget enforcement under real load verified
 - Event consumers processing successfully
 
 ### Stage 3: 25% traffic (6 hours)
+
 - Performance metrics stable
 - No anomalies in fraud detection
 - Cache hit ratios optimal
 
 ### Stage 4: 50% traffic (12 hours)
+
 - Full redemption flow validated at scale
 - Scheduled jobs executing successfully
 - Outbox processing keeping up
 
 ### Stage 5: 100% traffic (General Availability)
+
 - All metrics green for 24 hours
 - No SEV incidents
 - Analytics reconciliation variance < 0.5%
@@ -251,12 +277,14 @@
 ## Post-Launch Activities
 
 ### Week 1
+
 - [ ] Monitor metrics 24/7
 - [ ] Daily stand-ups to review incidents
 - [ ] Fine-tune alert thresholds based on actual traffic
 - [ ] Address any performance bottlenecks
 
 ### Month 1
+
 - [ ] Complete load testing at 1.5x peak
 - [ ] Run first disaster recovery drill
 - [ ] Chaos engineering validation
@@ -264,6 +292,7 @@
 - [ ] Gather feedback from support team
 
 ### Quarter 1
+
 - [ ] Review and optimize database indexes
 - [ ] Analyze and improve cache hit ratios
 - [ ] Conduct architecture review
@@ -276,6 +305,7 @@
 The Coupon Service has successfully completed all five implementation phases and is functionally ready for production. All core features are implemented, tested, and documented. Resilience patterns, observability, and security controls are in place.
 
 **Key Dependencies for Launch**:
+
 1. Azure infrastructure provisioning (PostgreSQL, Redis, Service Bus, AKS)
 2. Test configuration refinement for CI/CD pipeline
 3. Stakeholder approvals (Security, Operations, Compliance)
@@ -283,6 +313,7 @@ The Coupon Service has successfully completed all five implementation phases and
 **Risk Level**: **LOW-MEDIUM** - Standard deployment risks for new microservice. All high risks have mitigations in place. No blockers identified.
 
 **Next Steps**:
+
 1. Provision Azure infrastructure per deployment guide
 2. Execute infrastructure setup scripts
 3. Deploy to staging environment for final validation

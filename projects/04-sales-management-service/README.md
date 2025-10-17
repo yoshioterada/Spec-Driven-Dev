@@ -79,13 +79,15 @@ Body:
     }
   ]
 }
-```
+
+```text
 
 ### Get Order Timeline
 
 ```http
 GET /api/v1/orders/{orderId}/timeline
-```
+
+```text
 
 Returns the complete audit history of order state transitions.
 
@@ -93,7 +95,8 @@ Returns the complete audit history of order state transitions.
 
 ```http
 GET /api/v1/shipments/order/{orderId}
-```
+
+```text
 
 Returns all shipments for an order with tracking details.
 
@@ -102,7 +105,8 @@ Returns all shipments for an order with tracking details.
 ```http
 GET /api/v1/procurement-tasks
 GET /api/v1/procurement-tasks/order/{orderId}
-```
+
+```text
 
 Returns pending procurement tasks or tasks for a specific order.
 
@@ -131,13 +135,15 @@ Returns pending procurement tasks or tasks for a specific order.
 
 ```bash
 docker-compose up -d postgres redis
-```
+
+```text
 
 1. Run the service:
 
 ```bash
 ../../mvnw spring-boot:run
-```
+
+```text
 
 ### Testing
 
@@ -145,7 +151,8 @@ Run tests:
 
 ```bash
 ../../mvnw test
-```
+
+```text
 
 ## Configuration
 
@@ -228,15 +235,18 @@ See `docs/SPEC_COMPLIANCE_IMPROVEMENTS.md` for detailed implementation notes.
 Key environment variables:
 
 ### Database
+
 - `SPRING_DATASOURCE_URL`: PostgreSQL connection URL
 - `SPRING_DATASOURCE_USERNAME`: Database username
 - `SPRING_DATASOURCE_PASSWORD`: Database password
 
 ### Redis
+
 - `SPRING_REDIS_HOST`: Redis host (default: localhost)
 - `SPRING_REDIS_PORT`: Redis port (default: 6379)
 
 ### Azure Service Bus
+
 - `AZURE_SERVICEBUS_CONNECTION_STRING`: Connection string (local dev)
 - `AZURE_SERVICEBUS_NAMESPACE`: Namespace (production with Managed Identity)
 - `AZURE_SERVICEBUS_TOPIC_ORDER`: Order topic name (default: domain.order.v1)

@@ -229,7 +229,7 @@ Use the script `ops/messaging/replay-dlq.sh` for consistent DLQ inspection and r
    - Heartbeat miss >2 intervals pages Application SRE.
    - Failures create SEV2 incident referencing synthetic probe ID.
 
-   ## Service Bus Chaos Playbook
+## Service Bus Chaos Playbook
 
    1. **Objective**
       - Validate outbox resilience and alerting when the Azure Service Bus namespace becomes unavailable.
