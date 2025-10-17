@@ -108,9 +108,13 @@ public class PointsBalance {
         this.createdAt = createdAt;
     }
 
+    /**
+     * Accrues points to the available balance. Negative values are allowed for reversal.
+     * Throws IllegalStateException if the operation would result in a negative balance.
+     */
     public void accruePoints(Long points) {
-        if (points < 0) {
-            throw new IllegalArgumentException("Points to accrue must be non-negative");
+        if (this.availablePoints + points < 0) {
+            throw new IllegalStateException("Accrual would result in negative available points");
         }
         this.availablePoints += points;
     }
