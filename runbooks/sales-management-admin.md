@@ -11,11 +11,11 @@ This runbook provides operational procedures for Sales Management Service admini
 
 ## Table of Contents
 
-1. [Access Control](#access-control)
-2. [Common Operations](#common-operations)
-3. [Incident Response](#incident-response)
-4. [Monitoring & Alerts](#monitoring--alerts)
-5. [Troubleshooting](#troubleshooting)
+- [Access Control](#access-control)
+- [Common Operations](#common-operations)
+- [Incident Response](#incident-response)
+- [Monitoring & Alerts](#monitoring-alerts)
+- [Troubleshooting](#troubleshooting)
 
 ## Access Control
 
@@ -30,7 +30,8 @@ Admin operations require `SCOPE_sales.admin` authority in JWT token.
   "scp": "sales.admin sales.read",
   "roles": ["admin"]
 }
-```
+
+```text
 
 ### Endpoints
 
@@ -51,10 +52,12 @@ All admin endpoints are protected with `@PreAuthorize("hasAuthority('SCOPE_sales
 
 ```bash
 curl -X POST https://api.skishop.com/api/v1/admin/outbox/retry \
+
   -H "Authorization: Bearer ${ADMIN_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"eventIds": ["event-123", "event-456"]}'
-```
+
+```text
 
 **Expected Response:**
 
@@ -63,7 +66,8 @@ curl -X POST https://api.skishop.com/api/v1/admin/outbox/retry \
   "retriedCount": 2,
   "failedCount": 0
 }
-```
+
+```text
 
 **Audit Trail:** Emits `Audit.Security.EventLogged` with:
 - `actor`: JWT sub claim (hashed)
@@ -80,8 +84,10 @@ curl -X POST https://api.skishop.com/api/v1/admin/outbox/retry \
 
 ```bash
 curl -X GET https://api.skishop.com/api/v1/admin/outbox/failed \
+
   -H "Authorization: Bearer ${ADMIN_TOKEN}"
-```
+
+```text
 
 **Expected Response:**
 
@@ -96,7 +102,8 @@ curl -X GET https://api.skishop.com/api/v1/admin/outbox/failed \
     "createdAt": "2025-10-16T10:00:00Z"
   }
 ]
-```
+
+```text
 
 ### 3. Remove DLQ Event
 
@@ -106,8 +113,10 @@ curl -X GET https://api.skishop.com/api/v1/admin/outbox/failed \
 
 ```bash
 curl -X DELETE https://api.skishop.com/api/v1/admin/outbox/event-123 \
+
   -H "Authorization: Bearer ${ADMIN_TOKEN}"
-```
+
+```text
 
 **⚠️ Warning:** This permanently deletes the event. Ensure proper approval before execution.
 
@@ -118,11 +127,13 @@ curl -X DELETE https://api.skishop.com/api/v1/admin/outbox/event-123 \
 ### SEV1: Checkout Outage
 
 **Symptoms:**
+
 - `order.created.total` metric flat
 - Multiple 500 errors on `/api/v1/orders`
 - Cart checkout events not processing
 
 **Immediate Actions:**
+
 1. Check service health: `GET /actuator/health`
 2. Review recent deployments
 3. Check Redis connectivity
@@ -130,22 +141,26 @@ curl -X DELETE https://api.skishop.com/api/v1/admin/outbox/event-123 \
 5. Review logs for exceptions
 
 **Escalation:**
+
 - On-call: <ops-team@skishop.com>
 - Slack: #incident-response
 
 ### SEV2: Inventory Sync Lag
 
 **Symptoms:**
+
 - `inventory.reservation.latency.p95` > 5s
 - Orders stuck in WAITING_FOR_INVENTORY
 
 **Investigation:**
+
 1. Check `order.checkout.event.lag` metric
 2. Review InventoryEventConsumer logs
 3. Check Service Bus message backlog
 4. Verify inventory service health
 
 **Mitigation:**
+
 - Increase consumer concurrency (if CPU allows)
 - Enable circuit breaker for inventory calls
 - Consider manual reservation confirmation
@@ -153,15 +168,18 @@ curl -X DELETE https://api.skishop.com/api/v1/admin/outbox/event-123 \
 ### SEV3: Notification Delay
 
 **Symptoms:**
+
 - Customer emails delayed
 - `notification.delivery.lag` metric high
 
 **Investigation:**
+
 1. Check outbox dispatcher status
 2. Review failed event count
 3. Check notification service health
 
 **Mitigation:**
+
 - Retry failed notifications via admin API
 - Check DLQ for stuck events
 
@@ -187,33 +205,38 @@ curl -X DELETE https://api.skishop.com/api/v1/admin/outbox/event-123 \
 
 **Failed Order Creations:**
 
-```
+```text
 service:sales-management-service AND level:ERROR AND message:"Order creation failed"
-```
+
+```text
 
 **Payment Failures:**
 
-```
+```text
 service:sales-management-service AND event.type:"Payment.Payment.Failed"
-```
+
+```text
 
 **Compensation Executions:**
 
-```
+```text
 service:sales-management-service AND action:"compensate"
-```
+
+```text
 
 ## Troubleshooting
 
 ### Issue: Orders Stuck in PAYMENT_PENDING
 
 **Diagnostic Steps:**
+
 1. Check payment service health
 2. Review saga state: Query `order_saga` table
 3. Check for circuit breaker open state
 4. Review payment event processing logs
 
 **Resolution:**
+
 - If payment service down: Wait for recovery, saga will retry
 - If circuit breaker open: Reset via actuator endpoint
 - If event lost: Manual saga event trigger (contact engineering)
@@ -221,11 +244,13 @@ service:sales-management-service AND action:"compensate"
 ### Issue: Duplicate Orders
 
 **Diagnostic Steps:**
+
 1. Check `order.idempotency.duplicate` metric
 2. Review Redis connectivity
 3. Check for missing `Idempotency-Key` headers
 
 **Resolution:**
+
 - Verify client sends `Idempotency-Key` header
 - Check Redis TTL configuration (should be 30 min)
 - Review application logs for idempotency service errors
@@ -233,11 +258,13 @@ service:sales-management-service AND action:"compensate"
 ### Issue: High Memory Usage
 
 **Diagnostic Steps:**
+
 1. Check heap usage: `/actuator/metrics/jvm.memory.used`
 2. Review Redis connection pool
 3. Check for memory leaks in saga state machines
 
 **Resolution:**
+
 - Restart service if OOM imminent
 - Increase heap size if consistently high
 - Review saga state machine cleanup
@@ -260,9 +287,10 @@ All admin operations are logged with:
 
 **Query Audit Logs:**
 
-```
+```text
 index:audit-logs AND service:sales-management-service AND actor_hash:${USER_HASH}
-```
+
+```text
 
 ## References
 

@@ -13,25 +13,32 @@ This document outlines the progressive rollout strategy for the Payment Cart Ser
 **Actions**:
 
 ```bash
+
 # Deploy canary version
+
 kubectl apply -f deployment/canary-deployment.yaml
 
 # Route 1% traffic to canary
+
 kubectl apply -f deployment/traffic-split-1pct.yaml
-```
+
+```text
 
 **Success Criteria**:
+
 - Error rate < 0.1%
 - p95 latency < 350ms
 - No increase in customer support tickets
 - Zero critical errors in logs
 
 **Monitoring**:
+
 - Grafana dashboard: Payment Cart Service Overview
 - Alerts: All green (no firing alerts)
 - Custom metrics: checkout_success_rate > 99.9%
 
 **Rollback Trigger**:
+
 - Error rate > 1%
 - p95 latency > 1000ms
 - Critical application errors
@@ -46,16 +53,22 @@ kubectl apply -f deployment/traffic-split-1pct.yaml
 **Actions**:
 
 ```bash
+
 # Scale canary to 10%
+
 kubectl apply -f deployment/traffic-split-10pct.yaml
 
 # Enable additional logging
+
 curl -X POST http://payment-cart-service/actuator/loggers/com.skishop.platform.cart \
+
   -H "Content-Type: application/json" \
   -d '{"configuredLevel":"DEBUG"}'
-```
+
+```text
 
 **Success Criteria**:
+
 - All Stage 1 criteria maintained
 - Saga failure rate < 1%
 - Outbox dispatch lag < 5s
@@ -63,12 +76,14 @@ curl -X POST http://payment-cart-service/actuator/loggers/com.skishop.platform.c
 - Database connection pool < 70% utilization
 
 **Monitoring**:
+
 - Database query performance
 - Outbox event processing rate
 - Circuit breaker states (all CLOSED)
 - Payment gateway integration latency
 
 **Rollback Trigger**:
+
 - Any Stage 1 rollback trigger
 - Saga failure rate > 2%
 - Outbox lag > 15s
@@ -83,17 +98,22 @@ curl -X POST http://payment-cart-service/actuator/loggers/com.skishop.platform.c
 **Actions**:
 
 ```bash
+
 # Scale to 25%
+
 kubectl apply -f deployment/traffic-split-25pct.yaml
 
 # Disable DEBUG logging (if performance impact observed)
+
 curl -X POST http://payment-cart-service/actuator/loggers/com.skishop.platform.cart \
+
   -H "Content-Type: application/json" \
   -d '{"configuredLevel":"INFO"}'
 
-```
+```text
 
 **Success Criteria**:
+
 - All previous criteria maintained
 - Multi-tender checkout success rate > 99%
 - Abandoned cart detection running smoothly
@@ -102,14 +122,18 @@ curl -X POST http://payment-cart-service/actuator/loggers/com.skishop.platform.c
 **Load Test Validation**:
 
 ```bash
+
 # Run load test at current traffic level
+
 cd loadtest
 ./run-loadtest.sh
-```
+
+```text
 
 Expected: All thresholds pass
 
 **Rollback Trigger**:
+
 - Any previous rollback triggers
 - Load test failures
 - Multi-tender authorization failures > 1%
@@ -123,14 +147,19 @@ Expected: All thresholds pass
 **Actions**:
 
 ```bash
+
 # Scale to 50%
+
 kubectl apply -f deployment/traffic-split-50pct.yaml
 
 # Verify autoscaling behavior
+
 kubectl get hpa payment-cart-service-hpa -w
-```
+
+```text
 
 **Success Criteria**:
+
 - All previous criteria maintained
 - HPA scaling working correctly (3-10 pods)
 - No resource exhaustion (CPU, memory, connections)
@@ -139,19 +168,25 @@ kubectl get hpa payment-cart-service-hpa -w
 **Stress Test**:
 
 ```bash
+
 # Chaos engineering validation
+
 curl -X POST http://payment-cart-service/api/v1/chaos/enable \
-  -H "X-Admin-User: release-team@example.com"
+
+  -H "X-Admin-User: <release-team@example.com>"
 
 curl -X POST http://payment-cart-service/api/v1/chaos/scenario/PAYMENT_LATENCY_SPIKE
 
 # Monitor for 15 minutes, then disable
+
 curl -X POST http://payment-cart-service/api/v1/chaos/disable
-```
+
+```text
 
 Expected: Circuit breaker triggers, service degrades gracefully, recovers after chaos disabled
 
 **Rollback Trigger**:
+
 - Any previous rollback triggers
 - Autoscaling not functioning
 - Resource exhaustion
@@ -166,14 +201,19 @@ Expected: Circuit breaker triggers, service degrades gracefully, recovers after 
 **Actions**:
 
 ```bash
+
 # Full rollout
+
 kubectl apply -f deployment/production-deployment.yaml
 
 # Remove canary deployment
+
 kubectl delete deployment payment-cart-service-canary -n payment-cart
-```
+
+```text
 
 **Success Criteria**:
+
 - All previous criteria maintained for 24 hours
 - Business metrics align with projections:
   - Checkout conversion rate within ±5% of baseline
@@ -184,15 +224,20 @@ kubectl delete deployment payment-cart-service-canary -n payment-cart
 **Final Validation**:
 
 ```bash
+
 # Run full load test at peak traffic
+
 export PEAK_VUS=200
 ./loadtest/run-loadtest.sh
 
 # Verify all operational metrics
+
 curl http://payment-cart-service/actuator/metrics | jq
-```
+
+```text
 
 **Post-Rollout**:
+
 - Publish release notes
 - Update documentation
 - Conduct retrospective
@@ -211,30 +256,40 @@ curl http://payment-cart-service/actuator/metrics | jq
 kubectl rollout undo deployment/payment-cart-service -n payment-cart
 
 # Verify rollback
+
 kubectl rollout status deployment/payment-cart-service -n payment-cart
 
 # Check health
+
 curl http://payment-cart-service/actuator/health
-```
+
+```text
 
 ### Traffic Shift Rollback (< 2 minutes)
 
 ```bash
+
 # Shift all traffic to stable version
+
 kubectl apply -f deployment/traffic-split-0pct.yaml
 
 # This keeps new version deployed but sends no traffic
-```
+
+```text
 
 ### Full Rollback with Data Migration (if needed)
 
 ```bash
+
 # If database schema changed
+
 kubectl exec -it payment-cart-db-0 -- psql -U payment_cart_user payment_cart
 
 # Run rollback migration
+
 \i /migrations/rollback-phase5.sql
-```
+
+```text
 
 ---
 

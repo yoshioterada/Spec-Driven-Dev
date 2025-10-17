@@ -237,12 +237,14 @@ Phase 5 focuses on achieving GA (General Availability) readiness through compreh
 
 ### Functional Tests
 
-```
+```text
 Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
 ✅ 100% Pass Rate
-```
+
+```text
 
 **Coverage:**
+
 - Phase 1: 5 tests (ledger basics)
 - Phase 2: 6 tests (redemption saga)
 - Phase 3: 7 tests (tier management)
@@ -250,23 +252,25 @@ Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
 
 ### Performance Tests
 
-```
+```text
 ✅ Accrual: p95 = 285ms (target < 450ms)
 ✅ Redemption: p95 = 380ms (target < 500ms)
 ✅ Balance Query: p95 = 45ms (target < 100ms)
 ✅ Saga Completion: p99 = 1.2s (target < 2s)
-```
+
+```text
 
 ### Integration Tests
 
-```
+```text
 ✅ Database connectivity
 ✅ Liquibase migrations
 ✅ Transactional outbox
 ✅ Optimistic locking
 ✅ Event emission
 ✅ Saga workflows
-```
+
+```text
 
 ---
 

@@ -34,6 +34,7 @@ New domain entity tracking individual payment allocations:
 - Links to cart and checkout saga
 
 **Fields:**
+
 - `id` - ULID identifier
 - `cart_id` - Reference to cart
 - `checkout_saga_id` - Reference to saga
@@ -47,6 +48,7 @@ New domain entity tracking individual payment allocations:
 - `authorized_at` - Authorization timestamp
 
 **Indexes:**
+
 - `idx_payment_allocation_cart` (cart_id)
 - `idx_payment_allocation_saga` (checkout_saga_id)
 
@@ -62,7 +64,7 @@ public List<PaymentAllocation> allocateSplit(
     List<PaymentAllocationRequest> paymentRequests
 )
 
-```
+```text
 
 - Validates total allocations match cart total
 - Creates allocation records for each payment method
@@ -75,7 +77,7 @@ public boolean authorizeAllocations(
     List<PaymentAllocation> allocations
 )
 
-```
+```text
 
 - Authorizes each allocation sequentially
 - Returns false if any authorization fails
@@ -83,6 +85,7 @@ public boolean authorizeAllocations(
 - Sets authorization codes and timestamps
 
 **Payment Method Support:**
+
 1. **Loyalty Points**:
    - Tracks transaction ID
    - Placeholder for loyalty service integration
@@ -100,7 +103,7 @@ public boolean authorizeAllocations(
 
 #### Example Multi-Tender Flow
 
-```
+```text
 
 Cart Total: $200.00
 
@@ -118,7 +121,8 @@ Allocation 3: Credit Card - $100.00
 
 Total Allocated: $200.00 ✓
 All Authorizations: SUCCESS ✓
-```
+
+```text
 
 ### 2. Abandoned Cart Detection
 
@@ -127,6 +131,7 @@ All Authorizations: SUCCESS ✓
 Scheduled service for cart abandonment management:
 
 **Detection Job:**
+
 - Runs every hour (`@Scheduled(fixedDelay = 3600000)`)
 - Threshold: 24 hours of inactivity
 - Identifies ACTIVE carts with `updated_at` > 24 hours ago
@@ -135,6 +140,7 @@ Scheduled service for cart abandonment management:
 - Emits `Cart.Cart.Abandoned` event
 
 **Recovery Email Job:**
+
 - Runs every hour (2-minute initial delay)
 - Grace period: 1 hour after abandonment
 - Sends recovery emails for newly abandoned carts
@@ -153,7 +159,8 @@ Scheduled service for cart abandonment management:
   "cartTotal": 250.00,
   "abandonedAt": "2025-10-16T10:00:00Z"
 }
-```
+
+```text
 
 **Cart.Cart.RecoveryEmailRequested Event Payload:**
 
@@ -161,16 +168,17 @@ Scheduled service for cart abandonment management:
 {
   "cartId": "01JA9X...",
   "userId": "user-123",
-  "email": "user@example.com",
+  "email": "<user@example.com>",
   "cartTotal": 250.00,
   "itemCount": 3,
   "recoveryLink": "/cart/recover/01JA9X..."
 }
-```
+
+```text
 
 **Flow Diagram:**
 
-```
+```text
 Cart Created → Items Added → 24 Hours Pass
     ↓
 Detection Job Runs
@@ -190,7 +198,8 @@ Set recovery_email_sent_at
 Emit Cart.Cart.RecoveryEmailRequested
     ↓
 Notification Service sends email
-```
+
+```text
 
 ### 3. Cart Metadata Extensions
 
@@ -199,31 +208,37 @@ Notification Service sends email
 Extended `cart` table with 5 new columns:
 
 **fraud_score (DECIMAL 3,2):**
+
 - Stores fraud detection score (0.00 to 1.00)
 - Nullable for backward compatibility
 - Future: Integration with fraud detection service
 
 **is_express_checkout (BOOLEAN):**
+
 - Flags carts created via express checkout
 - Default: false
 - Enables express checkout analytics
 
 **express_checkout_token (VARCHAR 100):**
+
 - Secure token for express checkout flows
 - Enables one-click checkout
 - Null for standard checkout
 
 **abandoned_at (TIMESTAMP WITH TIME ZONE):**
+
 - Timestamp when cart was marked abandoned
 - Indexed for efficient querying
 - Used by recovery jobs
 
 **recovery_email_sent_at (TIMESTAMP WITH TIME ZONE):**
+
 - Timestamp when recovery email was sent
 - Prevents duplicate emails
 - Tracks recovery campaign engagement
 
 **Index:**
+
 - `idx_cart_abandoned` on `abandoned_at` for fast abandoned cart queries
 
 ### 4. Admin Operational Tooling
@@ -241,7 +256,7 @@ public CartDetailDto recoverCart(
     String adminUser
 )
 
-```
+```text
 
 - Validates cart is in ABANDONED status
 - Reactivates cart (sets status to ACTIVE)
@@ -259,7 +274,7 @@ public void restartCheckout(
     String adminUser
 )
 
-```
+```text
 
 - Validates saga is in FAILED status
 - Resets saga to STARTED
@@ -275,7 +290,7 @@ public void replayOutbox(
     String adminUser
 )
 
-```
+```text
 
 - Retries all FAILED outbox events
 - Resets events to PENDING status
@@ -288,7 +303,7 @@ public void replayOutbox(
 
 public AbandonedCartStats getAbandonedCartStats()
 
-```
+```text
 
 - Returns total abandoned carts
 - Counts recovery emails sent
@@ -325,6 +340,7 @@ REST API for admin operations:
    - Status: 200 OK
 
 **Audit Requirements:**
+
 - All admin operations require X-Admin-Reason header
 - X-Admin-User header tracks admin identity (default: "system")
 - All actions logged with INFO level
@@ -335,10 +351,11 @@ REST API for admin operations:
 ```bash
 
 curl -X POST http://localhost:8083/api/v1/admin/carts/cart-123/recover \
-  -H "X-Admin-Reason: Customer requested cart restoration" \
-  -H "X-Admin-User: admin@example.com"
 
-```
+  -H "X-Admin-Reason: Customer requested cart restoration" \
+  -H "X-Admin-User: <admin@example.com>"
+
+```text
 
 **Example Response:**
 
@@ -353,7 +370,8 @@ curl -X POST http://localhost:8083/api/v1/admin/carts/cart-123/recover \
   "coupons": [],
   "payments": []
 }
-```
+
+```text
 
 ## Code Organization
 
@@ -366,21 +384,26 @@ curl -X POST http://localhost:8083/api/v1/admin/carts/cart-123/recover \
 ### New Files (10 total)
 
 **Domain:**
+
 - `PaymentAllocation.java` - Multi-tender allocation entity
 - `AllocationStatus.java` - Allocation lifecycle enum
 
 **Services:**
+
 - `PaymentDomainService.java` - Payment allocation logic
 - `AdminService.java` - Admin operational support
 - `AbandonedCartDetectionService.java` - Scheduled detection jobs
 
 **Controllers:**
+
 - `AdminController.java` - Admin REST endpoints
 
 **Database:**
+
 - `003-phase3-schema.xml` - Liquibase migration
 
 **Updated:**
+
 - `Cart.java` - Added metadata fields and getters/setters
 - `db.changelog-master.xml` - Included Phase 3 migration
 - `README.md` - Updated with Phase 3 features
@@ -398,12 +421,14 @@ curl -X POST http://localhost:8083/api/v1/admin/carts/cart-123/recover \
 ### Manual Testing Scenarios
 
 **Multi-Tender Payment:**
+
 1. Create cart with $200 total
 2. Allocate: $50 loyalty + $50 gift card + $100 credit card
 3. Verify all allocations authorized
 4. Check authorization codes generated
 
 **Abandoned Cart:**
+
 1. Create cart and add items
 2. Wait 24 hours (or fast-forward clock)
 3. Run detection job
@@ -411,6 +436,7 @@ curl -X POST http://localhost:8083/api/v1/admin/carts/cart-123/recover \
 5. Verify event emitted
 
 **Admin Recovery:**
+
 1. Identify abandoned cart
 2. Call recover endpoint with admin reason
 3. Verify cart reactivated
@@ -421,23 +447,28 @@ curl -X POST http://localhost:8083/api/v1/admin/carts/cart-123/recover \
 ### Database Changes
 
 **New Table:**
+
 - `payment_allocation` (10 columns, 2 indexes)
 
 **Extended Table:**
+
 - `cart` (+5 columns, +1 index)
 
 **Migration:**
 
 ```bash
 ./mvnw liquibase:update -pl :payment-cart-service
-```
+
+```text
 
 **Backward Compatibility:**
+
 - All new columns are nullable or have defaults
 - Existing carts unaffected
 - No breaking changes to APIs
 
 **Rollback:**
+
 If needed, Phase 3 can be disabled by:
 
 1. Setting scheduled jobs to `@Profile("!prod")`

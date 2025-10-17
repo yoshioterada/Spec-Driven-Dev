@@ -15,6 +15,7 @@ The Coupon Service manages the full lifecycle of promotional campaigns, includin
 ## Technology Stack
 
 - **Java 21** with **Spring Boot 3.5.6**
+
 - **PostgreSQL 16** for persistence
 - **Redis 7.2** for caching and rate limiting
 - **Drools 8** for rule engine
@@ -38,12 +39,15 @@ The Coupon Service manages the full lifecycle of promotional campaigns, includin
 
 ```bash
 ../../mvnw clean package
-```
+
+```text
 
 1. Run the service:
+
 ```bash
 ../../mvnw spring-boot:run
-```
+
+```text
 
 The service will be available at http://localhost:8087
 
@@ -165,7 +169,8 @@ Run tests with:
 
 ```bash
 ../../mvnw test
-```
+
+```text
 
 ## License
 

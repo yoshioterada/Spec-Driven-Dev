@@ -112,15 +112,21 @@ This service implements:
 Start PostgreSQL and Redis using Docker Compose (use platform docker-compose at repository root):
 
 ```bash
+
 # From repository root
+
 docker-compose up -d postgres redis
-```
+
+```text
 
 Or run PostgreSQL and Redis manually:
 
 ```bash
+
 # PostgreSQL
+
 docker run -d --name point-postgres \
+
   -e POSTGRES_DB=pointdb \
   -e POSTGRES_USER=pointuser \
   -e POSTGRES_PASSWORD=pointpass \
@@ -128,20 +134,27 @@ docker run -d --name point-postgres \
   postgres:16
 
 # Redis
+
 docker run -d --name point-redis \
+
   -p 6379:6379 \
   redis:7.2
-```
+
+```text
 
 ### Build and Run
 
 ```bash
+
 # Build the service
+
 ../../mvnw clean package -pl :point-service -am
 
 # Run the service
+
 ../../mvnw spring-boot:run -pl projects/06-point-service
-```
+
+```text
 
 The service will start on port 8086 by default.
 
@@ -159,12 +172,16 @@ The service will start on port 8086 by default.
 ### Running Tests
 
 ```bash
+
 # Run all tests
+
 ../../mvnw test -pl :point-service
 
 # Run with coverage
+
 ../../mvnw verify -pl :point-service
-```
+
+```text
 
 ## API Examples
 
@@ -172,7 +189,8 @@ The service will start on port 8086 by default.
 
 ```bash
 curl http://localhost:8086/api/v1/loyalty/customers/01H3K4N5M6P7Q8R9S0T1U2V3W4/balance
-```
+
+```text
 
 Response:
 
@@ -184,38 +202,44 @@ Response:
   "tier": "SILVER",
   "updatedAt": "2025-10-16T10:30:00Z"
 }
-```
+
+```text
 
 ### Accrue Points (Admin)
 
 ```bash
 curl -X POST http://localhost:8086/api/v1/loyalty/customers/01H3K4N5M6P7Q8R9S0T1U2V3W4/accruals \
+
   -H "Content-Type: application/json" \
-  -H "X-Performed-By: admin@skishop.com" \
+  -H "X-Performed-By: <admin@skishop.com>" \
   -d '{
     "points": 500,
     "reason": "Purchase bonus",
     "referenceId": "ORDER-12345"
   }'
-```
+
+```text
 
 ### Get Journal Entries
 
 ```bash
 curl "http://localhost:8086/api/v1/loyalty/customers/01H3K4N5M6P7Q8R9S0T1U2V3W4/journal?page=0&size=20"
-```
+
+```text
 
 ### Reserve Points for Redemption (Phase 2)
 
 ```bash
 curl -X POST http://localhost:8086/api/v1/loyalty/customers/01H3K4N5M6P7Q8R9S0T1U2V3W4/redemptions \
+
   -H "Content-Type: application/json" \
   -d '{
     "points": 300,
     "cartId": "CART-789",
     "ttlSeconds": 1800
   }'
-```
+
+```text
 
 Response:
 
@@ -226,13 +250,15 @@ Response:
   "points": 300,
   "expiresAt": "2025-10-16T14:30:00Z"
 }
-```
+
+```text
 
 ### Cancel Reservation (Phase 2)
 
 ```bash
 curl -X DELETE "http://localhost:8086/api/v1/loyalty/redemptions/01h3k4n5m6p7q8r9s0t1u2v3w5?reason=User%20cancelled"
-```
+
+```text
 
 ## Database Schema
 
@@ -284,7 +310,8 @@ Domain Service Layer (Business Logic)
 Repository Layer (Data Access)
     ↓
 Database (PostgreSQL)
-```
+
+```text
 
 Events are published through the Transactional Outbox pattern to ensure consistency.
 

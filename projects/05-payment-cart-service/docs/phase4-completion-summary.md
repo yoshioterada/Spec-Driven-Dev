@@ -31,6 +31,7 @@ Comprehensive resilience patterns for all external service integrations:
 ### Payment Gateway (Strict)
 
 ```java
+
 - Sliding window: 20 calls
 - Failure rate threshold: 10%
 - Slow call threshold: 20% (>3s)
@@ -38,22 +39,26 @@ Comprehensive resilience patterns for all external service integrations:
 - Half-open probes: 5
 - Minimum calls: 10
 - Automatic transition: enabled
-```
+
+```text
 
 ### Inventory Service (Moderate)
 
 ```java
+
 - Sliding window: 30 calls
 - Failure rate threshold: 20%
 - Slow call threshold: 30% (>2s)
 - Open state duration: 20s
 - Half-open probes: 3
 - Minimum calls: 10
-```
+
+```text
 
 ### Coupon/Loyalty Service (Relaxed)
 
 ```java
+
 - Sliding window: 40 calls
 - Failure rate threshold: 30%
 - Slow call threshold: 40% (>2s)
@@ -61,11 +66,12 @@ Comprehensive resilience patterns for all external service integrations:
 - Half-open probes: 3
 - Minimum calls: 5
 
-```
+```text
 
 #### Retry Policies with Exponential Backoff
 
 ### Payment Gateway
+
 - Max attempts: 3
 - Base wait: 500ms
 - Multiplier: 2.0x
@@ -73,12 +79,14 @@ Comprehensive resilience patterns for all external service integrations:
 - Retry on: All exceptions except IllegalStateException
 
 ### Inventory Service
+
 - Max attempts: 3
 - Base wait: 300ms
 - Multiplier: 2.0x
 - Jitter: 50% randomization
 
 ### Coupon/Loyalty Service
+
 - Max attempts: 5
 - Base wait: 100ms
 - Multiplier: 1.5x
@@ -87,14 +95,17 @@ Comprehensive resilience patterns for all external service integrations:
 #### Bulkhead (Thread Pool Isolation)
 
 ### Payment Gateway
+
 - Max concurrent calls: 10
 - Max wait duration: 500ms
 
 ### Inventory Service
+
 - Max concurrent calls: 20
 - Max wait duration: 300ms
 
 ### Coupon/Loyalty Service
+
 - Max concurrent calls: 15
 - Max wait duration: 200ms
 
@@ -111,13 +122,14 @@ Comprehensive resilience patterns for all external service integrations:
 
 #### Cart Lifecycle Metrics
 
-```
+```text
 cart.created_total                    - Counter
 cart.abandoned_total                  - Counter
 cart.checkedout_total                 - Counter
 cart.checkout.latency_seconds         - Timer (p50, p95, p99)
 cart.operation.latency_seconds        - Timer (p50, p95, p99)
-```
+
+```text
 
 #### Payment Metrics
 
@@ -126,49 +138,55 @@ payment.authorization.attempts_total   - Counter
 payment.authorization.successes_total  - Counter
 payment.authorization.failures_total   - Counter
 payment.authorization.latency_seconds  - Timer (p50, p95, p99)
-```
+
+```text
 
 #### Inventory Metrics
 
-```
+```text
 inventory.reservation.attempts_total   - Counter
 inventory.reservation.successes_total  - Counter
 inventory.reservation.failures_total   - Counter
-```
+
+```text
 
 #### Saga Orchestration Metrics
 
-```
+```text
 cart.saga.started_total               - Counter
 cart.saga.completed_total             - Counter
 cart.saga.failed_total                - Counter
 cart.saga.compensated_total           - Counter
 cart.saga.active                      - Gauge (real-time)
+
 ```text
 
 #### Outbox Event Metrics
 
-```
+```text
 cart.event.published_total            - Counter
 cart.event.failed_total               - Counter
 cart.event.dispatch.lag.seconds       - Gauge
-```
+
+```text
 
 #### Multi-Tender Payment Metrics
 
-```
+```text
 cart.checkout.multitender_total       - Counter
 cart.payment.loyalty.used_total       - Counter
 cart.payment.giftcard.used_total      - Counter
-```
+
+```text
 
 #### Recovery Metrics
 
-```
+```text
 cart.recovery.attempts_total          - Counter
 cart.recovery.successes_total         - Counter
 cart.recovery.emails.sent_total       - Counter
-```
+
+```text
 
 **All metrics** tagged with:
 - `service=payment-cart`
@@ -192,7 +210,8 @@ cart.recovery.emails.sent_total       - Counter
   "service": "payment-cart-service",
   "environment": "production"
 }
-```
+
+```text
 
 **File Appender** (Rolling):
 - Location: `logs/payment-cart-service.log`
@@ -202,12 +221,14 @@ cart.recovery.emails.sent_total       - Counter
 - Pattern: `payment-cart-service.%d{yyyy-MM-dd}.log`
 
 **Log Levels**:
+
 - Application: INFO
 - Checkout/Payment: DEBUG
 - Frameworks: WARN
 - Hibernate SQL: DEBUG (dev only)
 
 **PII Protection**:
+
 - User IDs hashed
 - Payment data masked
 - Email addresses not logged
@@ -218,23 +239,27 @@ cart.recovery.emails.sent_total       - Counter
 #### Custom Health Check (CartServiceHealthIndicator)
 
 **Monitored Metrics**:
+
 - Database connectivity (cart count)
 - Pending outbox events
 - Failed outbox events
 
 **Health Status Logic**:
 
-```
+```text
 UP:
+
   - Failed events < 100
   - Pending events < 1000
   - Database accessible
 
 DOWN:
+
   - Failed events >= 100 (too many failures)
   - Pending events >= 1000 (backlog too high)
   - Database unavailable
-```
+
+```text
 
 **Response Example**:
 
@@ -247,7 +272,8 @@ DOWN:
     "failedEvents": 3
   }
 }
-```
+
+```text
 
 ### 5. Grafana Dashboard
 
@@ -299,6 +325,7 @@ DOWN:
 - Type: Time series
 
 **Dashboard Features**:
+
 - Auto-refresh: 30 seconds
 - Time range selector
 - Variable templating
@@ -312,17 +339,21 @@ DOWN:
 #### Golden Signals
 
 **Latency**:
+
 - CheckoutLatencyHigh (WARNING): p95 > 1.2s for 5m
 - CheckoutLatencyCritical (CRITICAL): p95 > 2.0s for 2m
 
 **Errors**:
+
 - PaymentAuthorizationFailureRateHigh: > 2% for 10m
 - SagaFailureRateHigh: > 1% for 5m
 
 **Traffic**:
+
 - CheckoutTrafficDropped: 50% below normal for 10m
 
 **Saturation**:
+
 - OutboxDispatchLagHigh: > 5s for 5m
 - OutboxFailedEventsAccumulating: continuous for 15m
 - DatabaseConnectionPoolExhausted: > 90% for 5m
@@ -344,6 +375,7 @@ DOWN:
 - ChaosEngineeringEnabledInProduction: instant alert
 
 **All alerts include**:
+
 - Severity level
 - Service tag
 - Runbook URL
@@ -355,6 +387,7 @@ DOWN:
 #### ChaosSimulator with 11 Scenarios
 
 **Payment Scenarios**:
+
 1. PAYMENT_LATENCY_SPIKE
    - Injects: 2-5 second delay
    - Use case: Test timeout handling
@@ -368,6 +401,7 @@ DOWN:
    - Use case: Test time limiter
 
 **Inventory Scenarios**:
+
 4. INVENTORY_SERVICE_DOWN
     - Injects: 100% failures
     - Use case: Test fallback behavior
@@ -379,6 +413,7 @@ DOWN:
    - Use case: Test retry logic
 
 **Coupon Scenarios**:
+
 7. COUPON_SERVICE_OUTAGE
     - Injects: 100% failures
     - Use case: Test graceful degradation
@@ -387,6 +422,7 @@ DOWN:
    - Use case: Test resilience under partial failure
 
 **Service Bus Scenarios**:
+
 9. SERVICE_BUS_DELAY
     - Injects: 1-3 second delay
     - Use case: Test outbox dispatcher resilience
@@ -401,14 +437,16 @@ DOWN:
 
 **Endpoints**:
 
-```
+```text
 POST /api/v1/chaos/enable
 POST /api/v1/chaos/disable
 POST /api/v1/chaos/scenario/{scenario}
 GET  /api/v1/chaos/scenarios
-```
+
+```text
 
 **Safety**:
+
 - Only available in dev/test profiles
 - Production deployment will not expose these endpoints
 - Critical alert if accidentally enabled in production
@@ -422,11 +460,14 @@ GET  /api/v1/chaos/scenarios
 curl -X POST http://localhost:8083/api/v1/chaos/enable
 
 # Set payment latency scenario
+
 curl -X POST http://localhost:8083/api/v1/chaos/scenario/PAYMENT_LATENCY_SPIKE
 
 # Disable chaos
+
 curl -X POST http://localhost:8083/api/v1/chaos/disable
-```
+
+```text
 
 ### 8. Observability Configuration
 
@@ -448,7 +489,7 @@ curl -X POST http://localhost:8083/api/v1/chaos/disable
 
 ### Resilience Stack
 
-```
+```text
 HTTP Request
     ↓
 Bulkhead (Thread Pool Isolation)
@@ -462,11 +503,12 @@ Retry (Exponential Backoff + Jitter)
 External Service Call
     ↓
 Metrics Recording
-```
+
+```text
 
 ### Observability Flow
 
-```
+```text
 Service Method
     ↓
 @Timed Annotation / CartMetrics
@@ -478,11 +520,12 @@ Prometheus Scrape
 Grafana Visualization + Alerting
     ↓
 PagerDuty (on alert)
-```
+
+```text
 
 ### Chaos Testing Flow
 
-```
+```text
 Enable Chaos → Set Scenario
     ↓
 Service Call → ChaosSimulator.inject()
@@ -496,13 +539,15 @@ Metrics Recorded
 Alert Fired (if threshold exceeded)
     ↓
 Recovery Validated
-```
+
+```text
 
 ## Code Organization
 
 ### New Files (10 total)
 
 **Source Code (7)**:
+
 - `ResilienceConfig.java` - Resilience4j configuration
 - `CartMetrics.java` - Custom metrics definitions
 - `CartServiceHealthIndicator.java` - Enhanced health check
@@ -512,6 +557,7 @@ Recovery Validated
 - `logback-spring.xml` - Structured logging configuration
 
 **Observability Assets (3)**:
+
 - `cart-service-overview.json` - Grafana dashboard
 - `cart-service-alerts.yml` - Prometheus alerting rules
 - `README.md` - Updated with Phase 4 status
@@ -528,6 +574,7 @@ Recovery Validated
 ### Manual Testing Scenarios
 
 **Resilience Testing**:
+
 1. Enable chaos with PAYMENT_LATENCY_SPIKE
 2. Initiate checkout
 3. Verify time limiter activates at 3s
@@ -535,18 +582,21 @@ Recovery Validated
 5. Check circuit breaker opens after threshold
 
 **Metrics Validation**:
+
 1. Perform checkout operations
 2. Query Prometheus endpoint
 3. Verify all 25+ metrics present
 4. Check percentile calculations
 
 **Logging Validation**:
+
 1. Trigger various operations
 2. Check console output is JSON
 3. Verify PII is masked
 4. Confirm correlation IDs present
 
 **Chaos Engineering**:
+
 1. Enable chaos via API
 2. Set each of 11 scenarios
 3. Validate failure injection
@@ -600,20 +650,24 @@ No special migration steps required:
 
 ```yaml
 scrape_configs:
+
   - job_name: 'payment-cart-service'
     scrape_interval: 15s
     metrics_path: '/actuator/prometheus'
     static_configs:
+
       - targets: ['payment-cart-service:8083']
-```
+
+```text
 
 **Grafana Datasource**:
 
-```
+```text
 Type: Prometheus
 URL: http://prometheus:9090
 Access: Proxy
-```
+
+```text
 
 ## Known Limitations & Future Work
 

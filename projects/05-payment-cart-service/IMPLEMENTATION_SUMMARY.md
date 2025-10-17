@@ -161,17 +161,22 @@ Phase 1 establishes the foundational infrastructure for the Payment Cart Service
 ### Local Development
 
 ```bash
+
 # Start dependencies
+
 cd projects/05-payment-cart-service
 docker-compose up -d
 
 # Build
+
 cd ../..
 ./mvnw clean package -pl :payment-cart-service
 
 # Run
+
 ./mvnw spring-boot:run -pl projects/05-payment-cart-service
-```
+
+```text
 
 ### Endpoints
 

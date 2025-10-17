@@ -17,6 +17,7 @@ This document outlines the phased rollout strategy for the Point Service to prod
 **Duration:** 24 hours before rollout
 
 **Activities:**
+
 - [ ] Final production readiness review
 - [ ] Verify all stakeholder approvals obtained
 - [ ] Confirm infrastructure provisioned
@@ -32,6 +33,7 @@ This document outlines the phased rollout strategy for the Point Service to prod
 - [ ] Schedule communication to stakeholders
 
 **Success Criteria:**
+
 - All infrastructure green lights
 - Staging tests passing (18/18)
 - Operations team briefed and ready
@@ -52,19 +54,25 @@ FEAT_LOYALTY_ENABLED: 1%
 FEAT_LOYALTY_ACCRUAL: 1%
 FEAT_LOYALTY_REDEMPTION: 1%
 FEAT_LOYALTY_TIER_EVAL: 1%
-```
+
+```text
 
 **Deployment:**
 
 ```bash
+
 # Deploy canary with 1 replica
+
 kubectl apply -f k8s/canary-1pct.yaml
 
 # Verify deployment
+
 kubectl get pods -l app=point-service,version=canary
-```
+
+```text
 
 **Monitoring Focus:**
+
 - Error rate < 1%
 - Latency within SLO (p95 < 450ms)
 - No critical alerts fired
@@ -73,14 +81,16 @@ kubectl get pods -l app=point-service,version=canary
 
 **Key Metrics to Watch:**
 
-```
+```text
 loyalty.points.accrual.latency.p95 < 450ms
 loyalty.reservation.failure.rate < 2%
 loyalty.balance.query.latency.p95 < 100ms
 http.server.requests.error.rate < 1%
-```
+
+```text
 
 **Decision Point (Hour 2):**
+
 - ✅ **PROCEED** if all metrics within SLO and no critical issues
 - 🛑 **ROLLBACK** if error rate > 2% or critical alerts
 
@@ -97,16 +107,21 @@ FEAT_LOYALTY_ENABLED: 10%
 FEAT_LOYALTY_ACCRUAL: 10%
 FEAT_LOYALTY_REDEMPTION: 10%
 FEAT_LOYALTY_TIER_EVAL: 10%
-```
+
+```text
 
 **Deployment:**
 
 ```bash
+
 # Scale canary to 10%
+
 kubectl apply -f k8s/canary-10pct.yaml
-```
+
+```text
 
 **Monitoring Focus:**
+
 - Sustained performance under higher load
 - No memory leaks or resource exhaustion
 - Database query performance stable
@@ -114,12 +129,14 @@ kubectl apply -f k8s/canary-10pct.yaml
 - Event publishing keeping up with volume
 
 **Additional Validation:**
+
 - Sample balance queries across customer segments
 - Verify accrual calculations correct
 - Test redemption saga (reserve → finalize)
 - Confirm tier evaluations working
 
 **Decision Point (Hour 6):**
+
 - ✅ **PROCEED** if metrics stable for 4 hours
 - 🛑 **ROLLBACK** if degradation detected
 
@@ -136,27 +153,34 @@ FEAT_LOYALTY_ENABLED: 25%
 FEAT_LOYALTY_ACCRUAL: 25%
 FEAT_LOYALTY_REDEMPTION: 25%
 FEAT_LOYALTY_TIER_EVAL: 25%
-```
+
+```text
 
 **Deployment:**
 
 ```bash
+
 # Scale canary to 25%
+
 kubectl apply -f k8s/canary-25pct.yaml
-```
+
+```text
 
 **Monitoring Focus:**
+
 - Peak hour traffic handling (8-10 PM JST)
 - Concurrent reservation handling
 - Tier evaluation at scale
 - Outbox throughput sufficient
 
 **Load Characteristics:**
+
 - Expected accrual: ~100 req/s
 - Expected redemption: ~40 req/s
 - Expected balance queries: ~200 req/s
 
 **Decision Point (Hour 12):**
+
 - ✅ **PROCEED** if survived peak traffic
 - 🛑 **ROLLBACK** if performance degradation
 
@@ -173,16 +197,21 @@ FEAT_LOYALTY_ENABLED: 50%
 FEAT_LOYALTY_ACCRUAL: 50%
 FEAT_LOYALTY_REDEMPTION: 50%
 FEAT_LOYALTY_TIER_EVAL: 50%
-```
+
+```text
 
 **Deployment:**
 
 ```bash
+
 # Scale canary to 50%
+
 kubectl apply -f k8s/canary-50pct.yaml
-```
+
+```text
 
 **Monitoring Focus:**
+
 - Equal distribution between old and new versions
 - No data consistency issues
 - Balance integrity maintained
@@ -190,12 +219,14 @@ kubectl apply -f k8s/canary-50pct.yaml
 - Events published successfully
 
 **Validation Tests:**
+
 - Run automated balance reconciliation
 - Verify journal sums match balances
 - Check for duplicate events
 - Validate tier progression logic
 
 **Decision Point (Hour 24):**
+
 - ✅ **PROCEED** to full rollout
 - 🛑 **ROLLBACK** if critical issues found
 
@@ -212,25 +243,32 @@ FEAT_LOYALTY_ENABLED: 100%
 FEAT_LOYALTY_ACCRUAL: 100%
 FEAT_LOYALTY_REDEMPTION: 100%
 FEAT_LOYALTY_TIER_EVAL: 100%
-```
+
+```text
 
 **Deployment:**
 
 ```bash
+
 # Complete rollout
+
 kubectl apply -f k8s/production.yaml
 
 # Decommission old version
+
 kubectl delete deployment point-service-old
-```
+
+```text
 
 **Monitoring Focus:**
+
 - Sustained production performance
 - No regression in metrics
 - Customer feedback positive
 - Support tickets minimal
 
 **Post-Rollout Tasks:**
+
 - Monitor for 24 hours continuously
 - Review all metrics and logs
 - Conduct balance reconciliation
@@ -238,6 +276,7 @@ kubectl delete deployment point-service-old
 - Schedule retrospective
 
 **Decision Point (Hour 48):**
+
 - ✅ **COMPLETE** - Rollout successful
 - 🛑 **ROLLBACK** - Unexpected critical issue (very rare at this stage)
 
@@ -248,6 +287,7 @@ kubectl delete deployment point-service-old
 ### Automatic Rollback Triggers
 
 **Critical Conditions:**
+
 - Error rate > 5% for 5 minutes
 - p95 latency > 2s for 10 minutes
 - Database connection pool exhausted
@@ -261,33 +301,45 @@ kubectl delete deployment point-service-old
 1. **Immediate Action:**
 
    ```bash
+
    # Set feature flags to 0%
+
    az appconfig kv set \
+
      --name ${APP_CONFIG} \
      --key FEAT_LOYALTY_ENABLED \
      --value "0" \
      --yes
-   ```
+
+```text
 
 2. **Revert Traffic:**
 
    ```bash
+
    # Scale down canary
+
    kubectl scale deployment point-service-canary --replicas=0
    
    # Route all traffic to stable version
+
    kubectl apply -f k8s/production-stable.yaml
-   ```
+
+```text
 
 3. **Verify Rollback:**
 
    ```bash
+
    # Check health
+
    curl http://point-service/actuator/health
    
    # Verify traffic routing
+
    kubectl get svc point-service -o yaml
-   ```
+
+```text
 
 4. **Post-Rollback:**
    - Update status page
@@ -314,6 +366,7 @@ kubectl delete deployment point-service-old
 | Cache Hit Rate | > 80% | - | 🟢 |
 
 **Legend:**
+
 - 🟢 Green: Within SLO
 - 🟡 Yellow: Warning threshold
 - 🔴 Red: Critical threshold - consider rollback
@@ -325,16 +378,19 @@ kubectl delete deployment point-service-old
 ### Internal Communication
 
 **Before Rollout:**
+
 - Email to all engineering teams (Day -2)
 - Slack notification in `#engineering-all` (Day -1)
 - Operations team briefing (Day -1)
 
 **During Rollout:**
+
 - Updates in `#point-service-rollout` channel every hour
 - Status dashboard visible to all stakeholders
 - On-call engineer monitoring continuously
 
 **After Rollout:**
+
 - Success announcement in `#engineering-all`
 - Update to product and customer support teams
 - Documentation updates published
@@ -342,11 +398,13 @@ kubectl delete deployment point-service-old
 ### External Communication
 
 **Customer-Facing:**
+
 - Status page update: "Loyalty features being enhanced"
 - No customer notification needed (transparent upgrade)
 - Support team briefed on new features
 
 **Partner Services:**
+
 - Notification to Payment Cart team (dependency)
 - Notification to Sales team (event producers)
 - Notification to Analytics team (event consumers)

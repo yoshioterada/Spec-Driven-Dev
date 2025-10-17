@@ -13,11 +13,13 @@ This runbook provides step-by-step procedures for responding to payment gateway 
 ## Detection
 
 **Automated Alerts:**
+
 - `PaymentAuthorizationFailureRateHigh` (>2% for 10m)
 - `CheckoutLatencyCritical` (p95 >2.0s for 2m)
 - `CircuitBreakerOpen` (payment circuit open for 2m)
 
 **Symptoms:**
+
 - Increased checkout failures in Grafana dashboard
 - Circuit breaker state shows OPEN for payment gateway
 - Customer reports of checkout failures
@@ -28,23 +30,30 @@ This runbook provides step-by-step procedures for responding to payment gateway 
 ### 1. Assess Impact
 
 ```bash
+
 # Check current failure rate
+
 curl http://localhost:8083/actuator/prometheus | grep payment_authorization_failures
 
 # Check circuit breaker state
+
 curl http://localhost:8083/actuator/health | jq '.components.circuitBreakers'
 
 # Check active checkout sagas
 
 curl http://localhost:8083/actuator/metrics/cart.saga.active | jq
-```
+
+```text
 
 ### 2. Enable Circuit Breaker Override (If Not Auto-Triggered)
 
 ```bash
+
 # Manually force circuit open if needed
+
 curl -X POST http://localhost:8083/actuator/circuitbreakers/payment/forceOpen
-```
+
+```text
 
 ### 3. Notify Stakeholders
 
@@ -63,30 +72,42 @@ curl -X POST http://localhost:8083/actuator/circuitbreakers/payment/forceOpen
 curl https://payment-gateway.example.com/health
 
 # Review gateway status dashboard
+
 # URL: https://payment-provider.example.com/dashboard
-```
+
+```text
 
 ### 2. Review Recent Deployments
 
 ```bash
+
 # Check recent deployments to payment cart service
+
 kubectl get deployments -n payment-cart -o wide
 
 # Check rollout history
+
 kubectl rollout history deployment/payment-cart-service -n payment-cart
-```
+
+```text
 
 ### 3. Analyze Logs
 
 ```bash
+
 # Search for payment authorization errors
+
 kubectl logs -n payment-cart deployment/payment-cart-service \
+
   --since=30m | grep "PaymentAuthorizationException"
 
 # Check for timeout patterns
+
 kubectl logs -n payment-cart deployment/payment-cart-service \
+
   --since=30m | grep "TimeoutException.*payment"
-```
+
+```text
 
 ### 4. Check Metrics
 
@@ -113,10 +134,13 @@ If failure rate is low and circuit breaker is functioning:
 Temporarily relax thresholds during known gateway maintenance:
 
 ```bash
+
 # Update application.yml via ConfigMap
+
 kubectl edit configmap payment-cart-config -n payment-cart
 
 # Change:
+
 resilience4j:
   circuitbreaker:
     instances:
@@ -125,8 +149,10 @@ resilience4j:
         wait-duration-in-open-state: 60s  # Increase from 30s
 
 # Restart pods to apply
+
 kubectl rollout restart deployment/payment-cart-service -n payment-cart
-```
+
+```text
 
 **Timeline**: 2-3 minutes
 
@@ -135,13 +161,18 @@ kubectl rollout restart deployment/payment-cart-service -n payment-cart
 If gateway is down but checkout must continue:
 
 ```bash
+
 # Enable fallback mode (queues payment intents for later processing)
+
 curl -X POST http://localhost:8083/api/v1/admin/config/enable-payment-fallback \
+
   -H "X-Admin-Reason: Payment gateway outage - SEV1" \
-  -H "X-Admin-User: oncall@example.com"
-```
+  -H "X-Admin-User: <oncall@example.com>"
+
+```text
 
 **Note**: This allows checkouts to complete with PENDING payment status.
+
 Payments must be processed later via batch reconciliation.
 
 **Timeline**: 1 minute
@@ -151,15 +182,20 @@ Payments must be processed later via batch reconciliation.
 If issue started after recent deployment:
 
 ```bash
+
 # Rollback to previous version
+
 kubectl rollout undo deployment/payment-cart-service -n payment-cart
 
 # Monitor rollback progress
+
 kubectl rollout status deployment/payment-cart-service -n payment-cart
 
 # Verify health
+
 curl http://payment-cart-service.payment-cart.svc.cluster.local:8083/actuator/health
-```
+
+```text
 
 **Timeline**: 3-5 minutes
 
@@ -168,37 +204,51 @@ curl http://payment-cart-service.payment-cart.svc.cluster.local:8083/actuator/he
 ### 1. Monitor Success Rate
 
 ```bash
+
 # Watch payment success rate recover
+
 watch -n 5 'curl -s http://localhost:8083/actuator/prometheus | \
   grep payment_authorization_successes'
-```
+
+```text
 
 ### 2. Check Circuit Breaker State
 
 ```bash
+
 # Verify circuit is CLOSED
+
 curl http://localhost:8083/actuator/health | \
   jq '.components.circuitBreakers.details.payment.state'
-```
+
+```text
 
 ### 3. Validate Sample Checkout
 
 ```bash
+
 # Create test cart
+
 CART_ID=$(curl -X POST http://localhost:8083/api/v1/carts \
+
   -H "Content-Type: application/json" \
   -d '{"userId":"test-user","channel":"WEB"}' | jq -r '.cartId')
 
 # Add item
+
 curl -X POST http://localhost:8083/api/v1/carts/${CART_ID}/items \
+
   -H "Content-Type: application/json" \
   -d '{"sku":"TEST-SKU","quantity":1,"unitPrice":100,"productName":"Test"}'
 
 # Attempt checkout
+
 curl -X POST http://localhost:8083/api/v1/carts/${CART_ID}/checkout \
+
   -H "Content-Type: application/json" \
   -d '{"shippingAddress":"Test","billingAddress":"Test"}'
-```
+
+```text
 
 Expected: HTTP 200/202 with valid checkout token
 
@@ -207,16 +257,19 @@ Expected: HTTP 200/202 with valid checkout token
 ### 1. Process Queued Payments (If Fallback Was Used)
 
 ```bash
+
 # List pending payment intents
+
 curl http://localhost:8083/api/v1/admin/payments/pending | jq
 
 # Trigger batch reconciliation
+
 curl -X POST http://localhost:8083/api/v1/admin/payments/reconcile \
 
   -H "X-Admin-Reason: Processing payments from SEV1 incident ${INCIDENT_ID}" \
-  -H "X-Admin-User: oncall@example.com"
+  -H "X-Admin-User: <oncall@example.com>"
 
-```
+```text
 
 ### 2. Restore Normal Circuit Breaker Configuration
 
@@ -224,9 +277,12 @@ If thresholds were relaxed, restore original values:
 
 ```bash
 kubectl edit configmap payment-cart-config -n payment-cart
+
 # Revert to original thresholds
+
 kubectl rollout restart deployment/payment-cart-service -n payment-cart
-```
+
+```text
 
 ### 3. Document Incident
 

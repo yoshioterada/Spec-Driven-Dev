@@ -13,6 +13,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 **Status**: Complete  
 **Duration**: Initial implementation  
 **Key Deliverables**:
+
 - Cart domain model (Cart, CartLine, CartCoupon, CartPayment)
 - Database schema with Liquibase migrations (6 tables)
 - REST API (6 endpoints)
@@ -23,6 +24,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 
 **Status**: Complete  
 **Key Deliverables**:
+
 - Checkout saga orchestration service
 - Outbox event dispatcher (5-second polling)
 - Database schema extensions (3 new tables: checkout_saga, cart_history, idempotency_key)
@@ -37,6 +39,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 
 **Status**: Complete  
 **Key Deliverables**:
+
 - Multi-tender payment allocation support
 - PaymentDomainService for split payments
 - Abandoned cart detection (hourly job)
@@ -48,6 +51,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 
 **Status**: Complete  
 **Key Deliverables**:
+
 - Resilience4j patterns (circuit breaker, retry, bulkhead, time limiter)
 - 25+ custom metrics with Micrometer
 - Structured JSON logging
@@ -60,6 +64,7 @@ All 5 phases of the Payment Cart Service have been successfully implemented and 
 
 **Status**: Complete  
 **Key Deliverables**:
+
 - Load testing framework (K6 scripts)
 - PCI-DSS compliance documentation (SAQ A-EP)
 - Disaster recovery playbooks (3 scenarios, RTO/RPO defined)

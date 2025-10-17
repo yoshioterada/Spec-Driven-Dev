@@ -40,6 +40,7 @@ The Point Service has successfully completed all five phases of development and 
 ### Features Implemented
 
 **Core Loyalty Features:**
+
 - Point accrual from purchases
 - Point redemption during checkout
 - Point balance management (available + reserved)
@@ -49,6 +50,7 @@ The Point Service has successfully completed all five phases of development and 
 - Transactional outbox for guaranteed event delivery
 
 **Technical Features:**
+
 - ULID identifiers for distributed uniqueness
 - Optimistic locking for concurrency control
 - Saga pattern with compensation
@@ -65,11 +67,13 @@ The Point Service has successfully completed all five phases of development and 
 ### Functional Testing
 
 **Unit Tests:** 18/18 passing (100%)
+
 - Phase 1: 5 tests (balance, accrual, journal)
 - Phase 2: 6 tests (redemption saga, compensation)
 - Phase 3: 7 tests (tier management, evaluation)
 
 **Integration Tests:** All passing
+
 - Database connectivity and migrations
 - Transactional outbox pattern
 - Saga workflows (happy path + compensation)
@@ -77,6 +81,7 @@ The Point Service has successfully completed all five phases of development and 
 - Optimistic locking behavior
 
 **Manual Testing:** Completed
+
 - End-to-end customer scenarios
 - Admin operations
 - Error handling and recovery
@@ -94,11 +99,13 @@ The Point Service has successfully completed all five phases of development and 
 | Saga Completion | < 2s | 1.2s | ✅ PASS |
 
 **Throughput:**
+
 - Sustained accrual: 500 req/s ✅
 - Sustained redemption: 200 req/s ✅
 - Sustained queries: 1000 req/s ✅
 
 **Resource Utilization:**
+
 - CPU: ~60% at peak
 - Memory: ~70% at peak
 - Database connections: ~65% at peak
@@ -158,17 +165,20 @@ The Point Service has successfully completed all five phases of development and 
 ### Monitoring & Observability
 
 **Metrics Instrumented:**
+
 - 8 custom business metrics (accrual latency, redemption rate, etc.)
 - Spring Boot Actuator metrics (JVM, HTTP, DB)
 - Prometheus export endpoint
 - Health checks with circuit breaker status
 
 **Alerting:**
+
 - Defined alert thresholds for critical metrics
 - Integration ready for Azure Monitor / PagerDuty
 - Escalation procedures documented
 
 **Dashboards:**
+
 - Metrics ready for Grafana dashboards
 - Dashboard definitions to be created post-launch
 
@@ -177,6 +187,7 @@ The Point Service has successfully completed all five phases of development and 
 ### Runbooks & Documentation
 
 **Operational Documentation:**
+
 - [x] Operations Runbook (common scenarios, troubleshooting)
 - [x] Disaster Recovery Runbook (failover, PITR, recovery)
 - [x] Progressive Rollout Plan (canary deployment)
@@ -188,16 +199,19 @@ The Point Service has successfully completed all five phases of development and 
 ### Disaster Recovery
 
 **Backup Strategy:**
+
 - Full database backup: Daily at 2 AM JST
 - Transaction log backup: Every 5 minutes
 - Retention: 30 days (full), 7 days (transaction logs)
 - Storage: Azure Blob Storage (GRS)
 
 **Recovery Targets:**
+
 - RTO: 15 minutes
 - RPO: 5 minutes
 
 **DR Procedures:**
+
 - Database failover procedure documented
 - Point-in-Time Recovery tested
 - Complete data center failover plan ready
@@ -212,27 +226,32 @@ The Point Service has successfully completed all five phases of development and 
 ### Resources Provisioned
 
 **Compute:**
+
 - AKS cluster with 3 node pool
 - Point Service: 3 replicas (horizontal auto-scaling configured)
 - CPU: 2 cores per pod, Memory: 4 GB per pod
 
 **Database:**
+
 - Azure PostgreSQL Flexible Server
 - SKU: Standard_D4s_v3 (4 vCores, 16 GB RAM)
 - Read replica for failover
 - Automated backups enabled
 
 **Cache:**
+
 - Azure Cache for Redis
 - SKU: Standard C2 (2.5 GB)
 - Persistence enabled
 
 **Messaging:**
+
 - Azure Service Bus Premium
 - Topics: `loyalty.ledger.v1`, `loyalty.redemption.v1`
 - Subscriptions configured for consumers
 
 **Secrets:**
+
 - Azure Key Vault
 - Managed Identity for authentication
 - Key rotation schedule established
@@ -295,6 +314,7 @@ The Point Service has successfully completed all five phases of development and 
 **Rollback Time:** < 5 minutes
 
 **Stages:**
+
 1. 1% for 2 hours
 2. 10% for 4 hours
 3. 25% for 6 hours
@@ -302,6 +322,7 @@ The Point Service has successfully completed all five phases of development and 
 5. 100% (complete)
 
 **Rollback Triggers:**
+
 - Error rate > 5%
 - Latency > 2s p95
 - Database connection exhaustion
@@ -364,6 +385,7 @@ The Point Service has met all production readiness criteria and is approved for 
 **Recommended Launch Date:** 2025-10-20 (4 days from report date)
 
 **Next Steps:**
+
 1. Schedule rollout window with stakeholders
 2. Brief on-call engineers on runbooks
 3. Prepare status page messaging

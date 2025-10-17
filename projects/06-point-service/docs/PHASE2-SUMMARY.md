@@ -35,7 +35,8 @@ Release Reservation (Payment Failure - Compensation)
 ├─ Record release reason
 ├─ Emit Loyalty.Points.ReservationReleased event
 └─ Restore customer balance
-```
+
+```text
 
 ### Database Schema ✅
 
@@ -49,6 +50,7 @@ Added `points_reservation` table with:
 ### Event Infrastructure ✅
 
 **OutboxDispatcher:**
+
 - Scheduled background processor (@Scheduled every 5s)
 - Batch processing (100 events per cycle)
 - Retry logic (max 5 attempts)
@@ -56,6 +58,7 @@ Added `points_reservation` table with:
 - Transactional processing
 
 **EventPublisher:**
+
 - HMAC-SHA256 signature generation
 - Key rotation support (configurable key-id)
 - Enable/disable toggle for development
@@ -75,18 +78,20 @@ Created `LoyaltyEventConsumer` with handlers:
 
 Two new endpoints:
 
-```
+```text
 POST   /api/v1/loyalty/customers/{customerId}/redemptions
   Body: { points, cartId, ttlSeconds }
   Returns: { reservationId, customerId, points, expiresAt }
 
 DELETE /api/v1/loyalty/redemptions/{reservationId}?reason=...
   Returns: 202 Accepted
-```
+
+```text
 
 ### Testing ✅
 
 **6 new comprehensive tests:**
+
 1. `testReservePoints_Success` - Happy path reservation
 2. `testReservePoints_InsufficientBalance` - Error handling
 3. `testReleaseReservation_Success` - Compensation path
@@ -95,6 +100,7 @@ DELETE /api/v1/loyalty/redemptions/{reservationId}?reason=...
 6. `testRedemptionSaga_CompensationPath` - End-to-end compensation
 
 **Test Coverage:**
+
 - Transaction boundaries
 - Optimistic locking
 - Balance consistency
@@ -111,6 +117,7 @@ All tests use transactional rollback for isolation.
 **Decision:** Integrated redemption logic into `LedgerApplicationService` rather than creating separate `RedemptionSagaService`.
 
 **Rationale:**
+
 - Simpler transactional boundaries
 - All ledger operations in one place
 - Reduced service coupling
@@ -121,6 +128,7 @@ All tests use transactional rollback for isolation.
 **Decision:** All events go through transactional outbox.
 
 **Benefits:**
+
 - Guaranteed at-least-once delivery
 - No dual-write problem
 - Events never lost even if Service Bus is down
@@ -131,6 +139,7 @@ All tests use transactional rollback for isolation.
 **Decision:** Use `findByCustomerIdForUpdate()` for balance updates.
 
 **Rationale:**
+
 - Prevents lost updates in concurrent redemptions
 - Simpler than optimistic retry loops for high contention
 - Clear error messages for conflicts
@@ -140,6 +149,7 @@ All tests use transactional rollback for isolation.
 **Decision:** Configurable expiration (default 30 minutes).
 
 **Benefits:**
+
 - Prevents indefinite point locks
 - Handles abandoned carts
 - Background cleanup possible (future Phase 3)

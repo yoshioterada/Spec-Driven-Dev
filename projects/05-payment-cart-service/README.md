@@ -66,7 +66,8 @@ The service follows a layered architecture:
 
    ```bash
    docker compose up -d postgres redis
-   ```
+
+```text
 
 2. **Configure environment variables**:
 
@@ -78,20 +79,23 @@ The service follows a layered architecture:
    export DATABASE_PASSWORD=cartpass
    export REDIS_HOST=localhost
    export REDIS_PORT=6379
-   ```
+
+```text
 
 3. **Build the service**:
 
    ```bash
    cd /home/runner/work/Spec-Driven-Dev/Spec-Driven-Dev
    ./mvnw clean package -pl :payment-cart-service
-   ```
+
+```text
 
 4. **Run the service**:
 
    ```bash
    ./mvnw spring-boot:run -pl projects/05-payment-cart-service
-   ```
+
+```text
 
 5. **Access the API**:
    - Swagger UI: http://localhost:8083/swagger-ui.html
@@ -102,7 +106,8 @@ The service follows a layered architecture:
 
 ```bash
 ./mvnw test -pl :payment-cart-service
-```
+
+```text
 
 ## API Endpoints
 
@@ -127,18 +132,21 @@ The service follows a layered architecture:
 
 ```bash
 curl -X POST http://localhost:8083/api/v1/carts \
+
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: unique-key-123" \
   -d '{
     "channel": "WEB",
     "userId": "user-123"
   }'
-```
+
+```text
 
 ### Example: Add Item to Cart
 
 ```bash
 curl -X POST http://localhost:8083/api/v1/carts/{cartId}/items \
+
   -H "Content-Type: application/json" \
   -d '{
     "sku": "SKI-001",
@@ -148,7 +156,8 @@ curl -X POST http://localhost:8083/api/v1/carts/{cartId}/items \
       "color": "Blue"
     }
   }'
-```
+
+```text
 
 ## Database Schema
 

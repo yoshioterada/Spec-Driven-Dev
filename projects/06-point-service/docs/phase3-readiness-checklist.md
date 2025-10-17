@@ -215,16 +215,19 @@ loyalty:
     notification-cron: "0 0 9 * * ?"      # Daily 9 AM
     processing-cron: "0 0 1 * * ?"        # Daily 1 AM
     default-expiration-months: 12          # 12 months from accrual
-```
+
+```text
 
 ## Test Results
 
 ```text
 Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
-```
+
+```text
 
 **Test Coverage:**
+
 - Phase 1: 5 tests (balance, accrual, journal)
 - Phase 2: 6 tests (redemption saga)
 - Phase 3: 7 tests (tier management)

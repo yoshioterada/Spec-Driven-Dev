@@ -83,21 +83,24 @@ Indexes:
 
 ```text
 Checkout Flow:
+
 1. VALIDATING_CART → Verify cart is ACTIVE and has items
 2. AUTHORIZING_PAYMENT → Create payment intent (placeholder)
 3. RESERVING_INVENTORY → Reserve stock for all line items (placeholder)
 4. PUBLISHING_CHECKOUT_EVENT → Emit Cart.Cart.CheckedOut to outbox
 5. COMPLETED → Mark cart as CHECKED_OUT, complete saga
 
-```
+```text
 
 **Compensation Logic:**
+
 - On any step failure, saga status moves to COMPENSATING
 - Cart status reverted to ACTIVE
 - Failed saga saved with error message
 - CheckoutException thrown with details
 
 **Features:**
+
 - Pessimistic locking on cart (findByIdForUpdate)
 - Transactional consistency across cart, saga, and outbox
 - Automatic correlation ID generation if not provided
@@ -110,24 +113,27 @@ Checkout Flow:
 **OutboxEventDispatcher** ensures reliable event delivery:
 
 **Polling Strategy:**
+
 - Scheduled execution every 5 seconds (`@Scheduled(fixedDelay = 5000)`)
 - Initial delay of 10 seconds to allow application startup
 - Processes events in order by creation time
 
 **Retry Logic:**
+
 - Maximum 5 retry attempts
 - Exponential backoff (implicitly through scheduled intervals)
 - Events exceeding max retries move to FAILED status
 - Manual retry capability via `retryFailedEvents()`
 
 **Event Publisher:**
+
 - **EventPublisher interface** - Clean abstraction for message broker
 - **StubEventPublisher** - Phase 2 implementation with 5% simulated failure rate
 - Ready for Azure Service Bus integration in future phases
 
 **Event Flow:**
 
-```
+```text
 Service creates event → Outbox table (PENDING)
     ↓
 Dispatcher polls (every 5s)
@@ -138,7 +144,8 @@ Success → PUBLISHED (with published_at timestamp)
 Failure → Retry (increment retry_count)
     ↓
 Max retries → FAILED status
-```
+
+```text
 
 ### 4. Problem+JSON Error Handling
 
@@ -157,7 +164,8 @@ Implemented RFC 7807 compliant error responses:
   "traceId": "uuid-for-debugging",
   "additionalProperties": {}
 }
-```
+
+```text
 
 **GlobalExceptionHandler** maps exceptions:
 - `CartNotFoundException` → 404 NOT_FOUND (cart-not-found)
@@ -167,6 +175,7 @@ Implemented RFC 7807 compliant error responses:
 - `Exception` → 500 INTERNAL_SERVER_ERROR (internal-error)
 
 **Features:**
+
 - Automatic trace ID generation for all errors
 - Structured logging with trace IDs
 - Validation error field mapping
@@ -176,9 +185,10 @@ Implemented RFC 7807 compliant error responses:
 
 **New Endpoint:**
 
-```
+```text
 POST /api/v1/carts/{cartId}/checkout
-```
+
+```text
 
 **Request:**
 
@@ -190,9 +200,11 @@ POST /api/v1/carts/{cartId}/checkout
     "orderNote": "Gift wrap please"
   }
 }
-```
+
+```text
 
 **Headers:**
+
 - `X-Correlation-Id` (optional) - For distributed tracing
 
 **Response (202 Accepted):**
@@ -205,7 +217,8 @@ POST /api/v1/carts/{cartId}/checkout
   "status": "COMPLETED",
   "message": "Checkout initiated successfully"
 }
-```
+
+```text
 
 **Error Response (404 Not Found):**
 
@@ -219,24 +232,29 @@ POST /api/v1/carts/{cartId}/checkout
   "timestamp": "2025-10-16T12:00:00Z",
   "traceId": "a1b2c3d4..."
 }
-```
+
+```text
 
 ### 6. Domain Enhancements
 
 **New Domain Entities:**
+
 - `CheckoutSaga` - Saga state tracking
 - `SagaStatus` enum - Lifecycle states
 - `SagaStep` enum - Workflow steps
 
 **New DTOs:**
+
 - `CheckoutRequest` - Input with validation
 - `CheckoutResponse` - Output with token
 
 **New Exceptions:**
+
 - `CheckoutException` - Checkout-specific errors
 - `EventPublishException` - Event publishing failures
 
 **New Components:**
+
 - `EventPublisher` interface
 - `StubEventPublisher` implementation
 - `OutboxEventDispatcher` service
@@ -248,6 +266,7 @@ POST /api/v1/carts/{cartId}/checkout
 ### New Tests (8 test cases)
 
 **CheckoutServiceTest:**
+
 1. ✅ `initiateCheckout_shouldCreateSagaAndProcessCheckout` - Happy path validation
 2. ✅ `initiateCheckout_withNonExistentCart_shouldThrowException` - Error handling
 3. ✅ `initiateCheckout_withNonActiveCart_shouldThrowException` - State validation
@@ -261,6 +280,7 @@ POST /api/v1/carts/{cartId}/checkout
 
 - **20 tests** (12 from Phase 1 + 8 from Phase 2)
 - **100% pass rate**
+
 - Service layer: 100% method coverage
 - Error scenarios: Comprehensive coverage
 - Integration points: Verified with mocks
@@ -350,17 +370,20 @@ From implementation plan:
 ### Planned for Future Phases
 
 **Phase 3:**
+
 - Multi-tender payment allocations
 - Express checkout with saved carts
 - Abandoned cart detection
 - Admin recovery tooling
 
 **Phase 4:**
+
 - Resilience patterns (circuit breaker, retry, bulkhead)
 - Enhanced observability (dashboards, alerts)
 - Chaos engineering scenarios
 
 **Phase 5:**
+
 - Load testing (1.5x peak traffic)
 - Security assessment and penetration testing
 - Production deployment configuration
@@ -379,7 +402,8 @@ To apply:
 
 ```bash
 ./mvnw liquibase:update -pl :payment-cart-service
-```
+
+```text
 
 ### Backward Compatibility
 

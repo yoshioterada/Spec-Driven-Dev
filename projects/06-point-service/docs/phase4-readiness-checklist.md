@@ -21,6 +21,7 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 ### Resilience Configuration ✅
 
 **Circuit Breakers:**
+
 - ✅ notificationService: 30% failure threshold, 60s wait
 - ✅ externalPayment: 50% failure threshold, 30s wait
 - ✅ Automatic transition from OPEN → HALF_OPEN
@@ -28,6 +29,7 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 - ✅ Minimum calls for evaluation: 10
 
 **Retry Policies:**
+
 - ✅ eventPublisher: 5 attempts with exponential backoff
 - ✅ tierEvaluation: 2 attempts
 - ✅ Default: 3 attempts with 500ms initial delay
@@ -35,12 +37,14 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 - ✅ Jitter enabled implicitly via Resilience4j
 
 **Bulkheads:**
+
 - ✅ eventPublishing: 50 concurrent calls
 - ✅ expirationProcessing: 10 concurrent calls
 - ✅ Default: 25 concurrent calls
 - ✅ Semaphore-based isolation
 
 **Time Limiters:**
+
 - ✅ notificationService: 2s timeout
 - ✅ tierEvaluation: 1s timeout
 - ✅ Default: 3s timeout
@@ -48,6 +52,7 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 ### Metrics & Observability ✅
 
 **Custom Metrics Defined:**
+
 - ✅ `loyalty.points.accrual.latency` - Accrual operation duration
 - ✅ `loyalty.points.redemption.latency` - Redemption operation duration
 - ✅ `loyalty.reservation.failure.rate` - Reservation failures counter
@@ -58,6 +63,7 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 - ✅ `loyalty.journal.entry.count` - Journal entries counter by type
 
 **Metrics Infrastructure:**
+
 - ✅ MetricsService created for centralized tracking
 - ✅ Micrometer integration via Spring Boot Actuator
 - ✅ Prometheus export endpoint (`/actuator/prometheus`)
@@ -65,6 +71,7 @@ This document tracks the completion status of Phase 4 deliverables for the Point
 - ✅ Percentile histograms for HTTP requests
 
 **Health Checks:**
+
 - ✅ Circuit breaker status included
 - ✅ Rate limiter status included
 - ✅ Readiness and liveness probes enabled
@@ -229,11 +236,13 @@ resilience4j:
   timelimiter:
     default:
       timeout-duration: 3s
-```
+
+```text
 
 ## Metrics Summary
 
 **8 custom business metrics defined:**
+
 1. Accrual latency (timer)
 2. Redemption latency (timer)
 3. Reservation failure rate (counter)
@@ -244,6 +253,7 @@ resilience4j:
 8. Journal entry count (counter)
 
 **Tags for filtering:**
+
 - operation, status, tier, event_type, job_type, from_tier, to_tier
 
 ## Test Results
@@ -251,7 +261,8 @@ resilience4j:
 ```text
 Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
-```
+
+```text
 
 All existing tests continue to pass with resilience infrastructure.
 
