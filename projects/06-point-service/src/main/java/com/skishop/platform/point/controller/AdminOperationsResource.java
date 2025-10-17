@@ -178,7 +178,7 @@ public class AdminOperationsResource {
             // Get actual metrics from repositories
             long outboxBacklog = outboxRepository.countByStatus(OutboxStatus.PENDING);
             long failedOutboxEvents = outboxRepository.countByStatus(OutboxStatus.FAILED);
-            long pendingExpirations = expirationRepository.countByExpirationDateBeforeAndStatusNot(
+            long pendingExpirations = expirationRepository.countByExpiresAtBeforeAndStatusNot(
                     OffsetDateTime.now(), 
                     com.skishop.platform.point.domain.model.ExpirationStatus.EXPIRED
             );
