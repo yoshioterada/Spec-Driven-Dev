@@ -25,6 +25,7 @@ This runbook provides procedures for recovering the Point Service from various d
 ### Scenario 1: Complete Database Failure
 
 **Detection:**
+
 - Health check fails
 - All database queries timeout
 - Connection pool exhausted
@@ -32,45 +33,67 @@ This runbook provides procedures for recovering the Point Service from various d
 **Recovery Steps:**
 
 1. **Assess the Situation** (2 minutes)
+
    ```bash
+
    # Check database status
+
    psql -h ${DB_HOST} -U ${DB_USER} -c "SELECT 1"
    
    # Check replication lag
+
    psql -h ${DB_HOST} -U ${DB_USER} -c "SELECT * FROM pg_stat_replication"
-   ```
+
+```text
 
 2. **Initiate Failover to Replica** (3 minutes)
+
    ```bash
+
    # Promote read replica to primary
+
    az postgres flexible-server replica promote \
+
      --resource-group ${RESOURCE_GROUP} \
      --name ${REPLICA_NAME}
    
    # Update connection string in Key Vault
+
    az keyvault secret set \
+
      --vault-name ${VAULT_NAME} \
      --name DB-CONNECTION-STRING \
      --value "${NEW_CONNECTION_STRING}"
-   ```
+
+```text
 
 3. **Restart Service** (2 minutes)
+
    ```bash
+
    # Rolling restart to pick up new connection string
+
    kubectl rollout restart deployment/point-service
    
    # Wait for all pods to be ready
+
    kubectl rollout status deployment/point-service
-   ```
+
+```text
 
 4. **Verify Recovery** (3 minutes)
+
    ```bash
+
    # Check health endpoint
+
    curl http://point-service/actuator/health
    
    # Verify sample operations
+
    curl http://point-service/api/v1/loyalty/customers/test-id/balance
-   ```
+
+```text
 
 5. **Post-Recovery Actions** (ongoing)
    - Monitor metrics for anomalies
@@ -85,6 +108,7 @@ This runbook provides procedures for recovering the Point Service from various d
 ### Scenario 2: Point-in-Time Recovery (PITR)
 
 **Use Case:**
+
 - Data corruption detected
 - Accidental deletion
 - Need to restore to specific timestamp
@@ -92,36 +116,52 @@ This runbook provides procedures for recovering the Point Service from various d
 **Recovery Steps:**
 
 1. **Determine Recovery Point** (5 minutes)
+
    ```sql
+
    -- Find last known good timestamp
    SELECT MAX(created_at) FROM points_journal 
    WHERE created_at < '${CORRUPTION_TIMESTAMP}';
-   ```
+
+```text
 
 2. **Create Backup of Current State** (5 minutes)
+
    ```bash
    pg_dump -h ${DB_HOST} -U ${DB_USER} -d point_service \
      > backup_before_pitr_$(date +%Y%m%d_%H%M%S).sql
-   ```
+
+```text
 
 3. **Stop Write Traffic** (2 minutes)
+
    ```bash
+
    # Scale service to zero
+
    kubectl scale deployment point-service --replicas=0
-   ```
+
+```text
 
 4. **Perform PITR** (10 minutes)
+
    ```bash
+
    # Restore from backup to recovery timestamp
+
    az postgres flexible-server restore \
+
      --resource-group ${RESOURCE_GROUP} \
      --name ${SERVER_NAME} \
      --source-server ${SOURCE_SERVER} \
      --restore-point-in-time "${RECOVERY_TIMESTAMP}"
-   ```
+
+```text
 
 5. **Validate Restored Data** (5 minutes)
+
    ```sql
+
    -- Check row counts
    SELECT 'points_balance' AS table_name, COUNT(*) FROM points_balance
    UNION ALL
@@ -132,13 +172,16 @@ This runbook provides procedures for recovering the Point Service from various d
    -- Verify balance integrity
    SELECT * FROM points_balance 
    WHERE available_points < 0 OR reserved_points < 0;
-   ```
+
+```text
 
 6. **Restart Service** (3 minutes)
+
    ```bash
    kubectl scale deployment point-service --replicas=3
    kubectl rollout status deployment/point-service
-   ```
+
+```text
 
 7. **Replay Lost Transactions** (variable)
    - Identify transactions after recovery point
@@ -152,6 +195,7 @@ This runbook provides procedures for recovering the Point Service from various d
 ### Scenario 3: Redis Cache Failure
 
 **Detection:**
+
 - Increased database load
 - Cache hit rate drops to 0%
 - Redis connection errors
@@ -159,24 +203,37 @@ This runbook provides procedures for recovering the Point Service from various d
 **Recovery Steps:**
 
 1. **Verify Fallback Working** (1 minute)
+
    ```bash
+
    # Service should fallback to database
+
    curl http://point-service/actuator/health
-   ```
+
+```text
 
 2. **Restart Redis Instance** (3 minutes)
+
    ```bash
+
    # Azure Cache for Redis restart
+
    az redis restart \
+
      --resource-group ${RESOURCE_GROUP} \
      --name ${REDIS_NAME}
-   ```
+
+```text
 
 3. **Monitor Cache Warming** (5 minutes)
+
    ```bash
+
    # Check cache hit rate recovery
+
    curl http://point-service/actuator/metrics/cache.gets | grep result
-   ```
+
+```text
 
 4. **No Service Restart Required**
    - Service will automatically reconnect
@@ -189,6 +246,7 @@ This runbook provides procedures for recovering the Point Service from various d
 ### Scenario 4: Service Bus Outage
 
 **Detection:**
+
 - Outbox backlog growing
 - Events not being published
 - Service Bus connection errors
@@ -196,9 +254,11 @@ This runbook provides procedures for recovering the Point Service from various d
 **Recovery Steps:**
 
 1. **Verify Events Being Stored** (2 minutes)
+
    ```sql
    SELECT status, COUNT(*) FROM outbox_event GROUP BY status;
-   ```
+
+```text
 
 2. **Wait for Service Bus Recovery** (variable)
    - Events are persisted in database
@@ -206,17 +266,25 @@ This runbook provides procedures for recovering the Point Service from various d
    - Monitor Azure Service Bus status page
 
 3. **Resume Event Publishing** (automatic)
+
    ```bash
+
    # OutboxDispatcher will automatically resume
+
    # Monitor recovery
+
    curl http://point-service/actuator/metrics/loyalty.outbox.backlog.count
-   ```
+
+```text
 
 4. **Manual Replay if Needed** (if backlog > 10,000)
+
    ```bash
    curl -X POST http://point-service/admin/v1/loyalty/replay-outbox \
+
      -H "Authorization: Bearer ${ADMIN_TOKEN}"
-   ```
+
+```text
 
 **Total Recovery Time:** Automatic, no data loss
 
@@ -225,43 +293,62 @@ This runbook provides procedures for recovering the Point Service from various d
 ### Scenario 5: Complete Data Center Outage
 
 **Detection:**
+
 - All services in region unreachable
 - Health checks failing across the board
 
 **Recovery Steps:**
 
 1. **Activate DR Site** (10 minutes)
+
    ```bash
+
    # Promote secondary region database to primary
+
    az postgres flexible-server geo-restore \
+
      --resource-group ${DR_RESOURCE_GROUP} \
      --name ${DR_SERVER_NAME} \
      --source-server ${SOURCE_SERVER}
-   ```
+
+```text
 
 2. **Update DNS** (5 minutes)
+
    ```bash
+
    # Point traffic to DR region
+
    az network traffic-manager endpoint update \
+
      --resource-group ${RESOURCE_GROUP} \
      --profile-name ${PROFILE_NAME} \
      --name ${ENDPOINT_NAME} \
      --type azureEndpoints \
      --target-resource-id ${DR_RESOURCE_ID}
-   ```
+
+```text
 
 3. **Deploy Service in DR Region** (10 minutes)
+
    ```bash
+
    # Deploy using blue-green deployment
+
    kubectl apply -f k8s/dr-deployment.yaml
    kubectl rollout status deployment/point-service
-   ```
+
+```text
 
 4. **Verify Service Health** (5 minutes)
+
    ```bash
+
    # Check all endpoints
+
    ./scripts/smoke-test.sh ${DR_ENDPOINT}
-   ```
+
+```text
 
 5. **Communicate Status** (ongoing)
    - Update status page
@@ -277,6 +364,7 @@ This runbook provides procedures for recovering the Point Service from various d
 After any recovery procedure, validate the following:
 
 ### Functional Validation
+
 - [ ] Health endpoint returns 200 OK
 - [ ] Sample balance query succeeds
 - [ ] Sample accrual succeeds
@@ -285,6 +373,7 @@ After any recovery procedure, validate the following:
 - [ ] Tier evaluation working
 
 ### Data Integrity Validation
+
 - [ ] Balance = Journal sum for sample customers
 - [ ] No negative balances
 - [ ] Active reservations valid
@@ -292,12 +381,14 @@ After any recovery procedure, validate the following:
 - [ ] Outbox backlog reasonable
 
 ### Performance Validation
+
 - [ ] Latency within SLO (p95 < 450ms)
 - [ ] Error rate < 1%
 - [ ] Database connection pool healthy
 - [ ] Cache hit rate > 80%
 
 ### Monitoring Validation
+
 - [ ] Metrics being exported
 - [ ] Alerts configured and active
 - [ ] Dashboards displaying data
@@ -310,31 +401,40 @@ After any recovery procedure, validate the following:
 ### Database Backups
 
 **Full Backup:**
+
 - Frequency: Daily at 2 AM JST
 - Retention: 30 days
 - Storage: Azure Blob Storage (GRS)
 
 **Transaction Log Backup:**
+
 - Frequency: Every 5 minutes
 - Retention: 7 days
 - Enables PITR within 5-minute RPO
 
 **Backup Validation:**
+
 - Weekly restore test to staging environment
 - Monthly full DR drill
 
 ### Configuration Backups
 
 **Application Config:**
+
 ```bash
+
 # Backup Key Vault secrets
+
 az keyvault secret backup \
+
   --vault-name ${VAULT_NAME} \
   --name ${SECRET_NAME} \
   --file backup_${SECRET_NAME}.blob
-```
+
+```text
 
 **Infrastructure as Code:**
+
 - All infrastructure defined in Bicep/Terraform
 - Version controlled in Git
 - Automated deployment via CI/CD
@@ -346,6 +446,7 @@ az keyvault secret backup \
 ### During Incident
 
 **Internal Communication:**
+
 1. Create incident channel in Slack: `#incident-YYYY-MM-DD-point-service`
 2. Update every 15 minutes with status
 3. Involve stakeholders:
@@ -354,6 +455,7 @@ az keyvault secret backup \
    - Customer Support (if customer-facing)
 
 **External Communication:**
+
 1. Update status page within 5 minutes of detection
 2. Send notification to affected customers if > 30 minute outage
 3. Post-mortem shared within 72 hours
@@ -361,6 +463,7 @@ az keyvault secret backup \
 ### Post-Incident
 
 **Required Artifacts:**
+
 - Timeline of events
 - Root cause analysis
 - Action items with owners
@@ -375,12 +478,14 @@ az keyvault secret backup \
 **Schedule:** First Saturday of each quarter, 2-4 AM JST
 
 **Drill Scenarios:**
+
 1. Q1: Database failover
 2. Q2: PITR recovery
 3. Q3: Complete data center failover
 4. Q4: Comprehensive disaster scenario
 
 **Success Criteria:**
+
 - RTO < 15 minutes achieved
 - RPO < 5 minutes validated
 - All validation checks passed
@@ -391,13 +496,15 @@ az keyvault secret backup \
 ## Contact Information
 
 ### On-Call Rotation
+
 - **PagerDuty**: Point Service Escalation Policy
 - **Slack**: `#point-service-ops`
 
 ### Key Contacts
-- **Database Team**: `dba-team@skishop.com`
-- **Infrastructure Team**: `infrastructure@skishop.com`
-- **Security Team**: `security@skishop.com`
+
+- **Database Team**: `<dba-team@skishop.com>`
+- **Infrastructure Team**: `<infrastructure@skishop.com>`
+- **Security Team**: `<security@skishop.com>`
 
 ---
 

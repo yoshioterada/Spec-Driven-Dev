@@ -19,6 +19,7 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 ## Key Activities
 
 ### Schema Extensions ✅
+
 - ✅ `tier_progress` table with spend tracking
 - ✅ `points_expiration` table with lifecycle
 - ✅ Indexes for efficient queries
@@ -27,6 +28,7 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 - ⏳ Azure App Configuration integration (infrastructure dependent)
 
 ### Application Services ✅
+
 - ✅ `TierApplicationService` implemented:
   - ✅ `evaluateTier()` - Calculates tier from spend
   - ✅ `recordSpend()` - Updates spend and evaluates
@@ -40,6 +42,7 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 - ⏳ Loyalty alert publisher (event structure ready)
 
 ### Scheduled Jobs ✅
+
 - ✅ Expiration notification job (@Scheduled, daily 9 AM)
 - ✅ Expiration processing job (@Scheduled, daily 1 AM)
 - ✅ Idempotent execution via transaction boundaries
@@ -48,6 +51,7 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 - ⏳ Bonus campaign application (future feature)
 
 ### REST API Endpoints ✅
+
 - ✅ `GET /api/v1/loyalty/customers/{customerId}/tier`
 - ✅ `POST /api/v1/loyalty/customers/{customerId}/tiers/evaluate`
 - ⏳ Admin APIs:
@@ -58,12 +62,14 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 - ⏳ `X-Admin-Reason` header tracking
 
 ### Events ✅
+
 - ✅ `Loyalty.Tier.Updated` - Tier progression
 - ✅ `Loyalty.Points.ExpirationWarning` - 30-day warning
 - ✅ `Loyalty.Points.Expired` - Points deducted
 - ⏳ `Loyalty.Points.AlertIssued` (structure ready)
 
 ### Testing ✅
+
 - ✅ 7 comprehensive tier tests:
   - ✅ New customer starts at Bronze
   - ✅ Promotion to Silver (¥50K threshold)
@@ -78,6 +84,7 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 - ⏳ Admin tooling security tests
 
 ### Configuration ✅
+
 - ✅ Expiration cron schedules
 - ✅ Default expiration period (12 months)
 - ✅ Tier thresholds (hardcoded, can be externalized)
@@ -85,6 +92,7 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 - ⏳ Campaign metadata
 
 ### Documentation
+
 - ✅ Phase 3 readiness checklist (this document)
 - ⏳ Marketing playbooks
 - ⏳ Fraud safeguards documentation
@@ -93,6 +101,7 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 ## Deliverables
 
 ### Tier Evaluation ✅
+
 - ✅ Spend-based tier calculation
 - ✅ Automatic evaluation on spend updates
 - ✅ Tier update events emitted
@@ -103,6 +112,7 @@ This document tracks the completion status of Phase 3 deliverables for the Point
   - Platinum: ¥300,000+
 
 ### Expiration Scheduling ✅
+
 - ✅ Expiration records created on accrual
 - ✅ Notification job (30 days before)
 - ✅ Processing job (on expiration date)
@@ -110,12 +120,14 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 - ✅ Used points handling (no deduction)
 
 ### Alerting Workflows 🚧
+
 - ✅ Event structure defined
 - 🚧 Notification service integration (requires infrastructure)
 - ⏳ Customer messaging templates
 - ⏳ Marketing campaign triggers
 
 ### Operational Tooling ⏳
+
 - ⏳ Replay outbox endpoint
 - ⏳ Rebuild projection endpoint
 - ⏳ Manual expiration run endpoint
@@ -125,6 +137,7 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 ## Exit Criteria
 
 ### ✅ Core Implementation
+
 - ✅ Tier evaluation working
 - ✅ Expiration scheduling working
 - ✅ Scheduled jobs configured
@@ -132,6 +145,7 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 - ✅ Events emitted correctly
 
 ### 🚧 Integration Validation (Pending)
+
 - 🚧 Staging demo with downstream services
 - 🚧 Notification service integration
 - 🚧 Audit logs capture administrative actions
@@ -139,6 +153,7 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 - ⏳ Marketing review of expiration notifications
 
 ### ⏳ Operational Readiness
+
 - ⏳ Feature flag controls documented
 - ⏳ Campaign toggle procedures
 - ⏳ Expiration recovery runbook
@@ -147,14 +162,17 @@ This document tracks the completion status of Phase 3 deliverables for the Point
 ## Status Summary
 
 ### Core Implementation: ✅ COMPLETE
+
 Tier management and expiration infrastructure fully implemented and tested.
 
 ### Customer Engagement: 🚧 INFRASTRUCTURE DEPENDENT
+
 - Event generation ready
 - Notification service integration pending
 - Marketing templates not created
 
 ### Operational Tools: ⏳ PENDING
+
 - Admin endpoints structure defined
 - Implementation deferred to operational needs
 
@@ -181,6 +199,7 @@ Tier management and expiration infrastructure fully implemented and tested.
 ## Tier Thresholds
 
 Current thresholds (hardcoded in `TierApplicationService`):
+
 - **Bronze**: ¥0 - ¥49,999 (default)
 - **Silver**: ¥50,000 - ¥149,999
 - **Gold**: ¥150,000 - ¥299,999
@@ -196,16 +215,19 @@ loyalty:
     notification-cron: "0 0 9 * * ?"      # Daily 9 AM
     processing-cron: "0 0 1 * * ?"        # Daily 1 AM
     default-expiration-months: 12          # 12 months from accrual
-```
+
+```text
 
 ## Test Results
 
-```
+```text
 Tests run: 18, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
-```
+
+```text
 
 **Test Coverage:**
+
 - Phase 1: 5 tests (balance, accrual, journal)
 - Phase 2: 6 tests (redemption saga)
 - Phase 3: 7 tests (tier management)
@@ -225,16 +247,19 @@ These limitations are acceptable for Phase 3 core and can be addressed based on 
 ## Risk Assessment
 
 ### Low Risk
+
 - ✅ Tier calculation logic tested
 - ✅ Expiration jobs scheduled correctly
 - ✅ Event generation working
 - ✅ Database schema validated
 
 ### Medium Risk
+
 - Scheduled job execution at scale (needs monitoring)
 - Annual reset timing (manual trigger acceptable initially)
 
 ### Deferred Risks
+
 - Notification delivery (Phase 4/5: observability)
 - Campaign abuse prevention (future feature)
 - Tier manipulation (audit logging mitigates)
@@ -242,6 +267,7 @@ These limitations are acceptable for Phase 3 core and can be addressed based on 
 ## Next Steps
 
 ### Complete Phase 3
+
 1. Add admin operation endpoints
 2. Integrate notification service
 3. Create marketing playbook templates
@@ -249,7 +275,9 @@ These limitations are acceptable for Phase 3 core and can be addressed based on 
 5. Add feature flag support
 
 ### Then Proceed to Phase 4
+
 Once customer engagement features are refined:
+
 - [Phase 4: Resilience, Observability & Chaos Engineering](../../../imple-plan/06-Point-Service-PLAN.md#phase-4--resilience-observability--chaos-engineering)
 
 ## Sign-off
@@ -262,6 +290,7 @@ Once customer engagement features are refined:
 ## Dependencies
 
 Phase 3 core complete. Optional enhancements require:
+
 1. Notification Service integration
 2. Azure App Configuration for feature flags
 3. Marketing team input for campaign templates

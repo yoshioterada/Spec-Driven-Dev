@@ -18,6 +18,7 @@ This document tracks the completion status of Phase 2 deliverables for the Point
 ## Key Activities
 
 ### Schema Extensions
+
 - ✅ Extended schema with `points_reservation` table
 - ✅ Indexes for customer lookups (`idx_reservation_customer_status`)
 - ✅ Expiration index (`idx_reservation_expires`)
@@ -26,6 +27,7 @@ This document tracks the completion status of Phase 2 deliverables for the Point
 - ⏳ `checkout_saga` table (may not be needed - using reservation status)
 
 ### Application Services
+
 - ✅ Enhanced `LedgerApplicationService` with:
   - ✅ `reservePoints()` - Creates reservation and reserves balance
   - ✅ `releaseReservation()` - Compensation for payment failures
@@ -33,6 +35,7 @@ This document tracks the completion status of Phase 2 deliverables for the Point
 - ⏳ `RedemptionSagaService` (combined into LedgerApplicationService)
 
 ### Event Consumers
+
 - ✅ Created `LoyaltyEventConsumer` stub with handlers for:
   - ✅ `Order.Order.Completed` → accrue points
   - ✅ `Order.Order.Canceled` → reverse accrual (TODO: implementation)
@@ -43,6 +46,7 @@ This document tracks the completion status of Phase 2 deliverables for the Point
 - ⏳ Resilience4j policies (basic structure ready)
 
 ### Event Publishing
+
 - ✅ Implemented `OutboxDispatcher` with:
   - ✅ Scheduled processing (`@Scheduled` every 5 seconds)
   - ✅ Batch processing (100 events per cycle)
@@ -60,6 +64,7 @@ This document tracks the completion status of Phase 2 deliverables for the Point
 - 🚧 Service Bus topic publishing (mocked, awaiting infrastructure)
 
 ### REST API Endpoints
+
 - ✅ Redemption endpoints:
   - ✅ `POST /api/v1/loyalty/customers/{customerId}/redemptions`
   - ✅ `DELETE /api/v1/loyalty/redemptions/{reservationId}`
@@ -70,6 +75,7 @@ This document tracks the completion status of Phase 2 deliverables for the Point
 - ✅ OpenAPI documentation updated
 
 ### Testing
+
 - ✅ Integration tests created:
   - ✅ `RedemptionSagaTest` (6 comprehensive tests)
     - ✅ Reserve points success
@@ -84,6 +90,7 @@ This document tracks the completion status of Phase 2 deliverables for the Point
 - ⏳ k6 performance tests - awaiting full integration
 
 ### Configuration
+
 - ✅ Application.yml additions:
   - ✅ `loyalty.outbox.dispatch-interval-ms`
   - ✅ `loyalty.event.publisher-enabled`
@@ -91,6 +98,7 @@ This document tracks the completion status of Phase 2 deliverables for the Point
   - ✅ `loyalty.event.key-id`
 
 ### Documentation
+
 - ✅ Phase 2 readiness checklist (this document)
 - ⏳ Runbook draft for redemption saga operations
 - ⏳ DLQ handling procedures
@@ -98,6 +106,7 @@ This document tracks the completion status of Phase 2 deliverables for the Point
 ## Deliverables
 
 ### Functional Saga
+
 - ✅ Redemption saga implemented with:
   - ✅ Reserve → Finalize (happy path)
   - ✅ Reserve → Release (compensation)
@@ -107,6 +116,7 @@ This document tracks the completion status of Phase 2 deliverables for the Point
 - 🚧 Schema validation (awaiting AsyncAPI artifacts)
 
 ### Integration & Contract Tests
+
 - ✅ Integration tests demonstrate:
   - ✅ Idempotent processing (via transactional tests)
   - ✅ Reservation lifecycle
@@ -115,6 +125,7 @@ This document tracks the completion status of Phase 2 deliverables for the Point
 - 🚧 Event signature validation (infrastructure needed)
 
 ### API Artifacts
+
 - ✅ OpenAPI updated with redemption endpoints
 - ⏳ AsyncAPI artifacts for consuming teams
 - ⏳ Distribution to Payment Cart, Sales, Notification teams
@@ -122,18 +133,21 @@ This document tracks the completion status of Phase 2 deliverables for the Point
 ## Exit Criteria
 
 ### ✅ Functional Implementation
+
 - ✅ Accrual & redemption flows work end-to-end in tests
 - ✅ Saga compensations execute correctly
 - ✅ Outbox dispatcher processes events
 - ✅ All tests passing (11/11)
 
 ### 🚧 Integration Validation (Pending Infrastructure)
+
 - 🚧 Service Bus topics provisioned
 - 🚧 Events published to actual topics
 - 🚧 Mock consumers validate schema and headers
 - ⏳ k6 smoke run (redemption p95 < 450ms target)
 
 ### ⏳ Operational Readiness
+
 - ⏳ Runbook draft covering:
   - Saga stages and state transitions
   - Error taxonomy
@@ -145,14 +159,17 @@ This document tracks the completion status of Phase 2 deliverables for the Point
 ## Status Summary
 
 ### Core Implementation: ✅ COMPLETE
+
 All saga logic, outbox processing, and endpoint functionality implemented and tested.
 
 ### External Integration: 🚧 INFRASTRUCTURE DEPENDENT
+
 - Event consumers created but require Service Bus subscription
 - Event publisher ready but requires Service Bus sender client
 - Contract tests awaiting schema publication
 
 ### What Works Now
+
 1. ✅ Reserve points via REST API
 2. ✅ Release reservation (manual or via consumer stub)
 3. ✅ Finalize redemption (manual or via consumer stub)
@@ -162,6 +179,7 @@ All saga logic, outbox processing, and endpoint functionality implemented and te
 7. ✅ All saga paths tested
 
 ### What Needs Infrastructure
+
 1. 🚧 Azure Service Bus namespace provisioning
 2. 🚧 Topic creation (`loyalty.ledger.v1`, `loyalty.redemption.v1`)
 3. 🚧 Subscription configuration for consumers
@@ -180,16 +198,19 @@ All saga logic, outbox processing, and endpoint functionality implemented and te
 ## Risk Assessment
 
 ### Low Risk
+
 - ✅ Core saga logic tested and working
 - ✅ Database schema validated
 - ✅ Outbox pattern implemented correctly
 - ✅ Transaction boundaries appropriate
 
 ### Medium Risk (Mitigated by Stubs)
+
 - Service Bus integration untested (mitigated: publisher/consumer stubs ready)
 - Event schema validation pending (mitigated: payload structure defined)
 
 ### Deferred Risks
+
 - Network failures during event publishing (Phase 4: Resilience)
 - Event ordering at scale (Phase 4: Chaos testing)
 - Projection rebuild performance (Phase 3: Operational tooling)
@@ -197,6 +218,7 @@ All saga logic, outbox processing, and endpoint functionality implemented and te
 ## Next Steps
 
 ### Complete Phase 2
+
 1. Provision Azure Service Bus infrastructure
 2. Configure Service Bus clients in application
 3. Publish AsyncAPI schemas to consuming teams
@@ -205,7 +227,9 @@ All saga logic, outbox processing, and endpoint functionality implemented and te
 6. Document operational runbook
 
 ### Then Proceed to Phase 3
+
 Once infrastructure is available and exit criteria met, proceed to:
+
 - [Phase 3: Tier Management, Expiration & Customer Engagement](../../../imple-plan/06-Point-Service-PLAN.md#phase-3--tier-management-expiration--customer-engagement)
 
 ## Sign-off

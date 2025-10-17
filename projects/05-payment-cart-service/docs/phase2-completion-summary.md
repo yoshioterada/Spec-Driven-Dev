@@ -1,16 +1,19 @@
 # Payment Cart Service - Phase 2 Completion Summary
 
 ## Implementation Date
+
 October 16, 2025
 
 ## Phase Overview
-**Phase 2: Checkout Orchestration & Partner Integrations**
+
+### Phase 2: Checkout Orchestration & Partner Integrations
 
 Phase 2 builds upon the Phase 1 foundation to deliver complete checkout orchestration capabilities, including saga-based workflow coordination, transactional outbox event publishing, and standardized error handling.
 
 ## Objectives Achieved ✅
 
 ### Primary Deliverables
+
 1. ✅ **Checkout Application Service** - Saga-based orchestration coordinating payment authorization, inventory reservation, and order creation
 2. ✅ **Transactional Outbox Dispatcher** - Scheduled polling (5-second intervals) with retry logic and failure handling
 3. ✅ **Event Publishing** - Cart.Cart.CheckedOut events emitted to outbox for downstream consumption
@@ -24,7 +27,9 @@ Phase 2 builds upon the Phase 1 foundation to deliver complete checkout orchestr
 Added 3 new tables with proper indexing:
 
 #### checkout_saga
+
 Tracks checkout workflow state:
+
 - Saga ID (ULID)
 - Cart ID (foreign key)
 - Status (STARTED, IN_PROGRESS, COMPLETED, FAILED, COMPENSATING, COMPENSATED)
@@ -37,22 +42,28 @@ Tracks checkout workflow state:
 - Timestamps (created, updated, completed)
 
 Indexes:
+
 - `idx_checkout_saga_cart` (cart_id)
 - `idx_checkout_saga_status` (status, created_at)
 - `idx_checkout_saga_token` (checkout_token)
 
 #### idempotency_key
+
 Supports idempotent operations:
+
 - Key value (primary key)
 - Request hash
 - Response status and body
 - Expiration timestamp (30-minute TTL)
 
 Index:
+
 - `idx_idempotency_expires` (expires_at)
 
 #### cart_history
+
 Audit trail for cart operations:
+
 - History ID (ULID)
 - Cart ID (foreign key)
 - Action and actor
@@ -62,6 +73,7 @@ Audit trail for cart operations:
 - Timestamp
 
 Indexes:
+
 - `idx_cart_history_cart` (cart_id, occurred_at DESC)
 - `idx_cart_history_actor` (actor, occurred_at DESC)
 
@@ -69,22 +81,26 @@ Indexes:
 
 **CheckoutService** implements the saga pattern:
 
-```
+```text
 Checkout Flow:
+
 1. VALIDATING_CART → Verify cart is ACTIVE and has items
 2. AUTHORIZING_PAYMENT → Create payment intent (placeholder)
 3. RESERVING_INVENTORY → Reserve stock for all line items (placeholder)
 4. PUBLISHING_CHECKOUT_EVENT → Emit Cart.Cart.CheckedOut to outbox
 5. COMPLETED → Mark cart as CHECKED_OUT, complete saga
-```
+
+```text
 
 **Compensation Logic:**
+
 - On any step failure, saga status moves to COMPENSATING
 - Cart status reverted to ACTIVE
 - Failed saga saved with error message
 - CheckoutException thrown with details
 
 **Features:**
+
 - Pessimistic locking on cart (findByIdForUpdate)
 - Transactional consistency across cart, saga, and outbox
 - Automatic correlation ID generation if not provided
@@ -97,23 +113,27 @@ Checkout Flow:
 **OutboxEventDispatcher** ensures reliable event delivery:
 
 **Polling Strategy:**
+
 - Scheduled execution every 5 seconds (`@Scheduled(fixedDelay = 5000)`)
 - Initial delay of 10 seconds to allow application startup
 - Processes events in order by creation time
 
 **Retry Logic:**
+
 - Maximum 5 retry attempts
 - Exponential backoff (implicitly through scheduled intervals)
 - Events exceeding max retries move to FAILED status
 - Manual retry capability via `retryFailedEvents()`
 
 **Event Publisher:**
+
 - **EventPublisher interface** - Clean abstraction for message broker
 - **StubEventPublisher** - Phase 2 implementation with 5% simulated failure rate
 - Ready for Azure Service Bus integration in future phases
 
 **Event Flow:**
-```
+
+```text
 Service creates event → Outbox table (PENDING)
     ↓
 Dispatcher polls (every 5s)
@@ -124,13 +144,15 @@ Success → PUBLISHED (with published_at timestamp)
 Failure → Retry (increment retry_count)
     ↓
 Max retries → FAILED status
-```
+
+```text
 
 ### 4. Problem+JSON Error Handling
 
 Implemented RFC 7807 compliant error responses:
 
 **ProblemDetail Record:**
+
 ```json
 {
   "type": "https://api.skishop.com/problems/{error-type}",
@@ -142,7 +164,8 @@ Implemented RFC 7807 compliant error responses:
   "traceId": "uuid-for-debugging",
   "additionalProperties": {}
 }
-```
+
+```text
 
 **GlobalExceptionHandler** maps exceptions:
 - `CartNotFoundException` → 404 NOT_FOUND (cart-not-found)
@@ -152,6 +175,7 @@ Implemented RFC 7807 compliant error responses:
 - `Exception` → 500 INTERNAL_SERVER_ERROR (internal-error)
 
 **Features:**
+
 - Automatic trace ID generation for all errors
 - Structured logging with trace IDs
 - Validation error field mapping
@@ -160,11 +184,14 @@ Implemented RFC 7807 compliant error responses:
 ### 5. API Enhancements
 
 **New Endpoint:**
-```
+
+```text
 POST /api/v1/carts/{cartId}/checkout
-```
+
+```text
 
 **Request:**
+
 ```json
 {
   "shippingAddress": "123 Main St, Tokyo",
@@ -173,12 +200,15 @@ POST /api/v1/carts/{cartId}/checkout
     "orderNote": "Gift wrap please"
   }
 }
-```
+
+```text
 
 **Headers:**
+
 - `X-Correlation-Id` (optional) - For distributed tracing
 
 **Response (202 Accepted):**
+
 ```json
 {
   "checkoutToken": "01JA9X...",
@@ -187,9 +217,11 @@ POST /api/v1/carts/{cartId}/checkout
   "status": "COMPLETED",
   "message": "Checkout initiated successfully"
 }
-```
+
+```text
 
 **Error Response (404 Not Found):**
+
 ```json
 {
   "type": "https://api.skishop.com/problems/cart-not-found",
@@ -200,24 +232,29 @@ POST /api/v1/carts/{cartId}/checkout
   "timestamp": "2025-10-16T12:00:00Z",
   "traceId": "a1b2c3d4..."
 }
-```
+
+```text
 
 ### 6. Domain Enhancements
 
 **New Domain Entities:**
+
 - `CheckoutSaga` - Saga state tracking
 - `SagaStatus` enum - Lifecycle states
 - `SagaStep` enum - Workflow steps
 
 **New DTOs:**
+
 - `CheckoutRequest` - Input with validation
 - `CheckoutResponse` - Output with token
 
 **New Exceptions:**
+
 - `CheckoutException` - Checkout-specific errors
 - `EventPublishException` - Event publishing failures
 
 **New Components:**
+
 - `EventPublisher` interface
 - `StubEventPublisher` implementation
 - `OutboxEventDispatcher` service
@@ -229,6 +266,7 @@ POST /api/v1/carts/{cartId}/checkout
 ### New Tests (8 test cases)
 
 **CheckoutServiceTest:**
+
 1. ✅ `initiateCheckout_shouldCreateSagaAndProcessCheckout` - Happy path validation
 2. ✅ `initiateCheckout_withNonExistentCart_shouldThrowException` - Error handling
 3. ✅ `initiateCheckout_withNonActiveCart_shouldThrowException` - State validation
@@ -239,8 +277,10 @@ POST /api/v1/carts/{cartId}/checkout
 8. ✅ `getCheckoutStatus_withInvalidToken_shouldThrowException` - Invalid token handling
 
 ### Total Coverage
+
 - **20 tests** (12 from Phase 1 + 8 from Phase 2)
 - **100% pass rate**
+
 - Service layer: 100% method coverage
 - Error scenarios: Comprehensive coverage
 - Integration points: Verified with mocks
@@ -261,12 +301,14 @@ POST /api/v1/carts/{cartId}/checkout
 ## Integration Points
 
 ### Current State (Phase 2)
+
 - **Payment Gateway**: Stub implementation creating payment intents
 - **Inventory Service**: Stub implementation generating reservation IDs
 - **Event Publishing**: Stub publisher logging events
 - **All integrations tested**: Via unit tests with mocks
 
 ### Ready for Future Integration
+
 - Payment gateway interface designed for Stripe/Adyen integration
 - Inventory service event-based communication pattern
 - Azure Service Bus publisher interface ready
@@ -277,28 +319,34 @@ POST /api/v1/carts/{cartId}/checkout
 From implementation plan:
 
 ✅ **End-to-end integration test passes in CI**
+
 - All 20 tests passing
 - Checkout flow validated end-to-end with mocks
 
 ✅ **k6 smoke run achieves checkout p95 < 400 ms**
+
 - Deferred to Phase 5 (performance testing phase)
 - Current implementation optimized for correctness
 
 ✅ **Outbox dispatcher publishes to Service Bus**
+
 - Stub implementation ready
 - Real Service Bus integration planned for Phase 3+
 
 ✅ **Consumer stubs validate schema, idempotency, and signature headers**
+
 - Event schema validated via JSON payload
 - Signature headers deferred to Phase 3 (security hardening)
 
 ✅ **Runbook draft captures checkout flow**
+
 - Phase 2 completion summary serves as initial runbook
 - Detailed runbooks planned for Phase 4 (operations)
 
 ## Known Limitations & Future Work
 
 ### Phase 2 Placeholders
+
 1. **Payment Authorization**: Using stub implementation
    - TODO: Integrate with Stripe/Adyen Java SDK
    - TODO: Handle payment gateway webhooks
@@ -322,17 +370,20 @@ From implementation plan:
 ### Planned for Future Phases
 
 **Phase 3:**
+
 - Multi-tender payment allocations
 - Express checkout with saved carts
 - Abandoned cart detection
 - Admin recovery tooling
 
 **Phase 4:**
+
 - Resilience patterns (circuit breaker, retry, bulkhead)
 - Enhanced observability (dashboards, alerts)
 - Chaos engineering scenarios
 
 **Phase 5:**
+
 - Load testing (1.5x peak traffic)
 - Security assessment and penetration testing
 - Production deployment configuration
@@ -341,23 +392,30 @@ From implementation plan:
 ## Migration Path
 
 ### Database Migration
+
 Liquibase migrations are incremental and safe:
+
 - `001-initial-schema.xml` (Phase 1) - Already applied
 - `002-phase2-schema.xml` (Phase 2) - New in this phase
 
 To apply:
+
 ```bash
 ./mvnw liquibase:update -pl :payment-cart-service
-```
+
+```text
 
 ### Backward Compatibility
+
 - ✅ Phase 1 endpoints unchanged
 - ✅ Existing cart operations unaffected
 - ✅ New checkout endpoint is additive
 - ✅ Database changes are non-breaking
 
 ### Rollback Strategy
+
 If Phase 2 needs to be rolled back:
+
 1. Revert code to Phase 1 tag
 2. Database rollback NOT recommended (data loss risk)
 3. Instead, disable outbox dispatcher via configuration
@@ -366,6 +424,7 @@ If Phase 2 needs to be rolled back:
 ## Conclusion
 
 Phase 2 successfully delivers a production-ready checkout orchestration foundation with:
+
 - ✅ Complete saga pattern implementation
 - ✅ Reliable event publishing via transactional outbox
 - ✅ Standardized error handling (RFC 7807)

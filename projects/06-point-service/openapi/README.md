@@ -6,21 +6,24 @@ The Point Service exposes RESTful APIs documented using OpenAPI 3.0 specificatio
 
 When the service is running, you can access:
 
-- **Swagger UI**: http://localhost:8086/swagger-ui.html
-- **OpenAPI JSON**: http://localhost:8086/api-docs
+- **Swagger UI**: <http://localhost:8086/swagger-ui.html>
+- **OpenAPI JSON**: <http://localhost:8086/api-docs>
 
 ## API Overview
 
 ### Loyalty Query Endpoints
 
 #### Get Customer Balance
-```
+
+```text
 GET /api/v1/loyalty/customers/{customerId}/balance
-```
+
+```text
 
 Returns the current point balance and tier for a customer.
 
 **Response:**
+
 ```json
 {
   "customerId": "01h3k4n5m6p7q8r9s0t1u2v3w4",
@@ -29,29 +32,34 @@ Returns the current point balance and tier for a customer.
   "tier": "SILVER",
   "updatedAt": "2025-10-16T10:30:00Z"
 }
-```
+
+```text
 
 #### Get Journal Entries
-```
+
+```text
 GET /api/v1/loyalty/customers/{customerId}/journal?page=0&size=20
-```
+
+```text
 
 Returns paginated journal entries showing all point transactions for a customer.
 
 ### Loyalty Command Endpoints
 
 #### Accrue Points (Admin)
-```
+
+```text
 POST /api/v1/loyalty/customers/{customerId}/accruals
 Content-Type: application/json
-X-Performed-By: admin@example.com
+X-Performed-By: <admin@example.com>
 
 {
   "points": 500,
   "reason": "Purchase bonus",
   "referenceId": "ORDER-12345"
 }
-```
+
+```text
 
 Manually accrue points for a customer. This is typically used by admin users or triggered by order completion events.
 
@@ -60,12 +68,14 @@ Manually accrue points for a customer. This is typically used by admin users or 
 ## Domain Models
 
 ### TierLevel
+
 - `BRONZE` - Entry level
 - `SILVER` - Intermediate level
 - `GOLD` - Advanced level
 - `PLATINUM` - Premium level
 
 ### JournalType
+
 - `ACCRUAL` - Points added
 - `DEDUCTION` - Points removed
 - `REVERSAL` - Transaction reversed
@@ -84,7 +94,8 @@ The API follows RFC7807 Problem JSON format for errors:
   "detail": "Points must be at least 1",
   "instance": "/api/v1/loyalty/customers/123/accruals"
 }
-```
+
+```text
 
 ## Future Endpoints (Phase 2+)
 
