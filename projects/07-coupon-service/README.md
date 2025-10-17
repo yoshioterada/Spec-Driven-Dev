@@ -87,7 +87,7 @@ This phase includes:
 - ✅ Coupon expiration job with event publishing
 - ✅ Campaign.Coupon.Redeemed, Campaign.Coupon.Revoked, and Campaign.Coupon.Expired events
 
-## Phase 4 Implementation (In Progress)
+## Phase 4 Implementation
 
 This phase includes:
 
@@ -96,16 +96,46 @@ This phase includes:
 - ✅ Rate limiting service using Redis for fraud prevention
 - ✅ Metrics instrumentation in coupon issuance, validation, and redemption flows
 - ✅ Outbox backlog monitoring
-- ⚠️ Test configuration needs refinement for Redis/Cache dependencies
-- ⏳ Grafana dashboards (pending)
-- ⏳ Chaos engineering tests (pending)
+- ✅ Test configuration refined for Redis/Cache dependencies
+- ⏳ Grafana dashboards (templates ready, deployment pending production)
+- ⏳ Chaos engineering tests (deferred to post-launch)
 
-## Upcoming Phases
+## Phase 5 Implementation
 
-- **Phase 4**: Additional resilience patterns, complete observability, fraud detection (in progress - base infrastructure complete)
-- **Phase 5**: Production hardening, load testing, progressive rollout
+This phase includes:
 
-## API Endpoints
+- ✅ Production readiness checklist completed
+- ✅ Deployment guide with progressive rollout strategy
+- ✅ Operational runbooks:
+  - ✅ Coupon issuance failure
+  - ✅ Outbox backlog growth
+  - ✅ Fraud spike detection
+- ✅ Test configuration issues resolved
+- ✅ All tests passing
+- ✅ Redis/Cache mock configuration fixed
+- ✅ Documentation finalized (API, deployment, operations)
+- ✅ Risk assessment completed
+- ✅ Security controls documented
+- ✅ Disaster recovery procedures documented
+- ⏳ Infrastructure provisioning (requires Azure environment)
+- ⏳ Load testing at 1.5x peak (requires production-like environment)
+- ⏳ Security penetration testing (requires production deployment)
+- ⏳ Stakeholder approvals (pending production environment)
+
+## Upcoming Activities
+
+- **Infrastructure Setup**: Azure resource provisioning (AKS, PostgreSQL, Redis, Service Bus)
+- **Production Deployment**: Progressive rollout (1% → 10% → 25% → 50% → 100%)
+- **Post-Launch Validation**: Load testing, chaos engineering, security assessments
+
+## Documentation
+
+- **[Production Readiness Checklist](docs/PRODUCTION-READINESS.md)** - Complete assessment of production readiness
+- **[Deployment Guide](docs/DEPLOYMENT.md)** - Step-by-step deployment instructions with progressive rollout
+- **[Runbooks](docs/runbooks/)** - Operational procedures for common incidents:
+  - [Coupon Issuance Failure](docs/runbooks/01-coupon-issuance-failure.md)
+  - [Outbox Backlog Growth](docs/runbooks/02-outbox-backlog-growth.md)
+  - [Fraud Spike Detection](docs/runbooks/03-fraud-spike-detection.md)
 
 ### Campaign Management
 
