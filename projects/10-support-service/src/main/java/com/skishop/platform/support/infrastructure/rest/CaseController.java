@@ -1,6 +1,7 @@
 package com.skishop.platform.support.infrastructure.rest;
 
 import com.skishop.platform.support.application.command.*;
+import com.skishop.platform.support.application.ai.CaseAIService;
 import com.skishop.platform.support.application.dto.AttachmentUploadResponse;
 import com.skishop.platform.support.application.dto.CaseResponse;
 import com.skishop.platform.support.application.service.AttachmentService;
@@ -33,15 +34,18 @@ public class CaseController {
     private final CaseApplicationService applicationService;
     private final CaseQueryService queryService;
     private final AttachmentService attachmentService;
+    private final CaseAIService aiService;
 
     public CaseController(
         CaseApplicationService applicationService,
         CaseQueryService queryService,
-        AttachmentService attachmentService
+        AttachmentService attachmentService,
+        CaseAIService aiService
     ) {
         this.applicationService = applicationService;
         this.queryService = queryService;
         this.attachmentService = attachmentService;
+        this.aiService = aiService;
     }
 
     /**
@@ -233,5 +237,44 @@ public class CaseController {
         AttachmentUploadResponse response = attachmentService.prepareAttachmentUpload(command);
 
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Get AI-powered classification for a case.
+     */
+    @GetMapping("/{caseId}/ai:classify")
+    @Operation(summary = "AI case classification", description = "Get AI-powered classification suggestions for a case")
+    public ResponseEntity<CaseAIService.CaseClassification> classifyCase(
+        @Parameter(description = "Case ID") @PathVariable String caseId
+    ) {
+        CaseAIService.CaseClassification classification = aiService.classifyCase(caseId);
+        return ResponseEntity.ok(classification);
+    }
+
+    /**
+     * Get AI-powered summary for a case.
+     */
+    @GetMapping("/{caseId}/ai:summarize")
+    @Operation(summary = "AI case summary", description = "Get AI-powered summary of a case")
+    public ResponseEntity<String> summarizeCase(
+        @Parameter(description = "Case ID") @PathVariable String caseId
+    ) {
+        String summary = aiService.summarizeCase(caseId);
+        return ResponseEntity.ok(summary);
+    }
+
+    /**
+     * Get AI-powered response suggestion for a case.
+     */
+    @GetMapping("/{caseId}/ai:suggest-response")
+    @Operation(summary = "AI response suggestion", description = "Get AI-powered response suggestion for a case")
+    public ResponseEntity<String> suggestResponse(
+        @Parameter(description = "Case ID") @PathVariable String caseId
+    ) {
+        String suggestion = aiService.suggestResponse(caseId);
+        if (suggestion == null) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.ok(suggestion);
     }
 }

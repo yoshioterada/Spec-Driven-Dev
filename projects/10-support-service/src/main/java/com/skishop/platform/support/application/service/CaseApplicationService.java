@@ -8,6 +8,9 @@ import com.skishop.platform.support.domain.valueobject.NoteVisibility;
 import com.skishop.platform.support.domain.valueobject.SLAType;
 import com.skishop.platform.support.domain.valueobject.TimerStatus;
 import com.skishop.platform.support.infrastructure.config.SLAConfiguration;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,15 +33,41 @@ public class CaseApplicationService {
     private final SupportCaseRepository caseRepository;
     private final OutboxEventRepository outboxRepository;
     private final SLAConfiguration slaConfiguration;
+    private final MeterRegistry meterRegistry;
+    
+    // Metrics
+    private final Counter caseCreatedCounter;
+    private final Counter caseClosedCounter;
+    private final Counter caseEscalatedCounter;
+    private final Timer checkoutLatencyTimer;
 
     public CaseApplicationService(
         SupportCaseRepository caseRepository,
         OutboxEventRepository outboxRepository,
-        SLAConfiguration slaConfiguration
+        SLAConfiguration slaConfiguration,
+        MeterRegistry meterRegistry
     ) {
         this.caseRepository = caseRepository;
         this.outboxRepository = outboxRepository;
         this.slaConfiguration = slaConfiguration;
+        this.meterRegistry = meterRegistry;
+        
+        // Initialize metrics
+        this.caseCreatedCounter = Counter.builder("support.case.created.total")
+            .description("Total cases created")
+            .register(meterRegistry);
+        
+        this.caseClosedCounter = Counter.builder("support.case.closed.total")
+            .description("Total cases closed")
+            .register(meterRegistry);
+        
+        this.caseEscalatedCounter = Counter.builder("support.case.escalated.total")
+            .description("Total cases escalated")
+            .register(meterRegistry);
+        
+        this.checkoutLatencyTimer = Timer.builder("support.case.create.latency")
+            .description("Case creation latency")
+            .register(meterRegistry);
     }
 
     /**
@@ -46,6 +75,8 @@ public class CaseApplicationService {
      */
     @Transactional
     public SupportCase createCase(CreateCaseCommand command) {
+        Timer.Sample sample = Timer.start(meterRegistry);
+        
         log.debug("Creating support case for user {}", command.userHash());
 
         // Create the support case
@@ -88,6 +119,10 @@ public class CaseApplicationService {
 
         // Publish CaseOpened event via outbox
         publishCaseOpenedEvent(supportCase);
+        
+        // Record metrics
+        caseCreatedCounter.increment();
+        sample.stop(checkoutLatencyTimer);
 
         log.info("Created support case {} for user {} with severity {}", 
             supportCase.getCaseId(), command.userHash(), command.severity());
@@ -169,6 +204,9 @@ public class CaseApplicationService {
 
         // Publish CaseEscalated event
         publishCaseEscalatedEvent(supportCase);
+        
+        // Record metric
+        caseEscalatedCounter.increment();
 
         log.info("Escalated case {} to tier {}", command.caseId(), supportCase.getEscalationLevel());
 
@@ -209,6 +247,9 @@ public class CaseApplicationService {
 
         // Publish CaseClosed event
         publishCaseClosedEvent(supportCase, command.resolutionCode());
+        
+        // Record metric
+        caseClosedCounter.increment();
 
         log.info("Closed case {} with resolution {}", command.caseId(), command.resolutionCode());
 

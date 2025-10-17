@@ -110,3 +110,60 @@ support:
       - image/gif
       - application/pdf
       - text/plain
+  ai:
+    enabled: ${FEAT_SUPPORT_AI_CLASSIFICATION:false}
+    classification:
+      enabled: ${FEAT_SUPPORT_AI_CLASSIFICATION:false}
+    max-tokens: 500
+    model: gpt-4o-mini
+    temperature: 0.7
+
+# Resilience4j configuration
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 30s
+        failureRateThreshold: 50
+        slowCallRateThreshold: 50
+        slowCallDurationThreshold: 2s
+      ai:
+        registerHealthIndicator: true
+        slidingWindowSize: 20
+        minimumNumberOfCalls: 10
+        permittedNumberOfCallsInHalfOpenState: 5
+        waitDurationInOpenState: 60s
+        failureRateThreshold: 30
+        slowCallRateThreshold: 40
+        slowCallDurationThreshold: 3s
+  bulkhead:
+    configs:
+      default:
+        maxConcurrentCalls: 25
+        maxWaitDuration: 500ms
+      ai:
+        maxConcurrentCalls: 10
+        maxWaitDuration: 2s
+  ratelimiter:
+    configs:
+      default:
+        limitForPeriod: 100
+        limitRefreshPeriod: 1s
+        timeoutDuration: 500ms
+      ai:
+        limitForPeriod: 20
+        limitRefreshPeriod: 1m
+        timeoutDuration: 1s
+  retry:
+    configs:
+      default:
+        maxAttempts: 3
+        waitDuration: 500ms
+      messaging:
+        maxAttempts: 5
+        waitDuration: 1s
