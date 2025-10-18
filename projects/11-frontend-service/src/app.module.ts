@@ -10,6 +10,8 @@ import { SseModule } from './sse/sse.module';
 import { EventsModule } from './events/events.module';
 import { ObservabilityModule } from './observability/observability.module';
 import { ResilienceModule } from './resilience/resilience.module';
+import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
+import { OutboxModule } from './outbox/outbox.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import { MetricsInterceptor } from './observability/metrics.interceptor';
@@ -24,6 +26,8 @@ import { MetricsInterceptor } from './observability/metrics.interceptor';
     RedisModule,
     ObservabilityModule,
     ResilienceModule,
+    FeatureFlagsModule,
+    OutboxModule,
     HealthModule,
     CustomerModule,
     AdminModule,

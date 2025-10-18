@@ -1,0 +1,74 @@
+# Grafana Alert Rules for Frontend BFF
+# As specified in Section 9 of the design document
+
+groups:
+  - name: frontend_bff_alerts
+    interval: 30s
+    rules:
+      # Latency Alerts
+      - alert: HighCheckoutLatency
+        expr: histogram_quantile(0.95, rate(frontend_http_request_duration_seconds_bucket{route=~".*customer/home.*"}[5m])) > 1.2
+        for: 5m
+        labels:
+          severity: warning
+          service: frontend-bff
+        annotations:
+          summary: "High checkout latency detected"
+          description: "Checkout p95 latency is {{ $value }}s (threshold: 1.2s)"
+
+      # Error Rate Alerts
+      - alert: HighErrorRate
+        expr: rate(frontend_http_requests_total{status_code=~"5.."}[10m]) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          service: frontend-bff
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value | humanizePercentage }} (threshold: 1%)"
+
+      # Cache Performance
+      - alert: LowCacheHitRate
+        expr: |
+          rate(frontend_cache_hit_total[10m]) / 
+          (rate(frontend_cache_hit_total[10m]) + rate(frontend_cache_miss_total[10m])) < 0.70
+        for: 15m
+        labels:
+          severity: warning
+          service: frontend-bff
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate is {{ $value | humanizePercentage }} (threshold: 70%)"
+
+      # SSE Connection Capacity
+      - alert: HighSSEConnections
+        expr: frontend_sse_active_connections > 1000
+        for: 5m
+        labels:
+          severity: warning
+          service: frontend-bff
+        annotations:
+          summary: "High number of SSE connections"
+          description: "Active SSE connections: {{ $value }} (threshold: 1000)"
+
+      # Outbox Backlog
+      - alert: HighOutboxBacklog
+        expr: frontend_outbox_backlog > 50
+        for: 10m
+        labels:
+          severity: warning
+          service: frontend-bff
+        annotations:
+          summary: "High outbox backlog"
+          description: "Outbox backlog is {{ $value }} events (threshold: 50)"
+
+      # Inventory Sync Lag
+      - alert: InventorySyncLag
+        expr: frontend_badge_update_lag_seconds > 5
+        for: 10m
+        labels:
+          severity: warning
+          service: frontend-bff
+        annotations:
+          summary: "Inventory sync lag detected"
+          description: "Badge update lag is {{ $value }}s (threshold: 5s)"

@@ -137,31 +137,51 @@ Copy `.env.example` to `.env` and configure the following:
 - Event handlers log events but don't connect to Service Bus yet
 - To be connected to Azure Service Bus in subsequent commits
 
-### Phase 4: Resilience, Observability, and Feature-Flag Governance (IN PROGRESS) ⏳
+### Phase 4: Resilience, Observability, and Feature-Flag Governance (COMPLETE) ✅
 
 **Implemented:**
 - [x] Circuit breaker service
 - [x] Retry service with exponential backoff and jitter
+- [x] Fallback service (cached snapshots, skeleton responses)
 - [x] Prometheus-compatible metrics service
 - [x] Metrics endpoint at `/metrics`
 - [x] 11 key metrics for monitoring
 - [x] Automatic HTTP request tracking
-- [x] Cache operation metrics
-- [x] SSE connection metrics
+- [x] **OpenTelemetry distributed tracing**
+- [x] **Grafana dashboards and alert rules**
+- [x] **Feature flags service with 5 flags**
+- [x] **Transactional outbox dispatcher**
 
-**Monitoring Metrics:**
+**Observability:**
+- OpenTelemetry tracing with OTLP exporter
+- Prometheus metrics collection
+- Grafana dashboard (frontend-overview.json)
+- Alert rules (latency, errors, cache, SSE, outbox)
 - Cache hit/miss rates by route and persona
 - HTTP request duration and counts
 - SSE active connections and lifecycle
 - Badge update lag tracking
 - Outbox backlog monitoring
 
-**Remaining:**
-- OpenTelemetry distributed tracing
-- Grafana dashboards and alerts
-- Azure App Configuration for feature flags
-- Fallback strategies and timeout configs
-- Outbox dispatcher with DLQ
+**Feature Flags:**
+- FEAT_FRONTEND_EDGE_REVALIDATE
+- SAFE_FRONTEND_BYPASS_CACHE
+- SAFE_FRONTEND_SESSION_STRICT
+- FEAT_RECO_PERSONALIZED
+- FEAT_ADMIN_DUAL_APPROVAL
+
+**Outbox:**
+- Batch event processing (5s intervals)
+- HMAC-SHA256 event signing
+- Dead letter queue (5 retry limit)
+- Automatic cleanup
+- Metrics integration
+
+**Future Enhancements:**
+- Azure App Configuration integration for feature flags
+- PostgreSQL persistence for outbox
+- Azure Service Bus publishing
+- Bulkhead isolation per downstream service
 
 ### Phase 5: To be implemented
 See `imple-plan/11-Frontend-Service-PLAN.md` for detailed roadmap.

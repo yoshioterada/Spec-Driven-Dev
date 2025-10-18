@@ -1,0 +1,88 @@
+{
+  "dashboard": {
+    "title": "Frontend BFF - Overview",
+    "tags": ["frontend", "bff", "ski-shop"],
+    "timezone": "UTC",
+    "schemaVersion": 16,
+    "version": 1,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Request Rate (QPS)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(frontend_http_requests_total[5m])",
+            "legendFormat": "{{method}} {{route}}"
+          }
+        ],
+        "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 }
+      },
+      {
+        "id": 2,
+        "title": "Request Latency (p95, p99)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(frontend_http_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "p95"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(frontend_http_request_duration_seconds_bucket[5m]))",
+            "legendFormat": "p99"
+          }
+        ],
+        "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 }
+      },
+      {
+        "id": 3,
+        "title": "Cache Hit Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(frontend_cache_hit_total[5m]) / (rate(frontend_cache_hit_total[5m]) + rate(frontend_cache_miss_total[5m]))",
+            "legendFormat": "Hit Rate"
+          }
+        ],
+        "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 }
+      },
+      {
+        "id": 4,
+        "title": "SSE Active Connections",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "frontend_sse_active_connections",
+            "legendFormat": "Active Connections"
+          }
+        ],
+        "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 }
+      },
+      {
+        "id": 5,
+        "title": "Error Rate (5xx)",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(frontend_http_requests_total{status_code=~\"5..\"}[5m])",
+            "legendFormat": "{{status_code}}"
+          }
+        ],
+        "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 }
+      },
+      {
+        "id": 6,
+        "title": "Outbox Backlog",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "frontend_outbox_backlog",
+            "legendFormat": "Unpublished Events"
+          }
+        ],
+        "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 }
+      }
+    ]
+  }
+}

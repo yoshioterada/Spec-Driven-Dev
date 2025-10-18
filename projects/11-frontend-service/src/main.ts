@@ -5,6 +5,10 @@ import { ValidationPipe } from '@nestjs/common';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { initializeTracing } from './observability/tracing';
+
+// Initialize OpenTelemetry tracing before anything else
+const tracingSDK = initializeTracing();
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -61,6 +65,18 @@ async function bootstrap() {
   
   console.log(`Frontend BFF is running on: http://localhost:${port}`);
   console.log(`OpenAPI documentation: http://localhost:${port}/api-docs`);
+  console.log(`Metrics endpoint: http://localhost:${port}/metrics`);
+
+  // Graceful shutdown
+  process.on('SIGTERM', async () => {
+    console.log('SIGTERM received, shutting down gracefully');
+    await app.close();
+    if (tracingSDK) {
+      const { shutdownTracing } = await import('./observability/tracing');
+      await shutdownTracing(tracingSDK);
+    }
+    process.exit(0);
+  });
 }
 
 bootstrap();

@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 
 /**
  * Admin Operations Application Service
@@ -8,6 +9,8 @@ import { Injectable, Logger } from '@nestjs/common';
 @Injectable()
 export class AdminOperationsAppService {
   private readonly logger = new Logger(AdminOperationsAppService.name);
+
+  constructor(private readonly featureFlagsService: FeatureFlagsService) {}
 
   /**
    * Get operations dashboard with KPIs
@@ -118,15 +121,15 @@ export class AdminOperationsAppService {
    * Evaluate feature flags for admin persona
    */
   async evaluateFeatureFlags(roles: string[], scopes: string[]) {
-    // Phase 3: Placeholder, will integrate with Azure App Configuration
+    const persona = roles.includes('admin') ? 'admin' : 'staff';
+    
+    // Get all flags from feature flags service
+    const allFlags = this.featureFlagsService.getAllFlags();
+
     return {
-      flags: {
-        FEAT_ADMIN_INVENTORY_ALERTS: true,
-        FEAT_ADMIN_CASE_ASSIGNMENT: true,
-        FEAT_ADMIN_BULK_OPERATIONS: false,
-        SAFE_ADMIN_SESSION_REVOKE_DUAL_APPROVAL: true,
-      },
-      persona: roles.includes('admin') ? 'admin' : 'staff',
+      flags: allFlags,
+      persona,
+      evaluatedAt: new Date().toISOString(),
     };
   }
 }
