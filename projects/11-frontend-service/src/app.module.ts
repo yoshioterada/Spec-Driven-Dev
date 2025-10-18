@@ -3,6 +3,8 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
+import { RedisModule } from './redis/redis.module';
+import { CustomerModule } from './customer/customer.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 
@@ -13,7 +15,9 @@ import { RolesGuard } from './auth/guards/roles.guard';
       envFilePath: ['.env.local', '.env'],
     }),
     AuthModule,
+    RedisModule,
     HealthModule,
+    CustomerModule,
   ],
   providers: [
     {

@@ -109,7 +109,20 @@ Copy `.env.example` to `.env` and configure the following:
 - [ ] OpenAPI documentation
 - [ ] CI/CD pipeline
 
-### Phase 2-5: To be implemented
+### Phase 2: Customer Experience Aggregation & Edge Cache (IN PROGRESS) ⏳
+
+**Implemented:**
+- [x] Customer API endpoints (home, orders, sessions, badges, coupons)
+- [x] Redis edge caching with TTL
+- [x] Cache key computation (persona + route + locale)
+- [x] Request coalescing locks
+- [x] ETag versioning
+
+**Placeholder data:**
+- Endpoints return mock data
+- To be connected to downstream microservices in subsequent commits
+
+### Phase 3-5: To be implemented
 See `imple-plan/11-Frontend-Service-PLAN.md` for detailed roadmap.
 
 ## Security

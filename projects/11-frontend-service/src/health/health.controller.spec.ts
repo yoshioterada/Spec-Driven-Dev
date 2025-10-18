@@ -1,15 +1,28 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { HealthController } from './health.controller';
+import { RedisService } from '../redis/redis.service';
 
 describe('HealthController', () => {
   let controller: HealthController;
+  let redisService: RedisService;
 
   beforeEach(async () => {
+    const mockRedisService = {
+      get: jest.fn().mockResolvedValue(null),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [HealthController],
+      providers: [
+        {
+          provide: RedisService,
+          useValue: mockRedisService,
+        },
+      ],
     }).compile();
 
     controller = module.get<HealthController>(HealthController);
+    redisService = module.get<RedisService>(RedisService);
   });
 
   it('should be defined', () => {
@@ -17,8 +30,8 @@ describe('HealthController', () => {
   });
 
   describe('getHealth', () => {
-    it('should return health status with UP status', () => {
-      const result = controller.getHealth();
+    it('should return health status with UP status', async () => {
+      const result = await controller.getHealth();
       
       expect(result).toBeDefined();
       expect(result.status).toBe('UP');
@@ -27,16 +40,16 @@ describe('HealthController', () => {
       expect(result.timestamp).toBeDefined();
     });
 
-    it('should include dependency status', () => {
-      const result = controller.getHealth();
+    it('should include dependency status', async () => {
+      const result = await controller.getHealth();
       
       expect(result.dependencies).toBeDefined();
       expect(result.dependencies.redis).toBeDefined();
       expect(result.dependencies.serviceBus).toBeDefined();
     });
 
-    it('should include metadata', () => {
-      const result = controller.getHealth();
+    it('should include metadata', async () => {
+      const result = await controller.getHealth();
       
       expect(result.metadata).toBeDefined();
       expect(result.metadata.nodeVersion).toBeDefined();

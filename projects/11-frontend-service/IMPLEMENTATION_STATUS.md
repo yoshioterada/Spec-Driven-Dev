@@ -97,43 +97,50 @@ docker compose up -d  # ✅ Builds and starts
 - [ ] Additional security hardening
 - [ ] Performance benchmarking
 
-## Phase 2: Customer Experience Aggregation & Edge Cache (NOT STARTED)
+## Phase 2: Customer Experience Aggregation & Edge Cache (IN PROGRESS)
 
-### Planned Items
+### Completed Items
 
 #### Customer API Endpoints
-- [ ] `GET /api/v1/customer/home` - Aggregated home payload
-- [ ] `GET /api/v1/customer/orders` - Paginated order history
-- [ ] `POST /api/v1/customer/sessions/invalidate` - Logout
-- [ ] `GET /api/v1/customer/notifications/badges` - Unread counts
-- [ ] `GET /api/v1/customer/coupons/eligible` - Active coupons
-- [ ] `GET /api/v1/customer/sessions/context` - Session metadata
-- [ ] `POST /api/v1/customer/sessions/heartbeat` - Extend session
+- [x] `GET /api/v1/customer/home` - Aggregated home payload with caching
+- [x] `GET /api/v1/customer/orders` - Paginated order history
+- [x] `POST /api/v1/customer/sessions/invalidate` - Logout (basic implementation)
+- [x] `GET /api/v1/customer/notifications/badges` - Unread counts (placeholder)
+- [x] `GET /api/v1/customer/coupons/eligible` - Active coupons (placeholder)
+- [x] `GET /api/v1/customer/sessions/context` - Session metadata
+- [x] `POST /api/v1/customer/sessions/heartbeat` - Extend session (placeholder)
 
 #### Edge Caching
-- [ ] Redis integration
-  - EdgeCacheRepository
-  - PortalPreferenceRepository
-- [ ] Cache key computation (persona + route + locale)
-- [ ] TTL policies (15-120s configurable)
-- [ ] Request coalescing locks
-- [ ] Version stamping for cache busting
+- [x] Redis integration
+  - RedisModule and RedisService
+  - EdgeCacheRepository with TTL and versioning
+  - Request coalescing lock support
+- [x] Cache key computation (persona + route + locale)
+- [x] TTL policies (configurable, default 45s)
+- [x] Request coalescing locks with setnx
+- [x] Version stamping (ETags) for cache busting
+
+### Remaining Items
+
+#### Edge Caching
+- [ ] PortalPreferenceRepository
 
 #### Downstream Service Integration
 - [ ] HTTP clients for microservices:
-  - Authentication Service
-  - User Management Service
-  - Inventory Management Service
-  - Sales Management Service
-  - Payment Cart Service
-  - Loyalty & Point Service
-  - Coupon Service
-  - AI Advise Service
-  - Delivery Service
-  - Support Service
+  - [ ] Authentication Service
+  - [ ] User Management Service
+  - [ ] Inventory Management Service
+  - [ ] Sales Management Service
+  - [ ] Payment Cart Service
+  - [ ] Loyalty & Point Service
+  - [ ] Coupon Service
+  - [ ] AI Advise Service
+  - [ ] Delivery Service
+  - [ ] Support Service
 - [ ] Schema validation with Zod
 - [ ] Correlation ID propagation
 - [ ] Timeout and retry configuration
+- Note: Currently returning mock data, to be connected in subsequent commits
 
 #### Session Management
 - [ ] Session lifecycle app service
