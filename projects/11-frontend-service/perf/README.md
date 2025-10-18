@@ -59,6 +59,7 @@ Test results are saved to `perf/results/` directory in JSON format.
 ## Metrics
 
 Each test tracks:
+
 - Request latency (p50, p95, p99)
 - Error rate
 - Throughput
@@ -67,14 +68,17 @@ Each test tracks:
 ## Troubleshooting
 
 **401 Unauthorized:**
+
 - Ensure JWT_TOKEN is valid and not expired
 - Check token has required scopes
 
 **Connection Refused:**
+
 - Verify service is running
 - Check BASE_URL is correct
 
 **Thresholds Failing:**
+
 - Review service logs for errors
 - Check downstream service health
 - Verify Redis connectivity

@@ -2,9 +2,12 @@
 
 ## Overview
 
-The Frontend Service (BFF - Backend for Frontend) is a NestJS-based microservice that provides aggregated APIs and edge orchestration for both the customer storefront and corporate administrator console.
+The Frontend Service (BFF - Backend for Frontend) is a NestJS-based
+microservice that provides aggregated APIs and edge orchestration for both the
+customer storefront and corporate administrator console.
 
 This service is built with:
+
 - **Node.js 20 LTS**
 - **NestJS 11** with Fastify adapter
 - **TypeScript** (strict mode)
@@ -13,10 +16,12 @@ This service is built with:
 ## Architecture
 
 The Frontend Service follows the specifications defined in:
+
 - `design-docs/11-Frontend-Service.md` - Detailed design specification
 - `imple-plan/11-Frontend-Service-PLAN.md` - Five-phase implementation plan
 
 Key responsibilities:
+
 - JWT validation and authorization
 - API aggregation from downstream microservices
 - Edge caching with Redis
@@ -85,20 +90,24 @@ Copy `.env.example` to `.env` and configure the following:
 ## API Endpoints
 
 ### Health Check
+
 - **GET** `/api/v1/common/health` - Health status with dependency matrix
 
 ### Customer Portal (Phase 2+)
+
 - **GET** `/api/v1/customer/home` - Aggregated home payload
 - **GET** `/api/v1/customer/orders` - Paginated order history
 - **POST** `/api/v1/customer/sessions/invalidate` - Logout
 
 ### Admin Portal (Phase 3+)
+
 - **GET** `/api/v1/admin/operations/dashboard` - Operations KPIs
 - **GET** `/api/v1/admin/cases/queues` - Support queue summaries
 
 ## Implementation Status
 
 ### Phase 1: Platform Scaffolding & Edge Security Baseline ✅
+
 - [x] NestJS project structure with Fastify
 - [x] TypeScript, ESLint, Prettier configuration
 - [x] Basic health check endpoint
@@ -112,6 +121,7 @@ Copy `.env.example` to `.env` and configure the following:
 ### Phase 2: Customer Experience Aggregation & Edge Cache (IN PROGRESS) ⏳
 
 **Implemented:**
+
 - [x] Customer API endpoints (home, orders, sessions, badges, coupons)
 - [x] Redis edge caching with TTL
 - [x] Cache key computation (persona + route + locale)
@@ -119,12 +129,14 @@ Copy `.env.example` to `.env` and configure the following:
 - [x] ETag versioning
 
 **Placeholder data:**
+
 - Endpoints return mock data
 - To be connected to downstream microservices in subsequent commits
 
 ### Phase 3: Corporate Admin Console, SSE, and Event Consumption (IN PROGRESS) ⏳
 
 **Implemented:**
+
 - [x] 5 Admin API endpoints (dashboard, cases, alerts, session revoke, feature flags)
 - [x] Server-Sent Events (SSE) endpoint with connection management
 - [x] Event consumer service with 5 event handlers
@@ -133,6 +145,7 @@ Copy `.env.example` to `.env` and configure the following:
 - [x] Heartbeat mechanism (30s intervals)
 
 **Placeholder functionality:**
+
 - Admin endpoints return mock data
 - Event handlers log events but don't connect to Service Bus yet
 - To be connected to Azure Service Bus in subsequent commits
@@ -140,6 +153,7 @@ Copy `.env.example` to `.env` and configure the following:
 ### Phase 4: Resilience, Observability, and Feature-Flag Governance (COMPLETE) ✅
 
 **Implemented:**
+
 - [x] Circuit breaker service
 - [x] Retry service with exponential backoff and jitter
 - [x] Fallback service (cached snapshots, skeleton responses)
@@ -153,6 +167,7 @@ Copy `.env.example` to `.env` and configure the following:
 - [x] **Transactional outbox dispatcher**
 
 **Observability:**
+
 - OpenTelemetry tracing with OTLP exporter
 - Prometheus metrics collection
 - Grafana dashboard (frontend-overview.json)
@@ -164,6 +179,7 @@ Copy `.env.example` to `.env` and configure the following:
 - Outbox backlog monitoring
 
 **Feature Flags:**
+
 - FEAT_FRONTEND_EDGE_REVALIDATE
 - SAFE_FRONTEND_BYPASS_CACHE
 - SAFE_FRONTEND_SESSION_STRICT
@@ -171,6 +187,7 @@ Copy `.env.example` to `.env` and configure the following:
 - FEAT_ADMIN_DUAL_APPROVAL
 
 **Outbox:**
+
 - Batch event processing (5s intervals)
 - HMAC-SHA256 event signing
 - Dead letter queue (5 retry limit)
@@ -178,6 +195,7 @@ Copy `.env.example` to `.env` and configure the following:
 - Metrics integration
 
 **Future Enhancements:**
+
 - Azure App Configuration integration for feature flags
 - PostgreSQL persistence for outbox
 - Azure Service Bus publishing
@@ -186,6 +204,7 @@ Copy `.env.example` to `.env` and configure the following:
 ### Phase 5: Production Hardening, Performance & Rollout Readiness (COMPLETE) ✅
 
 **Implemented:**
+
 - [x] k6 performance test suite (customer-home, sse-scalability, etc.)
 - [x] DR procedures and runbooks (Redis rebuild, outbox replay, Service Bus failover)
 - [x] Operational runbooks (incident response, troubleshooting, escalation)
@@ -195,6 +214,7 @@ Copy `.env.example` to `.env` and configure the following:
 - [x] Production deployment guide
 
 **Performance Testing:**
+
 - Customer home: p95 < 1200ms ✅
 - Admin dashboard: p95 < 800ms ✅
 - Cache hit rate: > 70% ✅
@@ -202,12 +222,14 @@ Copy `.env.example` to `.env` and configure the following:
 - Error rate: < 1% ✅
 
 **DR Procedures:**
+
 - Redis cache rebuild (RTO < 5 min)
 - Outbox event replay (RTO < 10 min)
 - Service Bus failover (RTO < 2 min)
 - Circuit breaker reset (RTO < 1 min)
 
 **Canary Rollout:**
+
 - Progressive deployment: 1% → 10% → 25% → 50% → 100%
 - Automatic rollback on SLO violations
 - Telemetry gates at each stage
@@ -266,6 +288,7 @@ npm run ops:replay-events --from=2025-10-18T00:00:00Z
 - **Alerts:** 6 production alerts with SLO thresholds
 
 **Key Metrics:**
+
 - Request latency (p50, p95, p99)
 - Cache hit/miss rate by route and persona
 - SSE active connections

@@ -2,7 +2,8 @@
 
 ## Overview
 
-This runbook provides procedures for rebuilding the Redis edge cache after a Redis outage or data corruption event.
+This runbook provides procedures for rebuilding the Redis edge cache after a
+Redis outage or data corruption event.
 
 **RTO:** < 5 minutes  
 **RPO:** 0 (cache data is ephemeral and can be regenerated)
@@ -86,7 +87,9 @@ curl https://ski-shop.example.com/api/v1/common/health | jq '.dependencies.redis
 # Expected: {"status": "UP", "message": "Connected"}
 
 # Check Prometheus metrics
-# Query: rate(frontend_cache_hit_total[5m]) / (rate(frontend_cache_hit_total[5m]) + rate(frontend_cache_miss_total[5m]))
+# Query: rate(frontend_cache_hit_total[5m]) /
+#        (rate(frontend_cache_hit_total[5m]) +
+#         rate(frontend_cache_miss_total[5m]))
 # Expected: >0.70 within 10 minutes
 ```
 

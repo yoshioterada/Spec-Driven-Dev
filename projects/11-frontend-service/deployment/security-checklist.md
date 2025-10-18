@@ -133,9 +133,9 @@
 
 ## Security Exceptions
 
-| Risk | Mitigation | Expiry Date | Review |
-|------|------------|-------------|--------|
-| Development mode allows unauthenticated access | Only enabled when Azure not configured, logs WARNING | N/A | 2025-10-18 |
+| Risk | Mitigation | Expiry | Review |
+|------|------------|--------|--------|
+| Dev mode unauth access | Only when Azure unconfigured | N/A | 2025-10-18 |
 
 ## Sign-off
 
@@ -149,6 +149,6 @@
 
 ## References
 
-- OWASP API Security Top 10: https://owasp.org/www-project-api-security/
-- Azure Security Best Practices: https://docs.microsoft.com/azure/security/
+- OWASP API Security Top 10: <https://owasp.org/www-project-api-security/>
+- Azure Security Best Practices: <https://docs.microsoft.com/azure/security/>
 - Platform Security Guidelines: .github/copilot-instructions.md

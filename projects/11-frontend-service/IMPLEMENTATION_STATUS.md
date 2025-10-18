@@ -2,13 +2,16 @@
 
 ## Overview
 
-This document tracks the implementation progress of the Frontend Service (BFF) according to the five-phase plan outlined in `imple-plan/11-Frontend-Service-PLAN.md`.
+This document tracks the implementation progress of the Frontend Service (BFF)
+according to the five-phase plan outlined in
+`imple-plan/11-Frontend-Service-PLAN.md`.
 
 ## Phase 1: Platform Scaffolding & Edge Security Baseline ✅ COMPLETE
 
-### Completed Items
+### Phase 1 Completed Items
 
 #### Project Structure
+
 - [x] NestJS 11 project with Fastify adapter
 - [x] TypeScript configuration (strict mode)
 - [x] ESLint and Prettier setup
@@ -16,11 +19,13 @@ This document tracks the implementation progress of the Frontend Service (BFF) a
 - [x] Project directory structure
 
 #### Core Infrastructure
+
 - [x] Main application bootstrap (`src/main.ts`)
 - [x] App module configuration (`src/app.module.ts`)
 - [x] Environment configuration with ConfigModule
 
 #### Security & Authentication
+
 - [x] Azure Entra ID JWT validation
   - JWT Strategy with RS256 and JWKS
   - Development mode fallback (no Azure config required)
@@ -32,6 +37,7 @@ This document tracks the implementation progress of the Frontend Service (BFF) a
   - `@CurrentUser()` - Access authenticated user
 
 #### Error Handling & Logging
+
 - [x] RFC7807 Problem+JSON error filter
   - Standardized error responses
   - HTTP status code mapping
@@ -42,12 +48,14 @@ This document tracks the implementation progress of the Frontend Service (BFF) a
   - Performance timing
 
 #### API Documentation
+
 - [x] OpenAPI (Swagger) integration
   - Available at `/api-docs`
   - JWT bearer authentication scheme
   - API tags and operation descriptions
 
 #### Health Check
+
 - [x] Health endpoint (`/api/v1/common/health`)
   - Service status
   - Dependency matrix (Redis, Service Bus)
@@ -55,6 +63,7 @@ This document tracks the implementation progress of the Frontend Service (BFF) a
   - Marked as @Public()
 
 #### DevOps & Infrastructure
+
 - [x] Dockerfile (multi-stage build)
 - [x] Docker Compose setup
   - Frontend service
@@ -65,7 +74,8 @@ This document tracks the implementation progress of the Frontend Service (BFF) a
   - Automated on push/PR
 - [x] Environment configuration (.env.example)
 
-#### Testing
+#### Phase 1 Testing
+
 - [x] Health controller unit tests
 - [x] All tests passing (4/4)
 - [x] Test coverage setup
@@ -91,6 +101,7 @@ docker compose up -d  # ✅ Builds and starts
 ```
 
 ### Outstanding Items (Optional Enhancements)
+
 - [ ] End-to-end tests with Supertest
 - [ ] Contract tests with Pact
 - [ ] Azure-specific configuration validation
@@ -99,9 +110,10 @@ docker compose up -d  # ✅ Builds and starts
 
 ## Phase 2: Customer Experience Aggregation & Edge Cache (IN PROGRESS)
 
-### Completed Items
+### Phase 2 Completed Items
 
 #### Customer API Endpoints
+
 - [x] `GET /api/v1/customer/home` - Aggregated home payload with caching
 - [x] `GET /api/v1/customer/orders` - Paginated order history
 - [x] `POST /api/v1/customer/sessions/invalidate` - Logout (basic implementation)
@@ -110,7 +122,8 @@ docker compose up -d  # ✅ Builds and starts
 - [x] `GET /api/v1/customer/sessions/context` - Session metadata
 - [x] `POST /api/v1/customer/sessions/heartbeat` - Extend session (placeholder)
 
-#### Edge Caching
+#### Phase 2 Edge Caching
+
 - [x] Redis integration
   - RedisModule and RedisService
   - EdgeCacheRepository with TTL and versioning
@@ -120,12 +133,11 @@ docker compose up -d  # ✅ Builds and starts
 - [x] Request coalescing locks with setnx
 - [x] Version stamping (ETags) for cache busting
 
-### Remaining Items
-
-#### Edge Caching
-- [ ] PortalPreferenceRepository
+### Phase 2 Remaining Items
 
 #### Downstream Service Integration
+
+- [ ] PortalPreferenceRepository
 - [ ] HTTP clients for microservices:
   - [ ] Authentication Service
   - [ ] User Management Service
@@ -143,18 +155,21 @@ docker compose up -d  # ✅ Builds and starts
 - Note: Currently returning mock data, to be connected in subsequent commits
 
 #### Session Management
+
 - [ ] Session lifecycle app service
 - [ ] Session ledger (Redis)
 - [ ] Heartbeat extension
 - [ ] Session invalidation flow
 
 #### Transactional Outbox
+
 - [ ] PostgreSQL outbox table
 - [ ] Event publisher service
 - [ ] Frontend.Session.Invalidated event
 - [ ] Frontend.EdgeCache.Primed event
 
-#### Testing
+#### Phase 2 Testing
+
 - [ ] Customer endpoint integration tests
 - [ ] Cache behavior tests
 - [ ] Contract tests with downstream services
@@ -162,9 +177,10 @@ docker compose up -d  # ✅ Builds and starts
 
 ## Phase 3: Corporate Admin Console, SSE, and Event Consumption (IN PROGRESS)
 
-### Completed Items
+### Phase 3 Completed Items
 
 #### Admin API Endpoints
+
 - [x] `GET /api/v1/admin/operations/dashboard` - Operations KPIs
 - [x] `GET /api/v1/admin/cases/queues` - Support case queues
 - [x] `GET /api/v1/admin/inventory/alerts` - Inventory alerts
@@ -172,6 +188,7 @@ docker compose up -d  # ✅ Builds and starts
 - [x] `GET /api/v1/admin/feature-flags/evaluate` - Feature flag evaluation
 
 #### Server-Sent Events
+
 - [x] SSE endpoint (`/api/v1/common/sse`)
 - [x] Connection management with per-user limits
 - [x] Badge update broadcasting
@@ -179,6 +196,7 @@ docker compose up -d  # ✅ Builds and starts
 - [x] Heartbeat every 30 seconds
 
 #### Event Consumers
+
 - [x] Event consumer service skeleton
 - [x] Identity.User.SessionRevoked handler (placeholder)
 - [x] User.Profile.Updated handler (placeholder)
@@ -187,19 +205,22 @@ docker compose up -d  # ✅ Builds and starts
 - [x] Inventory.Stock.ReservationExpiring handler (placeholder)
 
 #### Badge & Notification Logic
+
 - [x] Badge calculation service (basic)
 - [x] Real-time update propagation via SSE
 - [x] Frontend.Portal.BadgeUpdated event (placeholder)
 
-### Remaining Items
+### Phase 3 Remaining Items
 
 #### Service Bus Integration
+
 - [ ] Azure Service Bus subscription setup
 - [ ] Event envelope validation
 - [ ] Dead letter queue handling
 - [ ] Event replay capability
 
-#### Testing
+#### Phase 3 Testing
+
 - [ ] Admin endpoint tests
 - [ ] SSE connection tests
 - [ ] Event consumer tests
@@ -207,9 +228,10 @@ docker compose up -d  # ✅ Builds and starts
 
 ## Phase 4: Resilience, Observability, and Feature-Flag Governance (COMPLETE)
 
-### Completed Items
+### Phase 4 Completed Items
 
 #### Resilience Patterns
+
 - [x] Circuit breakers implementation
 - [x] Retry policies with jitter (100/300/700ms as per spec)
 - [x] Fallback strategies (cached snapshots, skeleton responses)
@@ -217,6 +239,7 @@ docker compose up -d  # ✅ Builds and starts
 - [ ] Timeout configuration (planned per service)
 
 #### Observability
+
 - [x] Prometheus-compatible metrics service
 - [x] Metrics endpoint (`/metrics`)
 - [x] HTTP request duration tracking
@@ -230,6 +253,7 @@ docker compose up -d  # ✅ Builds and starts
 - [x] **Alert configuration**
 
 #### Metrics Implemented
+
 - `frontend_cache_hit_total` - Cache hits by route/persona
 - `frontend_cache_miss_total` - Cache misses by route/persona
 - `frontend_cache_operation_duration_seconds` - Cache operation latency
@@ -243,6 +267,7 @@ docker compose up -d  # ✅ Builds and starts
 - `frontend_outbox_published_total` - Published events by type
 
 #### Feature Flags
+
 - [x] **Feature flags service**
 - [x] **Flag evaluation with caching**
 - [x] **Environment variable configuration**
@@ -256,6 +281,7 @@ docker compose up -d  # ✅ Builds and starts
 - [ ] Azure App Configuration integration (future enhancement)
 
 #### Outbox Dispatcher
+
 - [x] **Transactional outbox service**
 - [x] **Batch processing (background processor)**
 - [x] **Event signing (HMAC-SHA256)**
@@ -265,7 +291,8 @@ docker compose up -d  # ✅ Builds and starts
 - [ ] PostgreSQL persistence (planned - currently in-memory)
 - [ ] Azure Service Bus publishing (planned)
 
-#### Testing
+#### Phase 4 Testing
+
 - [ ] Chaos engineering tests
 - [ ] Fallback behavior tests
 - [ ] Circuit breaker tests
@@ -276,24 +303,28 @@ docker compose up -d  # ✅ Builds and starts
 ### Planned Items
 
 #### Performance
+
 - [ ] Load testing (k6)
 - [ ] Performance benchmarking
 - [ ] Latency optimization
 - [ ] Cache hit rate tuning
 
 #### Security
+
 - [ ] Security audit
 - [ ] Penetration testing
 - [ ] Dependency vulnerability scan
 - [ ] Secret rotation procedures
 
 #### Operations
+
 - [ ] Runbooks for incidents
 - [ ] DR procedures
 - [ ] Monitoring dashboards
 - [ ] Alert thresholds
 
 #### Rollout
+
 - [ ] Canary deployment plan
 - [ ] Progressive rollout (1% → 100%)
 - [ ] Rollback procedures

@@ -2,7 +2,8 @@
 
 ## Overview
 
-This guide provides L1/L2 support teams with troubleshooting procedures for common Frontend Service issues.
+This guide provides L1/L2 support teams with troubleshooting procedures for
+common Frontend Service issues.
 
 ## Quick Links
 
@@ -17,6 +18,7 @@ This guide provides L1/L2 support teams with troubleshooting procedures for comm
 ### 1. "Page Loading Slowly"
 
 **Symptoms:**
+
 - Customer reports slow page load times
 - Dashboard widgets taking >3 seconds to load
 
@@ -44,6 +46,7 @@ curl https://ski-shop.example.com/metrics | grep http_request_duration
 ### 2. "Can't See Notifications" (SSE Issues)
 
 **Symptoms:**
+
 - Real-time notifications not appearing
 - Badge counts not updating
 - Admin console shows "Connecting..." indefinitely
@@ -76,6 +79,7 @@ curl https://ski-shop.example.com/metrics | grep sse_active_connections
 ### 3. "Authentication Errors"
 
 **Symptoms:**
+
 - 401 Unauthorized errors
 - "Invalid token" messages
 - User can't access any pages
@@ -111,22 +115,26 @@ curl https://ski-shop.example.com/metrics | grep http_requests_total | grep 401
 ### Grafana/Prometheus Queries
 
 **Current Error Rate:**
+
 ```promql
 rate(frontend_http_requests_total{status_code=~"5.."}[5m])
 ```
 
 **Cache Hit Rate:**
+
 ```promql
 rate(frontend_cache_hit_total[5m]) / 
 (rate(frontend_cache_hit_total[5m]) + rate(frontend_cache_miss_total[5m]))
 ```
 
 **Active SSE Connections:**
+
 ```promql
 frontend_sse_active_connections
 ```
 
 **Request Latency (p95):**
+
 ```promql
 histogram_quantile(0.95, 
   rate(frontend_http_request_duration_seconds_bucket[5m]))
