@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Public } from '../auth/decorators/public.decorator';
 
 /**
  * Health check controller implementing /api/v1/common/health endpoint
@@ -8,6 +9,7 @@ import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 @ApiTags('health')
 @Controller('api/v1/common')
 export class HealthController {
+  @Public()
   @Get('health')
   @ApiOperation({ summary: 'Health check with dependency matrix' })
   @ApiResponse({
