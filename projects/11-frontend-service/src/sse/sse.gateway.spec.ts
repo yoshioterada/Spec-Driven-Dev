@@ -4,7 +4,6 @@ import { MetricsService } from '../observability/metrics.service';
 
 describe('SseGateway', () => {
   let gateway: SseGateway;
-  let metricsService: MetricsService;
 
   beforeEach(async () => {
     const mockMetricsService = {
@@ -24,7 +23,6 @@ describe('SseGateway', () => {
     }).compile();
 
     gateway = module.get<SseGateway>(SseGateway);
-    metricsService = module.get<MetricsService>(MetricsService);
   });
 
   it('should be defined', () => {
@@ -47,7 +45,7 @@ describe('SseGateway', () => {
       const userId = 'test-user-limit';
 
       // Create max connections
-      const subscriptions: any[] = [];
+      const subscriptions: Array<{ unsubscribe: () => void }> = [];
       for (let i = 0; i < 5; i++) {
         const sub = gateway.subscribe(userId).subscribe();
         subscriptions.push(sub);

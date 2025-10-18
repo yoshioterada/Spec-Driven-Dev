@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Inject } from '@nestjs/common';
 import { EdgeCacheRepository } from '../../cache/edge-cache.repository';
+import { IAIAdviseClient, ISalesClient, ILoyaltyClient, ICouponClient, ISupportClient } from '../../clients/downstream-client.interface';
 
 /**
  * Customer Experience Application Service
@@ -10,7 +11,14 @@ import { EdgeCacheRepository } from '../../cache/edge-cache.repository';
 export class CustomerExperienceAppService {
   private readonly logger = new Logger(CustomerExperienceAppService.name);
 
-  constructor(private readonly cacheRepository: EdgeCacheRepository) {}
+  constructor(
+    private readonly cacheRepository: EdgeCacheRepository,
+    @Inject('IAIAdviseClient') private readonly aiClient: IAIAdviseClient,
+    @Inject('ISalesClient') private readonly salesClient: ISalesClient,
+    @Inject('ILoyaltyClient') private readonly loyaltyClient: ILoyaltyClient,
+    @Inject('ICouponClient') private readonly couponClient: ICouponClient,
+    @Inject('ISupportClient') private readonly supportClient: ISupportClient,
+  ) {}
 
   /**
    * Compose home response with caching
@@ -25,10 +33,6 @@ export class CustomerExperienceAppService {
       return {
         data: {
           userId,
-          recommendations: [],
-          recentOrders: [],
-          loyaltyPoints: 0,
-          activeCoupons: [],
           ...cached.payload,
         },
         meta: {
@@ -39,16 +43,35 @@ export class CustomerExperienceAppService {
       };
     }
 
-    // Simulate aggregation (Phase 2 - to be connected to downstream services)
+    // Aggregate data from downstream services
+    this.logger.log(`Composing home response for user ${userId} from downstream services`);
+    
+    const [recommendations, orders, loyalty, coupons] = await Promise.all([
+      this.aiClient.getRecommendations(userId, { persona }).catch((err) => {
+        this.logger.warn(`Failed to fetch recommendations: ${err.message}`);
+        return { recommendations: [] };
+      }),
+      this.salesClient.getOrderHistory(userId, undefined, 3).catch((err) => {
+        this.logger.warn(`Failed to fetch orders: ${err.message}`);
+        return { orders: [], pagination: { cursor: null, hasMore: false, total: 0 } };
+      }),
+      this.loyaltyClient.getPointsBalance(userId).catch((err) => {
+        this.logger.warn(`Failed to fetch loyalty points: ${err.message}`);
+        return { points: 0, tier: 'BRONZE', expiringPoints: 0, expiresAt: null };
+      }),
+      this.couponClient.getEligibleCoupons(userId).catch((err) => {
+        this.logger.warn(`Failed to fetch coupons: ${err.message}`);
+        return { coupons: [] };
+      }),
+    ]);
+
     const aggregatedData = {
       userId,
-      recommendations: [
-        { id: '1', title: 'Winter Ski Jacket', price: 299.99 },
-        { id: '2', title: 'Premium Ski Goggles', price: 149.99 },
-      ],
-      recentOrders: [],
-      loyaltyPoints: 1250,
-      activeCoupons: [{ code: 'WINTER20', discount: 0.2 }],
+      recommendations: recommendations.recommendations,
+      recentOrders: orders.orders,
+      loyaltyPoints: loyalty.points,
+      loyaltyTier: loyalty.tier,
+      activeCoupons: coupons.coupons,
     };
 
     // Store in cache
@@ -70,22 +93,8 @@ export class CustomerExperienceAppService {
     cursor?: string,
     limit: number = 10,
   ): Promise<any> {
-    // Simulate order history (to be connected to Sales service)
-    return {
-      orders: [
-        {
-          id: 'order-001',
-          date: new Date().toISOString(),
-          total: 450.0,
-          status: 'DELIVERED',
-        },
-      ],
-      pagination: {
-        cursor: null,
-        hasMore: false,
-        total: 1,
-      },
-    };
+    this.logger.log(`Fetching order history for user ${userId} from Sales service`);
+    return await this.salesClient.getOrderHistory(userId, cursor, limit);
   }
 
   /**
@@ -104,5 +113,21 @@ export class CustomerExperienceAppService {
         SAFE_FRONTEND_SESSION_STRICT: false,
       },
     };
+  }
+
+  /**
+   * Get badge counts from Support service
+   */
+  async getBadgeCounts(userId: string): Promise<any> {
+    this.logger.log(`Fetching badge counts for user ${userId} from Support service`);
+    return await this.supportClient.getBadgeCounts(userId);
+  }
+
+  /**
+   * Get eligible coupons from Coupon service
+   */
+  async getEligibleCoupons(userId: string, segment?: string): Promise<any> {
+    this.logger.log(`Fetching eligible coupons for user ${userId} from Coupon service`);
+    return await this.couponClient.getEligibleCoupons(userId);
   }
 }

@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SseGateway } from '../sse/sse.gateway';
+import { EdgeCacheRepository } from '../cache/edge-cache.repository';
 
 /**
  * Event Consumer Service
@@ -10,7 +11,10 @@ import { SseGateway } from '../sse/sse.gateway';
 export class EventConsumerService implements OnModuleInit {
   private readonly logger = new Logger(EventConsumerService.name);
 
-  constructor(private readonly sseGateway: SseGateway) {}
+  constructor(
+    private readonly sseGateway: SseGateway,
+    private readonly cacheRepository: EdgeCacheRepository,
+  ) {}
 
   onModuleInit() {
     this.logger.log('Event consumer service initialized');
@@ -23,8 +27,9 @@ export class EventConsumerService implements OnModuleInit {
   async handleSessionRevoked(event: any): Promise<void> {
     this.logger.log(`Processing SessionRevoked event for user: ${event.userId}`);
 
-    // Invalidate cache for user
-    // TODO: Implement cache eviction
+    // Invalidate all cache entries for this user
+    await this.cacheRepository.evictBySubject(event.userId);
+    this.logger.log(`Cache evicted for user: ${event.userId}`);
 
     // Notify via SSE if connected
     this.sseGateway.sendToUser(event.userId, 'session-revoked', {
@@ -39,8 +44,9 @@ export class EventConsumerService implements OnModuleInit {
   async handleProfileUpdated(event: any): Promise<void> {
     this.logger.log(`Processing ProfileUpdated event for user: ${event.userId}`);
 
-    // Invalidate user profile cache
-    // TODO: Implement cache eviction
+    // Invalidate user profile cache entries
+    await this.cacheRepository.evictBySubject(event.userId);
+    this.logger.log(`Profile cache evicted for user: ${event.userId}`);
 
     // Notify via SSE
     this.sseGateway.sendToUser(event.userId, 'profile-updated', {

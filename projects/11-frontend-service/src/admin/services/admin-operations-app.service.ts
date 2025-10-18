@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Inject } from '@nestjs/common';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { ISupportClient, IInventoryClient } from '../../clients/downstream-client.interface';
 
 /**
  * Admin Operations Application Service
@@ -10,7 +11,11 @@ import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 export class AdminOperationsAppService {
   private readonly logger = new Logger(AdminOperationsAppService.name);
 
-  constructor(private readonly featureFlagsService: FeatureFlagsService) {}
+  constructor(
+    private readonly featureFlagsService: FeatureFlagsService,
+    @Inject('ISupportClient') private readonly supportClient: ISupportClient,
+    @Inject('IInventoryClient') private readonly inventoryClient: IInventoryClient,
+  ) {}
 
   /**
    * Get operations dashboard with KPIs
@@ -47,55 +52,16 @@ export class AdminOperationsAppService {
    * Get support case queues
    */
   async getCaseQueues() {
-    // Phase 3: Placeholder, will be connected to Support service
-    return {
-      queues: [
-        {
-          status: 'NEW',
-          count: 8,
-          avgWaitTime: '2.5h',
-        },
-        {
-          status: 'IN_PROGRESS',
-          count: 12,
-          avgWaitTime: '4.2h',
-        },
-        {
-          status: 'PENDING_CUSTOMER',
-          count: 5,
-          avgWaitTime: '12.5h',
-        },
-      ],
-      sla: {
-        met: 87,
-        breached: 3,
-      },
-    };
+    this.logger.log('Fetching case queues from Support service');
+    return await this.supportClient.getCaseQueues();
   }
 
   /**
    * Get inventory alerts
    */
   async getInventoryAlerts() {
-    // Phase 3: Placeholder, will be connected to Inventory service
-    return {
-      alerts: [
-        {
-          type: 'LOW_STOCK',
-          severity: 'WARNING',
-          itemId: 'SKI-001',
-          itemName: 'Winter Ski Jacket',
-          currentStock: 5,
-          threshold: 10,
-        },
-        {
-          type: 'RESERVATION_EXPIRING',
-          severity: 'INFO',
-          reservationId: 'RES-123',
-          expiresIn: '15m',
-        },
-      ],
-    };
+    this.logger.log('Fetching inventory alerts from Inventory service');
+    return await this.inventoryClient.getInventoryAlerts();
   }
 
   /**

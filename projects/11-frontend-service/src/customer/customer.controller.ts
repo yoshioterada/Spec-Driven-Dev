@@ -86,13 +86,7 @@ export class CustomerController {
   @ApiOperation({ summary: 'Get unread notification badge counts' })
   @ApiResponse({ status: 200, description: 'Badge counts retrieved' })
   async getBadges(@CurrentUser() user: UserPayload) {
-    // Phase 2: Placeholder, will be connected to downstream services
-    return {
-      unreadMessages: 0,
-      pendingOrders: 0,
-      activeCoupons: 1,
-      supportCases: 0,
-    };
+    return this.customerService.getBadgeCounts(user.userId);
   }
 
   @Get('coupons/eligible')
@@ -103,17 +97,7 @@ export class CustomerController {
     @CurrentUser() user: UserPayload,
     @Query('segment') segment?: string,
   ) {
-    // Phase 2: Placeholder, will be connected to Coupon service
-    return {
-      coupons: [
-        {
-          code: 'WINTER20',
-          description: '20% off winter gear',
-          discount: 0.2,
-          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-        },
-      ],
-    };
+    return this.customerService.getEligibleCoupons(user.userId, segment);
   }
 
   @Post('sessions/heartbeat')
