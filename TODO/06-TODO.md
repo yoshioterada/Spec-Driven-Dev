@@ -58,9 +58,10 @@ The following gaps were identified while comparing the current implementation wi
    → Instrument critical flows with Micrometer timers and counters named in the spec, populate MDC/trace attributes end-to-end (HTTP → Service Bus), and align log payloads with the structured JSON contract.  
    **Proposed remediation plan:** Define Micrometer meters for each KPI, update application services to record timings and counts, enrich logging with trace and correlation IDs from incoming requests/events, propagate `traceparent` headers into outbound events, and verify observability through unit tests and manual Grafana dashboards.
 
-10. **(Medium)** Scheduled job architecture diverges from the Quartz/Spring Batch design (Spec §2.1, §5.1, §7.2.3)  
-   - `ExpirationService` relies on simple `@Scheduled` methods and lacks the `expiration_history` table or batch partitioning outlined in the ERD.  
-   - No job cleans up expired reservations despite `PointsReservationRepository#findExpiringReservations`, and expiration notifications are not tracked for auditing.  
+10. **(Medium)** Scheduled job architecture diverges from the Quartz/Spring Batch design (Spec §2.1, §5.1, §7.2.3)
+
+    - `ExpirationService` relies on simple `@Scheduled` methods and lacks the `expiration_history` table or batch partitioning outlined in the ERD.
+    - No job cleans up expired reservations despite `PointsReservationRepository#findExpiringReservations`, and expiration notifications are not tracked for auditing.  
    → Introduce Quartz-backed jobs (or Spring Batch steps) for expiration and reservation cleanup, persist execution history, and implement monitoring hooks that satisfy the operational runbooks.  
    **Proposed remediation plan:** Replace ad-hoc scheduling with Quartz clustered jobs (via Spring Batch) that partition workloads, persist execution metadata and audit logs, invoke reservation cleanup plus notification dispatch, expose health metrics, and validate behaviour with job integration tests.
 
