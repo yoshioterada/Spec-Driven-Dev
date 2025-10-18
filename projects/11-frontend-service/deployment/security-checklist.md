@@ -136,6 +136,7 @@
 | Risk | Mitigation | Expiry | Review |
 |------|------------|--------|--------|
 | Dev mode unauth access | Only when Azure unconfigured | N/A | 2025-10-18 |
+| `validator` override (npm) | Pinned to 13.15.15 via `package.json` override; reassess during next framework upgrade | 2026-01-18 | 2025-12-15 |
 
 ## Sign-off
 

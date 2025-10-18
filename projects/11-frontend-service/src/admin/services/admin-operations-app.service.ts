@@ -1,6 +1,10 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { ISupportClient, IInventoryClient } from '../../clients/downstream-client.interface';
+import {
+  SUPPORT_CLIENT_TOKEN,
+  INVENTORY_CLIENT_TOKEN,
+} from '../../clients/downstream-client.tokens';
 
 /**
  * Admin Operations Application Service
@@ -13,8 +17,8 @@ export class AdminOperationsAppService {
 
   constructor(
     private readonly featureFlagsService: FeatureFlagsService,
-    @Inject('ISupportClient') private readonly supportClient: ISupportClient,
-    @Inject('IInventoryClient') private readonly inventoryClient: IInventoryClient,
+    @Inject(SUPPORT_CLIENT_TOKEN) private readonly supportClient: ISupportClient,
+    @Inject(INVENTORY_CLIENT_TOKEN) private readonly inventoryClient: IInventoryClient,
   ) {}
 
   /**

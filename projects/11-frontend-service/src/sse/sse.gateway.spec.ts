@@ -73,17 +73,24 @@ describe('SseGateway', () => {
 
       const observable = gateway.subscribe(userId, channel);
 
-      observable.subscribe({
+      const subscription = observable.subscribe({
         next: (message) => {
           if (message.data.type === channel) {
             expect(message.data.payload).toEqual(data);
+            subscription.unsubscribe();
+            clearTimeout(timer);
             done();
           }
+        },
+        error: (err) => {
+          subscription.unsubscribe();
+          clearTimeout(timer);
+          done(err);
         },
       });
 
       // Send message after subscription
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         gateway.sendToUser(userId, channel, data);
       }, 100);
     }, 10000); // Increase timeout for async test

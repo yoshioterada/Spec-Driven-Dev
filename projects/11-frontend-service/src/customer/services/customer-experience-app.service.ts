@@ -1,6 +1,19 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
 import { EdgeCacheRepository } from '../../cache/edge-cache.repository';
-import { IAIAdviseClient, ISalesClient, ILoyaltyClient, ICouponClient, ISupportClient } from '../../clients/downstream-client.interface';
+import {
+  IAIAdviseClient,
+  ISalesClient,
+  ILoyaltyClient,
+  ICouponClient,
+  ISupportClient,
+} from '../../clients/downstream-client.interface';
+import {
+  AI_ADVISE_CLIENT_TOKEN,
+  SALES_CLIENT_TOKEN,
+  LOYALTY_CLIENT_TOKEN,
+  COUPON_CLIENT_TOKEN,
+  SUPPORT_CLIENT_TOKEN,
+} from '../../clients/downstream-client.tokens';
 
 /**
  * Customer Experience Application Service
@@ -13,11 +26,11 @@ export class CustomerExperienceAppService {
 
   constructor(
     private readonly cacheRepository: EdgeCacheRepository,
-    @Inject('IAIAdviseClient') private readonly aiClient: IAIAdviseClient,
-    @Inject('ISalesClient') private readonly salesClient: ISalesClient,
-    @Inject('ILoyaltyClient') private readonly loyaltyClient: ILoyaltyClient,
-    @Inject('ICouponClient') private readonly couponClient: ICouponClient,
-    @Inject('ISupportClient') private readonly supportClient: ISupportClient,
+    @Inject(AI_ADVISE_CLIENT_TOKEN) private readonly aiClient: IAIAdviseClient,
+    @Inject(SALES_CLIENT_TOKEN) private readonly salesClient: ISalesClient,
+    @Inject(LOYALTY_CLIENT_TOKEN) private readonly loyaltyClient: ILoyaltyClient,
+    @Inject(COUPON_CLIENT_TOKEN) private readonly couponClient: ICouponClient,
+    @Inject(SUPPORT_CLIENT_TOKEN) private readonly supportClient: ISupportClient,
   ) {}
 
   /**
