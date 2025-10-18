@@ -1,0 +1,260 @@
+# Production Configuration Profile
+# This profile is activated when SPRING_PROFILES_ACTIVE=production
+
+spring:
+  application:
+    name: delivery-service
+  
+  # Production Database Configuration
+  datasource:
+    url: ${DELIVERY_DB_URL:jdbc:postgresql://prod-delivery-db.postgres.database.azure.com:5432/delivery?ssl=true&sslmode=require}
+    username: ${DELIVERY_DB_USER}
+    password: ${DELIVERY_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 50
+      minimum-idle: 10
+      connection-timeout: 5000
+      idle-timeout: 300000
+      max-lifetime: 600000
+      pool-name: DeliveryServiceHikariCP
+      leak-detection-threshold: 60000
+  
+  jpa:
+    hibernate:
+      ddl-auto: validate  # Never auto-create in production
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+          batch_size: 25
+        order_inserts: true
+        order_updates: true
+  
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    enabled: true
+    contexts: production
+  
+  # Production Redis Configuration
+  data:
+    redis:
+      host: ${REDIS_HOST:prod-delivery-cache.redis.cache.windows.net}
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD}
+      ssl:
+        enabled: true
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 50
+          max-idle: 20
+          min-idle: 5
+          max-wait: 2000ms
+        shutdown-timeout: 100ms
+  
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300000  # 5 minutes
+      cache-null-values: false
+      key-prefix: "delivery:prod:"
+  
+  # Production Security
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:https://auth.skishop.com/realms/skishop}
+          jwk-set-uri: ${JWT_JWK_SET_URI:https://auth.skishop.com/realms/skishop/protocol/openid-connect/certs}
+  
+  # Azure Service Bus (Production)
+  cloud:
+    azure:
+      servicebus:
+        connection-string: ${AZURE_SERVICEBUS_CONNECTION_STRING}
+        namespace: prod-skishop-servicebus
+
+server:
+  port: ${SERVER_PORT:8089}
+  
+  # Production server tuning
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/xml,text/plain,application/javascript,text/css
+    min-response-size: 1024
+  
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 20
+    max-connections: 10000
+    accept-count: 100
+    connection-timeout: 20000
+  
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+# Actuator Configuration (Production)
+management:
+  server:
+    port: 8090  # Separate port for management
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health,info,metrics,prometheus
+        exclude: env,beans,configprops,threaddump,heapdump
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true
+  
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5,0.95,0.99
+    tags:
+      application: ${spring.application.name}
+      environment: production
+      region: ${AZURE_REGION:eastus}
+
+# Logging Configuration (Production)
+logging:
+  level:
+    root: INFO
+    com.skishop.platform.delivery: INFO
+    org.springframework: WARN
+    org.hibernate: WARN
+    io.github.resilience4j: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %5p [${spring.application.name},%X{traceId},%X{spanId}] %c{1} - %msg%n"
+  file:
+    name: /var/log/delivery-service/application.log
+    max-size: 100MB
+    max-history: 30
+    total-size-cap: 3GB
+
+# Delivery Service Specific Configuration
+delivery:
+  # Feature Flags (controlled via Azure App Configuration)
+  feature:
+    enabled: ${FEAT_DELIVERY_SERVICE_ENABLED:false}
+    locker-pickup: ${FEAT_FULFILL_LOCKER:false}
+  
+  # Safety Toggles
+  safe:
+    alt-carrier: ${SAFE_FULFILL_ALT_CARRIER:false}
+    read-only-mode: ${SAFE_DELIVERY_READ_ONLY_MODE:false}
+  
+  # Admin Tools
+  admin:
+    enabled: ${DELIVERY_ADMIN_ENABLED:true}
+  
+  # Rollout Control
+  rollout:
+    percentage: ${DELIVERY_ROLLOUT_PERCENTAGE:0}
+  
+  # Messaging Configuration
+  messaging:
+    enabled: true
+    retry:
+      max-attempts: 5
+      backoff-multiplier: 2.0
+      initial-interval: 1000
+  
+  # Outbox Dispatcher
+  outbox:
+    dispatcher:
+      enabled: true
+      batch-size: 50
+      poll-interval: 5000
+      lock-timeout: 300000
+  
+  # Carrier Integration
+  carrier:
+    sandbox-mode: false
+    timeout: 3000
+    retry:
+      max-attempts: 3
+      backoff-initial: 100
+      backoff-max: 900
+  
+  # Cache Configuration
+  cache:
+    shipment-ttl: 300  # 5 minutes
+    idempotency-ttl: 1800  # 30 minutes
+    pickup-capacity-ttl: 300  # 5 minutes
+  
+  # Circuit Breaker Configuration
+  resilience:
+    circuit-breaker:
+      failure-rate-threshold: 10
+      slow-call-rate-threshold: 50
+      slow-call-duration-threshold: 2000
+      permitted-calls-in-half-open: 10
+      sliding-window-size: 100
+      minimum-calls: 10
+      wait-duration-in-open: 30000
+    
+    # Bulkhead Configuration
+    bulkhead:
+      carrier:
+        max-concurrent-calls: 50
+        max-wait-duration: 5000
+      redis:
+        max-concurrent-calls: 30
+        max-wait-duration: 2000
+      database:
+        max-concurrent-calls: 40
+        max-wait-duration: 3000
+    
+    # Rate Limiter Configuration
+    rate-limiter:
+      carrier:
+        limit-for-period: 100
+        limit-refresh-period: 1000
+        timeout-duration: 5000
+      webhook:
+        limit-for-period: 1000
+        limit-refresh-period: 1000
+        timeout-duration: 100
+
+# OpenAPI Documentation (Production - limited exposure)
+springdoc:
+  api-docs:
+    enabled: false  # Disable in production for security
+  swagger-ui:
+    enabled: false  # Disable Swagger UI in production
+
+# OpenTelemetry (Production)
+otel:
+  traces:
+    sampler:
+      probability: 0.1  # 10% sampling in production (except critical paths)
+  exporter:
+    otlp:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:https://otel-collector.skishop.com:4317}
+  resource:
+    attributes:
+      service.name: ${spring.application.name}
+      service.version: ${APPLICATION_VERSION:1.0.0}
+      deployment.environment: production
+      cloud.provider: azure
+      cloud.region: ${AZURE_REGION:eastus}

@@ -12,16 +12,19 @@ Phase 2 focuses on delivering RESTful APIs, application services, and the outbox
 ### 1. REST API Layer
 
 #### Command APIs (OAuth2 `delivery.write` scope)
+
 - [x] `POST /api/v1/shipments` - Create shipment
 - [x] `POST /api/v1/shipments/{id}/labels` - Generate carrier label
 - [x] `PATCH /api/v1/shipments/{id}` - Update shipment status
 
 #### Query APIs (OAuth2 `delivery.read` scope)
+
 - [x] `GET /api/v1/shipments/{id}` - Get shipment details
 - [x] `GET /api/v1/shipments` - List shipments with pagination
 - [x] `GET /api/v1/shipments/{id}/events` - Get shipment event timeline
 
 ### 2. DTOs (6 Records)
+
 - [x] `CreateShipmentRequest` - Command DTO with validation
 - [x] `ShipmentResponse` - Response DTO
 - [x] `PackageItemDto` - Package item representation
@@ -32,6 +35,7 @@ Phase 2 focuses on delivering RESTful APIs, application services, and the outbox
 ### 3. Application Services
 
 #### ShipmentApplicationService
+
 - [x] `createShipment()` - Create shipment with transactional outbox
 - [x] `generateLabel()` - Initiate label generation
 - [x] `updateShipmentStatus()` - Update shipment status
@@ -39,6 +43,7 @@ Phase 2 focuses on delivering RESTful APIs, application services, and the outbox
 - [x] Outbox message enqueuing
 
 #### ShipmentQueryService
+
 - [x] `getShipment()` - Fetch by ID
 - [x] `getShipmentByOrderId()` - Fetch by order
 - [x] `listShipments()` - Paginated list
@@ -47,6 +52,7 @@ Phase 2 focuses on delivering RESTful APIs, application services, and the outbox
 ### 4. Domain Services
 
 #### RoutingDomainService
+
 - [x] `calculatePromisedDelivery()` - Calculate delivery date based on channel
 - [x] `selectCarrier()` - Choose carrier (sandbox mode)
 - [x] `isExpeditedShippingNeeded()` - Determine expedited shipping
@@ -54,12 +60,14 @@ Phase 2 focuses on delivering RESTful APIs, application services, and the outbox
 ### 5. Outbox Dispatcher
 
 #### OutboxDispatcherService
+
 - [x] Scheduled polling of pending outbox messages
 - [x] Event publication with retry logic
 - [x] Dead letter handling after max retries
 - [x] Configurable batch size and polling interval
 
 #### EventPublisher Interface
+
 - [x] `EventPublisher` interface
 - [x] `LoggingEventPublisher` for local development
 - [x] Conditional bean creation based on messaging.enabled flag
@@ -73,10 +81,12 @@ Phase 2 focuses on delivering RESTful APIs, application services, and the outbox
 ## Files Created in Phase 2
 
 **Controllers**: 2
+
 - `ShipmentCommandController.java`
 - `ShipmentQueryController.java`
 
 **DTOs**: 6
+
 - `CreateShipmentRequest.java`
 - `ShipmentResponse.java`
 - `PackageItemDto.java`
@@ -85,21 +95,26 @@ Phase 2 focuses on delivering RESTful APIs, application services, and the outbox
 - `PickupWindowDto.java`
 
 **Application Services**: 2
+
 - `ShipmentApplicationService.java`
 - `ShipmentQueryService.java`
 
 **Domain Services**: 1
+
 - `RoutingDomainService.java`
 
 **Infrastructure**: 3
+
 - `OutboxDispatcherService.java`
 - `EventPublisher.java`
 - `LoggingEventPublisher.java`
 
 **Configuration**: 1
+
 - `JacksonConfig.java`
 
 **Tests**: 1
+
 - `ShipmentControllerIT.java` (integration test skeleton)
 
 **Total**: 16 new files
@@ -107,6 +122,7 @@ Phase 2 focuses on delivering RESTful APIs, application services, and the outbox
 ## Remaining Tasks for Phase 2 🚧
 
 ### High Priority
+
 - [ ] Redis projection cache implementation
   - Cache shipment status for low-latency reads
   - TTL configuration (5-15 seconds per spec)
@@ -118,6 +134,7 @@ Phase 2 focuses on delivering RESTful APIs, application services, and the outbox
   - Response caching and replay
 
 ### Medium Priority
+
 - [ ] Carrier booking adapter (sandbox)
   - Mock carrier API client
   - Resilience4j integration (timeouts, retries, circuit breakers)
@@ -129,6 +146,7 @@ Phase 2 focuses on delivering RESTful APIs, application services, and the outbox
   - Schema validation
 
 ### Lower Priority
+
 - [ ] Integration tests with Testcontainers
   - PostgreSQL container
   - Redis container
@@ -188,12 +206,14 @@ Phase 2 focuses on delivering RESTful APIs, application services, and the outbox
 ## Next Steps
 
 Immediate priorities for completing Phase 2:
+
 1. Implement Redis projection cache
 2. Add idempotency key support
 3. Create carrier booking adapter (sandbox)
 4. Complete AsyncAPI documentation
 
 Phase 3 priorities (future):
+
 - Pickup orchestration APIs
 - Exception handling workflows
 - Carrier webhook endpoints

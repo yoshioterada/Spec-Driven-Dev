@@ -30,6 +30,11 @@ public enum ShipmentStatus {
     IN_TRANSIT,
     
     /**
+     * Shipment is out for delivery to customer
+     */
+    OUT_FOR_DELIVERY,
+    
+    /**
      * Shipment has been delivered successfully
      */
     DELIVERED,

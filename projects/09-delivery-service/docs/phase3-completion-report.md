@@ -29,6 +29,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **Goal**: Enable store and locker pickup workflows with capacity management
 
 **Delivered**:
+
 - Pickup entity with 5-state lifecycle (RESERVED → CHECKED_IN → COMPLETED)
 - PickupCapacityService with Redis Lua scripts for atomic operations
 - PickupApplicationService with full lifecycle orchestration
@@ -40,6 +41,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **Files**: 12 new files (entity, repository, service, controller, DTOs, migration)
 
 **Key Features**:
+
 - Atomic capacity management (configurable max: 50 per location)
 - QR code-based check-in workflow
 - Thread-safe concurrent reservation handling
@@ -52,6 +54,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **Goal**: Automated exception classification and compensation recommendation
 
 **Delivered**:
+
 - ShipmentException entity with severity tracking
 - 8 exception types (DAMAGED, LOST, DELAYED, DELIVERY_FAILED, ADDRESS_ISSUE, CUSTOMS_HOLD, WEATHER_DELAY, CARRIER_ERROR)
 - 4 severity levels (CRITICAL, HIGH, MEDIUM, LOW)
@@ -64,6 +67,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **Files**: 14 new files (entity, enums, services, controller, DTOs, migration)
 
 **Classification Rules**:
+
 - LOST/DAMAGED → CRITICAL → Full refund (100%)
 - DELIVERY_FAILED/CARRIER_ERROR → HIGH → Reshipment or 50% refund
 - DELAYED/CUSTOMS_HOLD/WEATHER_DELAY → MEDIUM → 10-20% coupon
@@ -78,6 +82,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **Goal**: Idempotent event processing for saga coordination
 
 **Delivered**:
+
 - EventConsumerBase with automatic deduplication
 - PaymentCapturedEventConsumer (releases fraud holds)
 - OrderShipmentCancelledEventConsumer (cancels shipments & pickups)
@@ -90,6 +95,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **Files**: 10 new files (base class, 4 consumers, entity, repository, migration)
 
 **Event Types Processed**:
+
 1. `Payment.Payment.Captured` - Payment confirmation
 2. `Order.Shipment.Cancelled` - Order cancellation
 3. `Support.Case.Escalated` - Support escalation
@@ -104,6 +110,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **Goal**: Secure carrier webhook ingestion with multi-carrier support
 
 **Delivered**:
+
 - CarrierWebhookLog entity for audit trail
 - WebhookSignatureValidator with HMAC-SHA256 verification
 - CarrierWebhookService with Redis idempotency (1-hour TTL)
@@ -116,16 +123,19 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **Files**: 9 new files (entity, repository, validator, service, controller, DTO, migration, config)
 
 **Security Features**:
+
 - HMAC-SHA256 signature verification
 - Constant-time comparison (prevents timing attacks)
 - Key rotation support (X-Webhook-Key-Id header)
 - Configurable signing keys per carrier
 
 **Carrier Support**:
+
 - **International**: FedEx, UPS, DHL, USPS
 - **Japanese**: Sagawa Express (佐川急便), Yamato Transport (ヤマト運輸)
 
 **Status Mapping**: Normalizes carrier-specific statuses to internal ShipmentStatus
+
 - Supports both romanized and Japanese character codes
 - Graceful handling of unknown statuses
 
@@ -136,6 +146,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **Goal**: Complete event contract documentation
 
 **Delivered**:
+
 - Extended AsyncAPI 3.0 specification
 - 12 new event types (total 15)
 - Complete payload schemas with validation
@@ -145,6 +156,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **Event Catalog** (15 total):
 
 **Original (Phase 2)**: 3 events
+
 1. Fulfillment.Shipment.Created
 2. Fulfillment.Shipment.LabelGenerated
 3. Fulfillment.Shipment.StatusUpdated
@@ -171,6 +183,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **Files**: 1 updated (asyncapi/delivery-service-events.yaml extended by 501 lines)
 
 **Schema Features**:
+
 - Required and optional field definitions
 - Enum validations for all categorical data
 - ULID format for resource identifiers
@@ -185,6 +198,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 ### Code Metrics
 
 **Total Files Created**: 43 files
+
 - Entities: 4 (Pickup, ShipmentException, ConsumedEvent, CarrierWebhookLog)
 - Enums: 4 (PickupStatus, ExceptionType, ExceptionSeverity, CompensationType)
 - Repositories: 4 (JPA interfaces)
@@ -201,6 +215,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 ### Database Schema
 
 **Tables Added**: 4 new tables (total 9 including Phase 1)
+
 1. `pickup` - 15 columns, 4 indexes
 2. `shipment_exception` - 15 columns, 4 indexes
 3. `consumed_event` - 5 columns, 3 indexes
@@ -213,6 +228,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **REST APIs**: 18 endpoints (total 24 including Phase 2)
 
 **Pickup APIs** (7):
+
 - POST /api/v1/pickups (reserve)
 - POST /api/v1/pickups/{id}/check-in
 - POST /api/v1/pickups/{id}/complete
@@ -222,12 +238,14 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 - GET /api/v1/pickups/by-shipment/{shipmentId}
 
 **Exception APIs** (4):
+
 - POST /api/v1/shipments/{shipmentId}/exceptions (raise)
 - GET /api/v1/exceptions/{id}
 - GET /api/v1/shipments/{shipmentId}/exceptions (list)
 - POST /api/v1/exceptions/{id}/resolve
 
 **Webhook APIs** (1):
+
 - POST /api/v1/webhooks/carriers/{carrierName}
 
 **All APIs**: OAuth2 secured with `delivery.write` and `delivery.read` scopes
@@ -235,6 +253,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 ### Event Processing
 
 **Event Consumers**: 4 consumers
+
 - PaymentCapturedEventConsumer
 - OrderShipmentCancelledEventConsumer
 - SupportCaseEscalatedEventConsumer
@@ -243,6 +262,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 **Event Publishers**: 15 event types defined in AsyncAPI
 
 **Idempotency**:
+
 - Event consumers: 30-day retention
 - Webhooks: 1-hour retention
 - Both Redis-backed for performance
@@ -252,36 +272,42 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 ## Architecture Compliance
 
 ### Domain-Driven Design ✅
+
 - Clear aggregate boundaries (Pickup, ShipmentException)
 - Domain services for business logic (ExceptionDomainService)
 - Repository pattern for data access
 - Event sourcing with ShipmentEvent and outbox pattern
 
 ### Hexagonal Architecture ✅
+
 - API layer (controllers, DTOs)
 - Application layer (application services)
 - Domain layer (entities, enums, domain services)
 - Infrastructure layer (Redis, webhook, messaging)
 
 ### Event-Driven Architecture ✅
+
 - Transactional outbox pattern
 - Saga coordination across services
 - Event envelope with correlation/trace IDs
 - AsyncAPI 3.0 contracts
 
 ### Security ✅
+
 - OAuth2 scope-based authorization
 - HMAC-SHA256 webhook signature verification
 - Constant-time signature comparison
 - Key rotation support
 
 ### Resilience ✅
+
 - Redis Lua scripts for atomic operations
 - Idempotent event processing
 - Feature flags for circuit breaking
 - Graceful degradation (unknown carrier statuses)
 
 ### Observability ✅
+
 - Structured logging with trace propagation
 - Event audit trail in database
 - Webhook processing logs
@@ -292,15 +318,18 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 ## Testing & Validation
 
 ### Build Status ✅
+
 - Compilation: SUCCESS (no errors, no warnings)
 - Package: delivery-service-0.1.0-SNAPSHOT.jar created
 
 ### Test Results ✅
+
 - Unit tests: 1 passed (application context)
 - Integration tests: 6 passed (Testcontainers with PostgreSQL 16 + Redis 7.2)
 - Total: 7/7 tests passing
 
 ### Manual Validation ✅
+
 - All increments validated after implementation
 - Database migrations verified with Liquibase
 - Configuration tested with feature flags
@@ -311,6 +340,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 ## Feature Flags
 
 **Introduced in Phase 3**:
+
 1. `delivery.features.pickup.enabled` - Enable/disable pickup APIs (default: true)
 2. `delivery.webhooks.enabled` - Enable/disable webhook processing (default: true)
 3. `delivery.consumers.payment.enabled` - Payment event consumer (default: true)
@@ -325,6 +355,7 @@ Successfully completed Phase 3 of the Delivery Service implementation, deliverin
 ## Configuration Additions
 
 ### Webhook Configuration
+
 ```yaml
 delivery:
   webhooks:
@@ -345,6 +376,7 @@ delivery:
 ```
 
 ### Feature Flags
+
 ```yaml
 delivery:
   features:
@@ -366,15 +398,18 @@ delivery:
 ## Integration Points
 
 ### Upstream Services (consumed events)
+
 - **Payment Service**: Payment.Payment.Captured
 - **Order Service**: Order.Shipment.Cancelled
 - **Support Service**: Support.Case.Escalated
 - **Notification Service**: Notification.Message.DeadLettered
 
 ### Downstream Services (published events)
+
 - **All services**: 15 Fulfillment.* events for shipment lifecycle, pickup, exceptions, webhooks
 
 ### External Integrations
+
 - **Carriers**: FedEx, UPS, DHL, USPS, Sagawa Express, Yamato Transport (webhook ingestion)
 
 ---
@@ -382,21 +417,25 @@ delivery:
 ## Performance Characteristics
 
 ### Pickup Capacity Management
+
 - **Latency**: Sub-millisecond atomic operations with Redis Lua
 - **Concurrency**: Thread-safe with optimistic locking
 - **Capacity**: Configurable per location (default: 50)
 
 ### Exception Processing
+
 - **Classification**: O(1) lookup with switch expressions
 - **Compensation**: Deterministic rules, single transaction
 - **Escalation**: Automatic for CRITICAL/HIGH severity
 
 ### Event Processing
+
 - **Idempotency**: O(1) database lookup with 30-day retention
 - **Throughput**: Batch processing with transactional guarantees
 - **Durability**: Persistent deduplication tracking
 
 ### Webhook Processing
+
 - **Verification**: Constant-time HMAC-SHA256 comparison
 - **Idempotency**: O(1) Redis lookup with 1-hour TTL
 - **Status Mapping**: O(1) switch expression with carrier-specific branches
@@ -407,12 +446,14 @@ delivery:
 ## Known Limitations & Future Enhancements
 
 ### Current Limitations
+
 1. **Carrier Integration**: Sandbox mode only (production integrations in Phase 5)
 2. **Read Models**: Basic query support (CQRS read models in Phase 4)
 3. **Analytics**: Event logging only (real-time dashboards in Phase 4)
 4. **Capacity Forecasting**: Manual configuration (ML-based forecasting future)
 
 ### Planned Enhancements (Phase 4 & 5)
+
 1. **Metrics Dashboards**: Grafana dashboards for pickup capacity, exceptions, webhooks
 2. **Synthetic Probes**: Automated health checks for pickup locations
 3. **Chaos Testing**: Resilience validation under failure scenarios
@@ -426,22 +467,27 @@ delivery:
 ### Identified Risks
 
 **Risk 1**: Pickup capacity exhaustion during peak (Nov-Feb)
+
 - **Mitigation**: Redis-based real-time capacity tracking with alerts
 - **Fallback**: Queue-based reservation with customer notification
 
 **Risk 2**: Webhook signature verification bypass
+
 - **Mitigation**: Constant-time comparison prevents timing attacks
 - **Mitigation**: Key rotation support for compromised keys
 
 **Risk 3**: Event consumer failures causing data inconsistency
+
 - **Mitigation**: Idempotent processing with 30-day retention
 - **Mitigation**: Dead letter queue for manual review
 
 **Risk 4**: Exception classification errors
+
 - **Mitigation**: Conservative defaults (escalate when uncertain)
 - **Mitigation**: Manual override capability via API
 
 **Risk 5**: Japanese carrier webhook format changes
+
 - **Mitigation**: Support both Kanji and romanized status codes
 - **Mitigation**: Graceful handling of unknown statuses (log, don't fail)
 
@@ -450,6 +496,7 @@ delivery:
 ## Lessons Learned
 
 ### What Went Well ✅
+
 1. **Incremental Delivery**: 5 increments with validation at each stage prevented scope creep
 2. **Feature Flags**: Progressive rollout capability from day one
 3. **Multi-Carrier Design**: Extensible architecture accommodated Japanese carriers easily
@@ -457,6 +504,7 @@ delivery:
 5. **Idempotency**: Redis + database dual approach balanced performance and durability
 
 ### What Could Be Improved 🔧
+
 1. **Test Coverage**: Integration tests cover happy paths; edge cases need expansion
 2. **Documentation**: API examples and sequence diagrams would help consumers
 3. **Monitoring**: Metrics and dashboards should be implemented in Phase 4
@@ -467,6 +515,7 @@ delivery:
 ## Compliance Checklist
 
 ### Platform Architecture ✅
+
 - [x] Bounded context isolation
 - [x] Data ownership (no cross-service joins)
 - [x] Event-driven communication
@@ -475,6 +524,7 @@ delivery:
 - [x] Optimistic locking
 
 ### Security ✅
+
 - [x] OAuth2 JWT authentication
 - [x] Scope-based authorization
 - [x] HMAC webhook signatures
@@ -483,6 +533,7 @@ delivery:
 - [x] PII handling (phone hashing in logs)
 
 ### Resilience ✅
+
 - [x] Idempotent APIs and events
 - [x] Feature flag circuit breakers
 - [x] Graceful degradation
@@ -490,6 +541,7 @@ delivery:
 - [x] Retry with exponential backoff (via Resilience4j from Phase 2)
 
 ### Observability ✅
+
 - [x] Structured JSON logging
 - [x] Correlation ID propagation
 - [x] Trace ID propagation
@@ -502,6 +554,7 @@ delivery:
 ## Exit Criteria Validation
 
 ### Increment 1 Exit Criteria ✅
+
 - [x] Pickup entity with state machine implemented
 - [x] Redis capacity management with Lua scripts
 - [x] 7 REST API endpoints functional
@@ -510,6 +563,7 @@ delivery:
 - [x] Feature flag operational
 
 ### Increment 2 Exit Criteria ✅
+
 - [x] ShipmentException entity with compensation tracking
 - [x] 8 exception types defined
 - [x] Automated classification logic implemented
@@ -518,6 +572,7 @@ delivery:
 - [x] Database migration successful
 
 ### Increment 3 Exit Criteria ✅
+
 - [x] 4 event consumers implemented
 - [x] Idempotent processing with 30-day retention
 - [x] Feature flags for each consumer
@@ -525,6 +580,7 @@ delivery:
 - [x] All event types handled correctly
 
 ### Increment 4 Exit Criteria ✅
+
 - [x] Webhook signature verification working
 - [x] 6 carriers supported (including Japanese)
 - [x] Redis idempotency with 1-hour TTL
@@ -533,6 +589,7 @@ delivery:
 - [x] Feature flag operational
 
 ### Increment 5 Exit Criteria ✅
+
 - [x] AsyncAPI 3.0 specification extended
 - [x] 15 event types documented
 - [x] Complete payload schemas
@@ -540,6 +597,7 @@ delivery:
 - [x] Event envelope headers defined
 
 ### Overall Phase 3 Exit Criteria ✅
+
 - [x] All 5 increments delivered
 - [x] All tests passing (7/7)
 - [x] Build successful
@@ -552,12 +610,14 @@ delivery:
 ## Recommendations for Phase 4
 
 ### Immediate Priorities
+
 1. **Metrics Dashboards**: Create Grafana dashboards for pickup capacity, exceptions, webhook processing
 2. **Alerting**: Set up alerts for capacity thresholds, webhook failures, exception escalations
 3. **Runbooks**: Document incident response procedures for each alert
 4. **Chaos Testing**: Validate resilience under carrier failures, database slowdowns
 
 ### Medium-Term Priorities
+
 1. **Integration Tests**: Expand coverage to include edge cases and failure scenarios
 2. **Performance Testing**: Load test pickup capacity and webhook processing at 2x peak
 3. **Documentation**: Add API usage examples and sequence diagrams
