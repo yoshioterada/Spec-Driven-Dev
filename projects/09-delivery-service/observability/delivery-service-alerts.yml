@@ -1,0 +1,83 @@
+groups:
+  - name: delivery_service_alerts
+    interval: 30s
+    rules:
+      - alert: DeliveryShipmentCreateLatencyHigh
+        expr: fulfillment_shipment_create_latency{quantile="0.95"} > 1200
+        for: 5m
+        labels:
+          severity: warning
+          service: delivery
+        annotations:
+          summary: "High shipment creation latency"
+          description: "Shipment creation p95 latency is {{ $value }}ms (threshold: 1200ms)"
+
+      - alert: DeliveryCarrierAPIFailureRateHigh
+        expr: fulfillment_carrier_api_failure_rate > 0.02
+        for: 10m
+        labels:
+          severity: critical
+          service: delivery
+        annotations:
+          summary: "High carrier API failure rate"
+          description: "Carrier {{ $labels.carrier }} failure rate is {{ $value | humanizePercentage }} (threshold: 2%)"
+
+      - alert: DeliveryOutboxDispatchLagHigh
+        expr: fulfillment_outbox_dispatch_lag > 5000
+        for: 5m
+        labels:
+          severity: warning
+          service: delivery
+        annotations:
+          summary: "High outbox dispatch lag"
+          description: "Outbox dispatch lag is {{ $value }}ms (threshold: 5000ms)"
+
+      - alert: DeliveryPickupCapacityNearLimit
+        expr: fulfillment_pickup_capacity_utilization > 0.90
+        for: 15m
+        labels:
+          severity: warning
+          service: delivery
+        annotations:
+          summary: "Pickup capacity near limit"
+          description: "Location {{ $labels.location_id }} capacity is {{ $value | humanizePercentage }} (threshold: 90%)"
+
+      - alert: DeliveryCriticalExceptionsHigh
+        expr: rate(fulfillment_shipment_exception_rate{severity="CRITICAL"}[1h]) > 5
+        for: 5m
+        labels:
+          severity: critical
+          service: delivery
+        annotations:
+          summary: "High rate of critical exceptions"
+          description: "Critical exception rate is {{ $value }} per hour (threshold: 5/hour)"
+
+      - alert: DeliveryCircuitBreakerOpen
+        expr: resilience4j_circuitbreaker_state{state="open"} == 1
+        for: 2m
+        labels:
+          severity: critical
+          service: delivery
+        annotations:
+          summary: "Circuit breaker open"
+          description: "Circuit breaker {{ $labels.name }} is open"
+
+      - alert: DeliveryEventConsumerLagHigh
+        expr: fulfillment_event_consumer_lag > 10000
+        for: 10m
+        labels:
+          severity: warning
+          service: delivery
+        annotations:
+          summary: "High event consumer lag"
+          description: "Consumer {{ $labels.consumer_type }} lag is {{ $value }}ms (threshold: 10000ms)"
+
+      - alert: DeliveryHealthCheckFailing
+        expr: up{job="delivery-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: delivery
+        annotations:
+          summary: "Delivery service health check failing"
+          description: "Delivery service is down or unreachable"

@@ -1,0 +1,750 @@
+asyncapi: 3.0.0
+info:
+  title: Delivery Service Events
+  version: 1.0.0
+  description: |
+    AsyncAPI specification for Delivery Service events.
+    The Delivery Service publishes events related to shipment lifecycle, carrier bookings, and delivery status changes.
+  contact:
+    name: Delivery Service Team
+    email: delivery-service@skishop.platform
+
+servers:
+  development:
+    host: localhost:5672
+    protocol: amqp
+    description: Local development RabbitMQ
+  production:
+    host: skishop-servicebus.servicebus.windows.net
+    protocol: servicebus
+    description: Azure Service Bus production environment
+
+channels:
+  fulfillment/shipment/created:
+    address: fulfillment.shipment.created
+    messages:
+      ShipmentCreated:
+        $ref: '#/components/messages/ShipmentCreated'
+    description: Channel for shipment creation events
+
+  fulfillment/shipment/labelGenerated:
+    address: fulfillment.shipment.labelGenerated
+    messages:
+      ShipmentLabelGenerated:
+        $ref: '#/components/messages/ShipmentLabelGenerated'
+    description: Channel for carrier label generation events
+
+  fulfillment/shipment/statusUpdated:
+    address: fulfillment.shipment.statusUpdated
+    messages:
+      ShipmentStatusUpdated:
+        $ref: '#/components/messages/ShipmentStatusUpdated'
+    description: Channel for shipment status update events
+
+  fulfillment/shipment/picked:
+    address: fulfillment.shipment.picked
+    messages:
+      ShipmentPicked:
+        $ref: '#/components/messages/ShipmentPicked'
+    description: Channel for shipment picked events
+
+  fulfillment/shipment/inTransit:
+    address: fulfillment.shipment.inTransit
+    messages:
+      ShipmentInTransit:
+        $ref: '#/components/messages/ShipmentInTransit'
+    description: Channel for shipment in-transit events
+
+  fulfillment/shipment/outForDelivery:
+    address: fulfillment.shipment.outForDelivery
+    messages:
+      ShipmentOutForDelivery:
+        $ref: '#/components/messages/ShipmentOutForDelivery'
+    description: Channel for out-for-delivery events
+
+  fulfillment/shipment/delivered:
+    address: fulfillment.shipment.delivered
+    messages:
+      ShipmentDelivered:
+        $ref: '#/components/messages/ShipmentDelivered'
+    description: Channel for shipment delivered events
+
+  fulfillment/shipment/exceptionRaised:
+    address: fulfillment.shipment.exceptionRaised
+    messages:
+      ShipmentExceptionRaised:
+        $ref: '#/components/messages/ShipmentExceptionRaised'
+    description: Channel for shipment exception events
+
+  fulfillment/shipment/exceptionResolved:
+    address: fulfillment.shipment.exceptionResolved
+    messages:
+      ShipmentExceptionResolved:
+        $ref: '#/components/messages/ShipmentExceptionResolved'
+    description: Channel for exception resolution events
+
+  fulfillment/pickup/reserved:
+    address: fulfillment.pickup.reserved
+    messages:
+      PickupReserved:
+        $ref: '#/components/messages/PickupReserved'
+    description: Channel for pickup reservation events
+
+  fulfillment/pickup/checkedIn:
+    address: fulfillment.pickup.checkedIn
+    messages:
+      PickupCheckedIn:
+        $ref: '#/components/messages/PickupCheckedIn'
+    description: Channel for pickup check-in events
+
+  fulfillment/pickup/completed:
+    address: fulfillment.pickup.completed
+    messages:
+      PickupCompleted:
+        $ref: '#/components/messages/PickupCompleted'
+    description: Channel for pickup completion events
+
+  fulfillment/pickup/cancelled:
+    address: fulfillment.pickup.cancelled
+    messages:
+      PickupCancelled:
+        $ref: '#/components/messages/PickupCancelled'
+    description: Channel for pickup cancellation events
+
+  fulfillment/webhook/received:
+    address: fulfillment.webhook.received
+    messages:
+      CarrierWebhookReceived:
+        $ref: '#/components/messages/CarrierWebhookReceived'
+    description: Channel for carrier webhook events
+
+operations:
+  publishShipmentCreated:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1shipment~1created'
+    summary: Publish shipment created event
+    description: Published when a new shipment is created from an order
+
+  publishShipmentLabelGenerated:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1shipment~1labelGenerated'
+    summary: Publish label generated event
+    description: Published when a carrier label is successfully generated
+
+  publishShipmentStatusUpdated:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1shipment~1statusUpdated'
+    summary: Publish status updated event
+    description: Published when shipment status changes
+
+  publishShipmentPicked:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1shipment~1picked'
+    summary: Publish shipment picked event
+    description: Published when shipment is picked up by carrier
+
+  publishShipmentInTransit:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1shipment~1inTransit'
+    summary: Publish shipment in-transit event
+    description: Published when shipment is in transit
+
+  publishShipmentOutForDelivery:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1shipment~1outForDelivery'
+    summary: Publish out-for-delivery event
+    description: Published when shipment is out for delivery
+
+  publishShipmentDelivered:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1shipment~1delivered'
+    summary: Publish shipment delivered event
+    description: Published when shipment is successfully delivered
+
+  publishShipmentExceptionRaised:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1shipment~1exceptionRaised'
+    summary: Publish exception raised event
+    description: Published when a shipment exception is raised
+
+  publishShipmentExceptionResolved:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1shipment~1exceptionResolved'
+    summary: Publish exception resolved event
+    description: Published when a shipment exception is resolved
+
+  publishPickupReserved:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1pickup~1reserved'
+    summary: Publish pickup reserved event
+    description: Published when a pickup slot is reserved
+
+  publishPickupCheckedIn:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1pickup~1checkedIn'
+    summary: Publish pickup check-in event
+    description: Published when customer checks in for pickup
+
+  publishPickupCompleted:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1pickup~1completed'
+    summary: Publish pickup completed event
+    description: Published when pickup is completed
+
+  publishPickupCancelled:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1pickup~1cancelled'
+    summary: Publish pickup cancelled event
+    description: Published when pickup reservation is cancelled
+
+  publishCarrierWebhookReceived:
+    action: send
+    channel:
+      $ref: '#/channels/fulfillment~1webhook~1received'
+    summary: Publish carrier webhook received event
+    description: Published when a carrier webhook is successfully processed
+
+components:
+  messages:
+    ShipmentCreated:
+      name: ShipmentCreated
+      title: Shipment Created
+      summary: Event emitted when a new shipment is created
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ShipmentCreatedPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    ShipmentLabelGenerated:
+      name: ShipmentLabelGenerated
+      title: Shipment Label Generated
+      summary: Event emitted when a carrier label is generated
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ShipmentLabelGeneratedPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    ShipmentStatusUpdated:
+      name: ShipmentStatusUpdated
+      title: Shipment Status Updated
+      summary: Event emitted when shipment status changes
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ShipmentStatusUpdatedPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    ShipmentPicked:
+      name: ShipmentPicked
+      title: Shipment Picked
+      summary: Event emitted when shipment is picked up by carrier
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ShipmentPickedPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    ShipmentInTransit:
+      name: ShipmentInTransit
+      title: Shipment In Transit
+      summary: Event emitted when shipment is in transit
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ShipmentInTransitPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    ShipmentOutForDelivery:
+      name: ShipmentOutForDelivery
+      title: Shipment Out For Delivery
+      summary: Event emitted when shipment is out for delivery
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ShipmentOutForDeliveryPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    ShipmentDelivered:
+      name: ShipmentDelivered
+      title: Shipment Delivered
+      summary: Event emitted when shipment is successfully delivered
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ShipmentDeliveredPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    ShipmentExceptionRaised:
+      name: ShipmentExceptionRaised
+      title: Shipment Exception Raised
+      summary: Event emitted when a shipment exception is raised
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ShipmentExceptionRaisedPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    ShipmentExceptionResolved:
+      name: ShipmentExceptionResolved
+      title: Shipment Exception Resolved
+      summary: Event emitted when a shipment exception is resolved
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ShipmentExceptionResolvedPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    PickupReserved:
+      name: PickupReserved
+      title: Pickup Reserved
+      summary: Event emitted when a pickup slot is reserved
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PickupReservedPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    PickupCheckedIn:
+      name: PickupCheckedIn
+      title: Pickup Checked In
+      summary: Event emitted when customer checks in for pickup
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PickupCheckedInPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    PickupCompleted:
+      name: PickupCompleted
+      title: Pickup Completed
+      summary: Event emitted when pickup is completed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PickupCompletedPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    PickupCancelled:
+      name: PickupCancelled
+      title: Pickup Cancelled
+      summary: Event emitted when pickup reservation is cancelled
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PickupCancelledPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+    CarrierWebhookReceived:
+      name: CarrierWebhookReceived
+      title: Carrier Webhook Received
+      summary: Event emitted when a carrier webhook is successfully processed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/CarrierWebhookReceivedPayload'
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+
+  schemas:
+    EventHeaders:
+      type: object
+      required:
+        - id
+        - type
+        - occurred_at
+        - producer
+        - schema_version
+        - correlation_id
+        - trace_id
+      properties:
+        id:
+          type: string
+          format: ulid
+          description: Unique event identifier (ULID)
+        type:
+          type: string
+          description: Event type following Context.Aggregate.PastTense pattern
+          example: Fulfillment.Shipment.Created
+        occurred_at:
+          type: string
+          format: date-time
+          description: ISO8601 UTC timestamp when event occurred
+        producer:
+          type: string
+          description: Service that produced the event
+          example: delivery-service
+        schema_version:
+          type: string
+          description: Event schema version
+          example: "1.0"
+        correlation_id:
+          type: string
+          description: Correlation ID for tracing related events
+        trace_id:
+          type: string
+          description: Distributed tracing ID
+        X-Event-Signature:
+          type: string
+          description: HMAC-SHA256 signature for event integrity
+        X-Event-Key-Id:
+          type: string
+          description: Key ID used for signature (for rotation support)
+
+    ShipmentCreatedPayload:
+      type: object
+      required:
+        - shipmentId
+        - orderId
+        - status
+        - fulfillmentChannel
+        - createdAt
+      properties:
+        shipmentId:
+          type: string
+          format: ulid
+          description: Unique shipment identifier
+        orderId:
+          type: string
+          format: ulid
+          description: Associated order identifier
+        status:
+          type: string
+          enum: [CREATED]
+          description: Initial shipment status
+        fulfillmentChannel:
+          type: string
+          enum: [SHIP_TO_HOME, STORE_PICKUP, LOCKER_PICKUP, TUNING_DROP_OFF]
+          description: Fulfillment channel
+        promisedDelivery:
+          type: string
+          format: date-time
+          description: Promised delivery timestamp
+        packages:
+          type: array
+          description: Package items in the shipment
+          items:
+            type: object
+            required:
+              - sku
+              - quantity
+            properties:
+              sku:
+                type: string
+                description: Product SKU
+              quantity:
+                type: integer
+                minimum: 1
+                description: Quantity of items
+              handlingNotes:
+                type: string
+                description: Special handling instructions
+        createdAt:
+          type: string
+          format: date-time
+          description: Shipment creation timestamp
+
+    ShipmentLabelGeneratedPayload:
+      type: object
+      required:
+        - shipmentId
+        - trackingNumber
+        - carrierCode
+        - labelIssuedAt
+      properties:
+        shipmentId:
+          type: string
+          format: ulid
+          description: Unique shipment identifier
+        trackingNumber:
+          type: string
+          description: Carrier tracking number
+        carrierCode:
+          type: string
+          description: Carrier code (e.g., SANDBOX_CARRIER_A)
+        cost:
+          type: number
+          format: decimal
+          description: Shipping cost
+        labelIssuedAt:
+          type: string
+          format: date-time
+          description: Label generation timestamp
+
+    ShipmentStatusUpdatedPayload:
+      type: object
+      required:
+        - shipmentId
+        - previousStatus
+        - currentStatus
+        - updatedAt
+      properties:
+        shipmentId:
+          type: string
+          format: ulid
+          description: Unique shipment identifier
+        previousStatus:
+          type: string
+          enum: [CREATED, READY_FOR_LABEL, LABEL_GENERATED, PICKED, IN_TRANSIT, DELIVERED, EXCEPTION, CANCELLED, ON_HOLD]
+          description: Previous shipment status
+        currentStatus:
+          type: string
+          enum: [CREATED, READY_FOR_LABEL, LABEL_GENERATED, PICKED, IN_TRANSIT, DELIVERED, EXCEPTION, CANCELLED, ON_HOLD]
+          description: Current shipment status
+        updatedAt:
+          type: string
+          format: date-time
+          description: Status update timestamp
+        reason:
+          type: string
+          description: Optional reason for status change
+
+    ShipmentPickedPayload:
+      type: object
+      required:
+        - shipmentId
+        - trackingNumber
+        - pickedAt
+      properties:
+        shipmentId:
+          type: string
+          format: ulid
+        trackingNumber:
+          type: string
+        carrierCode:
+          type: string
+        pickedAt:
+          type: string
+          format: date-time
+
+    ShipmentInTransitPayload:
+      type: object
+      required:
+        - shipmentId
+        - trackingNumber
+        - currentLocation
+        - updatedAt
+      properties:
+        shipmentId:
+          type: string
+          format: ulid
+        trackingNumber:
+          type: string
+        currentLocation:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+
+    ShipmentOutForDeliveryPayload:
+      type: object
+      required:
+        - shipmentId
+        - trackingNumber
+        - estimatedDelivery
+        - updatedAt
+      properties:
+        shipmentId:
+          type: string
+          format: ulid
+        trackingNumber:
+          type: string
+        estimatedDelivery:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ShipmentDeliveredPayload:
+      type: object
+      required:
+        - shipmentId
+        - trackingNumber
+        - deliveredAt
+      properties:
+        shipmentId:
+          type: string
+          format: ulid
+        trackingNumber:
+          type: string
+        deliveredAt:
+          type: string
+          format: date-time
+        recipientName:
+          type: string
+        signature:
+          type: string
+
+    ShipmentExceptionRaisedPayload:
+      type: object
+      required:
+        - shipmentId
+        - exceptionId
+        - exceptionType
+        - severity
+        - raisedAt
+      properties:
+        shipmentId:
+          type: string
+          format: ulid
+        exceptionId:
+          type: string
+          format: ulid
+        exceptionType:
+          type: string
+          enum: [DAMAGED, LOST, DELAYED, DELIVERY_FAILED, ADDRESS_ISSUE, CUSTOMS_HOLD, WEATHER_DELAY, CARRIER_ERROR]
+        severity:
+          type: string
+          enum: [CRITICAL, HIGH, MEDIUM, LOW]
+        description:
+          type: string
+        compensationType:
+          type: string
+          enum: [NONE, FULL_REFUND, PARTIAL_REFUND, RESHIPMENT, STORE_CREDIT, COUPON]
+        compensationAmount:
+          type: number
+          format: decimal
+        raisedAt:
+          type: string
+          format: date-time
+
+    ShipmentExceptionResolvedPayload:
+      type: object
+      required:
+        - shipmentId
+        - exceptionId
+        - resolvedAt
+      properties:
+        shipmentId:
+          type: string
+          format: ulid
+        exceptionId:
+          type: string
+          format: ulid
+        resolutionNotes:
+          type: string
+        resolvedAt:
+          type: string
+          format: date-time
+
+    PickupReservedPayload:
+      type: object
+      required:
+        - pickupId
+        - shipmentId
+        - locationId
+        - pickupTime
+        - reservedAt
+      properties:
+        pickupId:
+          type: string
+          format: ulid
+        shipmentId:
+          type: string
+          format: ulid
+        locationId:
+          type: string
+        locationName:
+          type: string
+        pickupTime:
+          type: string
+          format: date-time
+        qrCode:
+          type: string
+        customerPhone:
+          type: string
+        reservedAt:
+          type: string
+          format: date-time
+
+    PickupCheckedInPayload:
+      type: object
+      required:
+        - pickupId
+        - shipmentId
+        - checkedInAt
+      properties:
+        pickupId:
+          type: string
+          format: ulid
+        shipmentId:
+          type: string
+          format: ulid
+        qrCode:
+          type: string
+        checkedInAt:
+          type: string
+          format: date-time
+
+    PickupCompletedPayload:
+      type: object
+      required:
+        - pickupId
+        - shipmentId
+        - completedAt
+      properties:
+        pickupId:
+          type: string
+          format: ulid
+        shipmentId:
+          type: string
+          format: ulid
+        completedAt:
+          type: string
+          format: date-time
+
+    PickupCancelledPayload:
+      type: object
+      required:
+        - pickupId
+        - shipmentId
+        - cancelledAt
+      properties:
+        pickupId:
+          type: string
+          format: ulid
+        shipmentId:
+          type: string
+          format: ulid
+        reason:
+          type: string
+        cancelledAt:
+          type: string
+          format: date-time
+
+    CarrierWebhookReceivedPayload:
+      type: object
+      required:
+        - webhookId
+        - carrierName
+        - eventType
+        - receivedAt
+      properties:
+        webhookId:
+          type: string
+        carrierName:
+          type: string
+          enum: [FEDEX, UPS, DHL, USPS, SAGAWA, YAMATO]
+        eventType:
+          type: string
+        trackingNumber:
+          type: string
+        carrierStatus:
+          type: string
+        receivedAt:
+          type: string
+          format: date-time

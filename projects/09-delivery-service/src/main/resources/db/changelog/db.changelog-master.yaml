@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/0001-delivery-core-schema.yaml
+  - include:
+      file: db/changelog/0002-pickup-schema.yaml
+  - include:
+      file: db/changelog/0003-shipment-exception-schema.yaml
+  - include:
+      file: db/changelog/0004-event-consumer-schema.yaml
+  - include:
+      file: db/changelog/0005-carrier-webhook-schema.yaml
