@@ -1,0 +1,136 @@
+apiVersion: flagger.app/v1beta1
+kind: Canary
+metadata:
+  name: frontend-bff
+  namespace: ski-shop
+spec:
+  # Target deployment
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: frontend-bff
+  
+  # HPA reference (auto-scaling during rollout)
+  autoscalerRef:
+    apiVersion: autoscaling/v2
+    kind: HorizontalPodAutoscaler
+    name: frontend-bff
+  
+  # Service configuration
+  service:
+    port: 3000
+    targetPort: 3000
+    portName: http
+    apex:
+      annotations:
+        service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+    canary:
+      annotations:
+        service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+  
+  # Progressive delivery strategy
+  analysis:
+    # Baseline duration
+    interval: 1m
+    
+    # Total canary duration before promotion
+    threshold: 10
+    
+    # Max failed checks before rollback
+    maxWeight: 50
+    
+    # Traffic increment step
+    stepWeight: 10
+    
+    # Rollout stages with specific weights and durations
+    stages:
+      - name: canary-1
+        weight: 1
+        duration: 10m
+      - name: canary-10
+        weight: 10
+        duration: 15m
+      - name: canary-25
+        weight: 25
+        duration: 20m
+      - name: canary-50
+        weight: 50
+        duration: 30m
+    
+    # Prometheus metrics for validation
+    metrics:
+      # 1. Error rate must be below 1%
+      - name: error-rate
+        templateRef:
+          name: error-rate
+          namespace: flagger-system
+        thresholdRange:
+          max: 0.01
+        interval: 1m
+      
+      # 2. Request latency p95 must be below 1.2s
+      - name: latency-p95
+        templateRef:
+          name: latency-p95
+          namespace: flagger-system
+        thresholdRange:
+          max: 1200
+        interval: 1m
+      
+      # 3. Cache hit rate must be above 70%
+      - name: cache-hit-rate
+        templateRef:
+          name: cache-hit-rate
+          namespace: flagger-system
+        thresholdRange:
+          min: 0.70
+        interval: 1m
+
+---
+# Metric templates
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: error-rate
+  namespace: flagger-system
+spec:
+  provider:
+    type: prometheus
+    address: http://prometheus:9090
+  query: |
+    sum(rate(frontend_http_requests_total{namespace="{{ namespace }}",status_code=~"5.."}[{{ interval }}])) 
+    / 
+    sum(rate(frontend_http_requests_total{namespace="{{ namespace }}"}[{{ interval }}]))
+
+---
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: latency-p95
+  namespace: flagger-system
+spec:
+  provider:
+    type: prometheus
+    address: http://prometheus:9090
+  query: |
+    histogram_quantile(0.95, 
+      sum(rate(frontend_http_request_duration_seconds_bucket{namespace="{{ namespace }}"}[{{ interval }}])) 
+      by (le)
+    ) * 1000
+
+---
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: cache-hit-rate
+  namespace: flagger-system
+spec:
+  provider:
+    type: prometheus
+    address: http://prometheus:9090
+  query: |
+    sum(rate(frontend_cache_hit_total{namespace="{{ namespace }}"}[{{ interval }}])) 
+    / 
+    (sum(rate(frontend_cache_hit_total{namespace="{{ namespace }}"}[{{ interval }}])) 
+     + 
+     sum(rate(frontend_cache_miss_total{namespace="{{ namespace }}"}[{{ interval }}])))
