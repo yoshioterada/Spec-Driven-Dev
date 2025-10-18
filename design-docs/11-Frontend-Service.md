@@ -692,6 +692,373 @@ Detailed Steps:
 4. Admin acknowledges in Next.js console, triggering Support API call through BFF.
 5. Badge counts recomputed and `Frontend.Portal.BadgeUpdated` published.
 
+### 9.6 Experience & Screen Design Refresh
+
+#### 9.6.1 Customer-Facing Screen Inventory
+
+| Screen | Purpose | Primary BFF Endpoint(s) | Key Downstream Data Sources | Feature Flags / Notes |
+| --- | --- | --- | --- | --- |
+| Customer Home | Landing surface showing personalised offers, shipment status, loyalty balance, and pickup reminders. | `GET /api/v1/customer/home`, `GET /api/v1/customer/notifications/badges` | Inventory (availability), Sales (orders), Loyalty (balance/tier), Support (open cases), Delivery (shipments/pickups) | Uses `FEAT_FRONTEND_EDGE_REVALIDATE` for coalesced fetches; fallback snapshot allowed when downstream latency > budget. |
+| Product Discovery Drawer | Inline modal fed from recommendation stream for upsell/cross-sell content. | `POST /api/v1/recommendations/checkout` (proxied via BFF) | AI Advise Service, Catalog projections | Hidden behind `FEAT_RECO_EDGE_PERSONA`; disabled when recommendation SLA breached. |
+| Order History | Paginated order timeline with fulfilment and support indicators. | `GET /api/v1/customer/orders`, `GET /api/v1/customer/notifications/badges` | Sales (order timeline), Delivery (shipment events), Support (case counts) | Enforces `limit<=50`; skeleton UI served when cache stale > 60s. |
+| Order Detail Overlay | Detailed view of a single order, shipment events, pickup window, and support escalation CTA. | `GET /api/v1/shipments/{shipmentId}` via BFF aggregation, `GET /api/v1/shipments/{shipmentId}/events` | Delivery (shipment, events), Support (linked cases), Payment (authorisation status) | Prefetch triggered from order list; fallback includes cached event timeline.
+| Loyalty & Coupons Hub | Shows loyalty balance, expiring points, eligible coupons. | `GET /api/v1/loyalty/customers/{customerId}/balance` (aggregated), `GET /api/v1/customer/coupons/eligible` | Loyalty service, Coupon service | Coupon panel hidden when `couponEligible=false`; expiry reminders flagged as `SENSITIVE_ORDER`. |
+| Support Case Console | Allows customer to review case status, add notes, or escalate. | `GET /api/v1/support/cases` (aggregated projection), `POST /api/v1/support/cases/{caseId}/notes` | Support service | SSE badge count decremented on read; idempotent note submission enforced via header. |
+| Session & Security Center | Device overview and logout controls. | `POST /api/v1/customer/sessions/invalidate`, `GET /api/v1/customer/home` (session card fragment) | Authentication service (session ledger) | Forced logout requires MFA confirmation when `SAFE_FRONTEND_SESSION_STRICT` enabled. |
+
+#### 9.6.2 Customer Screen Transition Diagram
+
+```mermaid
+stateDiagram-v2
+  [*] --> AuthComplete
+  AuthComplete --> CustomerHome : JWT validated\nGET /api/v1/customer/home
+  CustomerHome --> ProductDiscovery : CTA "Discover more"\nPOST /api/v1/recommendations/checkout
+  ProductDiscovery --> CustomerHome : Close drawer
+  CustomerHome --> OrderHistory : "View orders"\nGET /api/v1/customer/orders
+  OrderHistory --> OrderDetail : Select order\nGET /api/v1/shipments/{id}/events
+  OrderDetail --> SupportCaseConsole : "Need help"\nGET /api/v1/support/cases
+  SupportCaseConsole --> SupportCaseConsole : Add note\nPOST /api/v1/support/cases/{id}/notes
+  SupportCaseConsole --> CustomerHome : Back to dashboard
+  OrderHistory --> LoyaltyCoupons : "Rewards"
+  LoyaltyCoupons --> CouponDetail : Apply coupon\nGET /api/v1/customer/coupons/eligible
+  CouponDetail --> Checkout : "Use in checkout"\nPrefetch cart totals
+  Checkout --> SessionSecurity : Post-purchase
+  SessionSecurity --> Logout : Force logout\nPOST /api/v1/customer/sessions/invalidate
+  Logout --> [*]
+  CustomerHome --> SessionSecurity : "Manage devices"
+  CustomerHome --> Notifications : SSE badge tap\nGET /api/v1/customer/notifications/badges
+  Notifications --> CustomerHome : Close panel
+```
+
+*SSE badge updates keep `CustomerHome`, `OrderHistory`, and `SupportCaseConsole` in sync without full reload; cached fallbacks served if any downstream dependency trips its circuit breaker.*
+
+#### 9.6.3 Corp Admin Screen Inventory
+
+| Screen | Purpose | Primary BFF Endpoint(s) | Key Downstream Data Sources | Feature Flags / Notes |
+| --- | --- | --- | --- | --- |
+| Operations Dashboard | Executive overview aggregating order throughput, fulfilment SLA, support backlog, and revenue KPIs. | `GET /api/v1/admin/operations/dashboard`, `GET /api/v1/common/prefetch` (warm) | Sales (orders), Delivery (shipments), Support (badges), Analytics (KPI projections) | `SCOPE_admin.operations` required; skeleton tiles displayed when fallback ratio > 0.2. |
+| Support Queue Monitor | Real-time queue composition with SLA timers, escalation alerts, and badge metrics. | `GET /api/v1/admin/cases/queues`, SSE `/api/v1/common/sse?persona=admin` | Support service, Notification service | Badge updates throttled via priority queue; `SAFE_FRONTEND_SSE_THROTTLE` toggles when backlog > 500. |
+| Case Detail Workspace | Deep dive on a single case with timeline, attachments, AI assistance actions. | `GET /api/v1/support/cases/{caseId}`, `POST /api/v1/support/cases/{caseId}:ai-*` | Support service, AI Advise service | AI actions guarded by `FEAT_RECO_SUPPORT_AI`; logs audit events. |
+| Fulfilment Drilldown | Highlights at-risk shipments, pickup utilisation, carrier exceptions. | `GET /api/v1/shipments`, `GET /api/v1/shipments/{id}/exceptions`, `GET /api/v1/pickup-locations/{locationId}/availability` | Delivery service, Inventory service | Displays carrier webhook signature status; colour-coded vs promised delivery. |
+| Inventory Alert Board | Visualises low-stock alerts per store, integrates with procurement tasks. | `GET /api/v1/admin/inventory/alerts` | Inventory service, Sales service | Uses `storeId` filter derived from Entra ID roles; export CSV via Next.js client. |
+| Staff Session Control | Lists active staff sessions and permits revocation. | `POST /api/v1/admin/sessions/revoke`, `GET /api/v1/customer/home` (shared session data) | Authentication service | Dual approval enforced; audit trail captured by Logging & Audit service. |
+| Feature Flag Console | Displays effective feature flags for persona/store combinations. | `GET /api/v1/admin/feature-flags/evaluate` | Azure App Configuration | Adjustments require change ticket; metrics panel surfaces rollout KPIs. |
+
+#### 9.6.4 Corp Admin Screen Transition Diagram
+
+```mermaid
+stateDiagram-v2
+  [*] --> AdminAuth
+  AdminAuth --> OperationsDashboard : Role check\nGET /api/v1/admin/operations/dashboard
+  OperationsDashboard --> SupportQueueMonitor : Click "Support queues"
+  SupportQueueMonitor --> CaseDetailWorkspace : Select case\nGET /api/v1/support/cases/{caseId}
+  CaseDetailWorkspace --> AIAssist : Trigger AI summarise\nPOST /api/v1/support/cases/{caseId}:ai-summarize
+  AIAssist --> CaseDetailWorkspace : Summary returned / fallback
+  CaseDetailWorkspace --> Escalate : "Escalate case"\nPOST /api/v1/support/cases/{caseId}:escalate
+  Escalate --> SupportQueueMonitor : SSE badge update
+  OperationsDashboard --> FulfilmentDrilldown : Alert tile click\nGET /api/v1/shipments
+  FulfilmentDrilldown --> ExceptionDetail : View exception\nGET /api/v1/shipments/{id}/exceptions
+  FulfilmentDrilldown --> PickupCapacity : View pickups\nGET /api/v1/pickup-locations/{locationId}/availability
+  OperationsDashboard --> InventoryAlertBoard : "Inventory alerts"
+  InventoryAlertBoard --> ProcurementTask : Deep link to sales service
+  OperationsDashboard --> StaffSessionControl : "Active staff sessions"
+  StaffSessionControl --> RevokeSession : Submit revoke\nPOST /api/v1/admin/sessions/revoke
+  RevokeSession --> OperationsDashboard : Confirmation
+  OperationsDashboard --> FeatureFlagConsole : "Feature flags"
+  FeatureFlagConsole --> OperationsDashboard : Close panel
+  OperationsDashboard --> Logout : Menu action
+  Logout --> [*]
+```
+
+*SSE streams maintain `SupportQueueMonitor` badge freshness; feature flag evaluations cached per persona to minimise App Configuration latency. Admin drilldown paths log audit breadcrumbs for every navigation to comply with Section 12 controls.*
+
+### 9.7 Cross-Service Integration Matrix
+
+The BFF never exposes raw microservice APIs directly to clients; instead it orchestrates downstream calls for each UI surface. The tables below enumerate how customer and admin screens leverage every backend service defined in `TODO/all-endpoints.md`, including the exact microservice REST endpoints invoked via BFF adapters, request sequencing, and cache behaviour.
+
+#### 9.7.1 Authentication Service (`projects/01-authentication-service`)
+
+| UI Surface | BFF Entry Point | Downstream Endpoint(s) | Purpose & Notes |
+| --- | --- | --- | --- |
+| Initial session bootstrap (customer/admin) | `POST /api/v1/customer/sessions/invalidate` (logout confirmation), `GET /api/v1/customer/home` (session card), `POST /api/v1/admin/sessions/revoke` | `POST /api/v1/auth/sessions`, `POST /api/v1/auth/sessions/refresh`, `DELETE /api/v1/auth/sessions/{sessionId}`, `POST /api/v1/auth/mfa/verify` | Next.js apps call BFF, which exchanges tokens, enforces MFA, and persists session ledger. Logout flows cascade revocation events so edge caches purge quickly. |
+| Device & security center | `GET /api/v1/customer/home` fragment, `POST /api/v1/customer/sessions/invalidate` | `GET /api/v1/auth/sessions/self` | Displays active sessions, supports forced logout with optimistic confirmation. |
+
+#### 9.7.2 User Management Service (`projects/02-user-management-service`)
+
+| UI Surface | BFF Entry Point | Downstream Endpoint(s) | Purpose & Notes |
+| --- | --- | --- | --- |
+| Profile widget on customer home | `GET /api/v1/customer/home` | `GET /api/v1/users/{userId}`, `GET /api/v1/users/{userId}/preferences` | Aggregates display name, locale, preference toggles for personalised layout; cached per persona. |
+| Admin identity audit panel | `GET /api/v1/admin/operations/dashboard` | `GET /api/v1/users/{userId}/roles`, `POST /api/v1/users/{userId}/roles/{role}/approve` | Shows pending role requests; approvals trigger event cascade to refresh admin console. |
+
+#### 9.7.3 Inventory Management Service (`projects/03-inventory-management-service`)
+
+| UI Surface | BFF Entry Point | Downstream Endpoint(s) | Purpose & Notes |
+| --- | --- | --- | --- |
+| Customer home inventory tiles & recommendations | `GET /api/v1/customer/home`, `POST /api/v1/recommendations/checkout` | `GET /api/v1/inventory/availability`, `GET /api/v1/products`, `GET /api/v1/inventory/stock-items/{sku}` | Supplies stock status and product metadata for featured items; responses cached with short TTL. |
+| Admin inventory alert board | `GET /api/v1/admin/inventory/alerts` | `GET /api/v1/inventory/availability`, `GET /api/v1/inventory/replenishment-suggestions`, `GET /api/v1/products/{productId}` | Provides store-level alerting; BFF merges with procurement data for dashboards. |
+
+#### 9.7.4 Sales Management Service (`projects/04-sales-management-service`)
+
+| UI Surface | BFF Entry Point | Downstream Endpoint(s) | Purpose & Notes |
+| --- | --- | --- | --- |
+| Order history list & detail | `GET /api/v1/customer/orders`, `GET /api/v1/shipments/{shipmentId}/events` | `GET /api/v1/orders/{orderId}`, `GET /api/v1/orders/{orderId}/view`, `GET /api/v1/orders/{orderId}/timeline`, `GET /api/v1/shipments/order/{orderId}` | Fans out to fetch command and read models, merging timeline, procurement, and shipment data for display. |
+| Admin operations dashboard | `GET /api/v1/admin/operations/dashboard` | `GET /api/v1/procurement-tasks`, `GET /api/v1/procurement-tasks/order/{orderId}` | Presents outstanding tasks, escalate prompts for corp staff. |
+
+#### 9.7.5 Payment & Cart Service (`projects/05-payment-cart-service`)
+
+| UI Surface | BFF Entry Point | Downstream Endpoint(s) | Purpose & Notes |
+| --- | --- | --- | --- |
+| Checkout orchestration drawer | `POST /api/v1/recommendations/checkout` adapter, `GET /api/v1/customer/home` (cart summary) | `POST /api/v1/carts`, `POST /api/v1/carts/{cartId}/items`, `GET /api/v1/carts/{cartId}`, `GET /api/v1/carts/{cartId}/totals`, `POST /api/v1/payments/{paymentIntentId}/capture` | Coordinates cart creation, total calculation, and payment capture; BFF handles idempotency keys per UI action. |
+| Abandoned cart reminders (admin) | `GET /api/v1/admin/operations/dashboard` | `GET /api/v1/admin/carts/abandoned/stats`, `POST /api/v1/admin/carts/{cartId}/recover` | Allows corp agents to trigger recovery campaigns directly. |
+
+#### 9.7.6 Loyalty & Point Service (`projects/06-point-service`)
+
+| UI Surface | BFF Entry Point | Downstream Endpoint(s) | Purpose & Notes |
+| --- | --- | --- | --- |
+| Loyalty hub card | `GET /api/v1/customer/home`, `GET /api/v1/customer/coupons/eligible` | `GET /api/v1/loyalty/customers/{customerId}/balance`, `GET /api/v1/loyalty/customers/{customerId}/expirations` | Shows balance, expiring points; cached with 60-second TTL to balance freshness and load. |
+| Admin loyalty operations | `GET /api/v1/admin/operations/dashboard` | `POST /admin/v1/loyalty/replay-outbox`, `POST /admin/v1/loyalty/rebuild-projection` | Exposes repair actions behind admin scope for support workflows. |
+
+#### 9.7.7 Coupon Service (`projects/07-coupon-service`)
+
+| UI Surface | BFF Entry Point | Downstream Endpoint(s) | Purpose & Notes |
+| --- | --- | --- | --- |
+| Customer rewards centre | `GET /api/v1/customer/coupons/eligible` | `POST /api/v1/coupons/validate`, `GET /api/v1/coupons/{id}`, `GET /api/v1/campaigns/{id}` | Validates coupon eligibility during checkout, surfaces campaign metadata. |
+| Admin campaign console | `GET /api/v1/admin/operations/dashboard` | `GET /api/v1/campaigns`, `POST /api/v1/campaigns/{id}/activate`, `POST /admin/v1/coupons/rebuild-cache` | Enables marketing staff to manage campaigns and purge caches when rules change. |
+
+#### 9.7.8 AI Advise Service (`projects/08-ai-advise-service`)
+
+| UI Surface | BFF Entry Point | Downstream Endpoint(s) | Purpose & Notes |
+| --- | --- | --- | --- |
+| Upsell modules on customer home & checkout | `POST /api/v1/recommendations/checkout`, `GET /api/v1/customer/home` | `POST /api/v1/recommendations/checkout`, `POST /api/v1/recommendations/feedback`, `GET /api/v1/recommendations/profiles/{customerHash}` | Provides personalised product suggestions; BFF logs guardrail metrics and respects fallback hierarchy when AI flag disabled. |
+| Support AI assistance | `POST /api/v1/support/cases/{caseId}:ai-*` | Same endpoints | Admin workspace invokes summarise/classify/reply flows, with BFF enforcing quotas and audit logging. |
+
+#### 9.7.9 Delivery Service (`projects/09-delivery-service`)
+
+| UI Surface | BFF Entry Point | Downstream Endpoint(s) | Purpose & Notes |
+| --- | --- | --- | --- |
+| Order detail shipping timeline | `GET /api/v1/shipments/{shipmentId}/events`, `GET /api/v1/customer/orders` | `GET /api/v1/shipments/{shipmentId}`, `GET /api/v1/shipments/{shipmentId}/events`, `GET /api/v1/shipments/{shipmentId}/exceptions` | Renders carrier status, exceptions, pickup information; cached per shipment to reduce load during peak tracking. |
+| Admin fulfilment drilldown | `GET /api/v1/shipments`, `GET /api/v1/pickup-locations/{locationId}/availability`, `POST /api/v1/admin/repair/replay-events` | `POST /api/v1/shipments/{shipmentId}/labels`, `PATCH /api/v1/shipments/{shipmentId}`, `POST /api/v1/pickups/{shipmentId}/reschedule`, `POST /api/v1/pickups/{pickupId}/cancel` | Allows staff to adjust shipments, reschedule pickups, and run repair utilities through admin workflow with appropriate scopes. |
+
+#### 9.7.10 Support Service (`projects/10-support-service`)
+
+| UI Surface | BFF Entry Point | Downstream Endpoint(s) | Purpose & Notes |
+| --- | --- | --- | --- |
+| Customer support console | `GET /api/v1/support/cases`, `POST /api/v1/support/cases/{caseId}/notes`, `POST /api/v1/support/cases/{caseId}:ai-*` | `POST /api/v1/support/cases`, `GET /api/v1/support/cases/{caseId}`, `POST /api/v1/support/cases/{caseId}:assign`, `POST /api/v1/support/cases/{caseId}:close`, `POST /api/v1/support/cases/{caseId}:snooze`, `POST /api/v1/support/cases/{caseId}:resume` | Customers open, review, and update cases; BFF ensures SLA timers surface via badge updates. |
+| Admin queue monitor & SLA control | `GET /api/v1/admin/cases/queues`, `POST /api/v1/support/cases/slas:tick` | Same endpoints plus `POST /api/v1/support/cases/{caseId}:escalate`, `POST /api/v1/support/cases/{caseId}:ai-summarize` | Enables triage, escalation, and SLA adjustments with full audit trace and SSE badge pushes. |
+
+*All downstream calls are executed through typed adapters that enforce TLS, mTLS when required, and propagate `traceparent` headers. Feature flags defined in Section 9.6 ensure risky integrations can be toggled or rolled back without redeploying the clients.*
+
+### 9.8 Domain Screen Design Catalogue
+
+The following subsections translate the integration matrix into concrete screen specifications for each domain function exposed by the microservices. Each screen definition includes composition details (panels, widgets), supported user actions, BFF entry points, and downstream calls with state management considerations.
+
+#### 9.8.1 Authentication & Login Journey
+
+| Screen / Flow | Purpose | Key Components | BFF Entry Points | Downstream Calls | Feature Flags / States |
+| --- | --- | --- | --- | --- | --- |
+| Login Form (Next.js) | Authenticate customer/admin via Entra ID + local risk checks. | Email/password form, SSO button, device fingerprint collector. | `POST /api/v1/customer/sessions/invalidate` (used post-login to ensure previous session closed); token exchange handled by Next.js calling Authentication directly via OAuth. | `POST /api/v1/auth/sessions`, `POST /api/v1/auth/mfa/enrol`, `POST /api/v1/auth/mfa/verify`. | `SAFE_FRONTEND_SESSION_STRICT` toggles mandatory device hash; error states include MFA required, lockout notice, upstream outage fallback. |
+| Session Bootstrap | Populate session context after token issuance. | Loading skeleton, session card, device compliance badge. | `GET /api/v1/customer/home` (session fragment), `GET /api/v1/customer/notifications/badges`. | `GET /api/v1/auth/sessions/self`. | Cached for 30s; fallback shows “limited session” banner when auth API unavailable. |
+| Logout Modal | Confirm logout for current device. | Confirmation modal, risk note, optional feedback. | `POST /api/v1/customer/sessions/invalidate`. | `DELETE /api/v1/auth/sessions/{sessionId}`. | On failure, show retry & support link; admin logout requires dual approval via `POST /api/v1/admin/sessions/revoke`. |
+
+#### 9.8.2 User Management & Profile Experience
+
+| Screen | Purpose | Components | BFF Entry Points | Downstream Calls | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Profile Overview (customer) | Display customer profile, preferences, roles. | Avatar, contact info (masked), preference toggles, role badges. | `GET /api/v1/customer/home` (profile module). | `GET /api/v1/users/{userId}`, `GET /api/v1/users/{userId}/preferences`. | Preferences persisted via `PUT /api/v1/users/{userId}/preferences/{key}`; uses optimistic UI with rollback alerts. |
+| Preference Edit Drawer | Modify notification channels, language, marketing consent. | Toggle list, select inputs, save button. | `PUT /api/v1/users/{userId}/preferences/{key}` (via BFF command aggregator). | Same as above plus `DELETE /api/v1/users/{userId}/preferences/{key}` when disabling. | `Idempotency-Key` generated per submission; stale preference state triggers toast with Problem+JSON detail. |
+| Admin Role Approval | Allow corp admins to approve staff role requests. | Approval table, diff viewer, approve/deny buttons. | `GET /api/v1/admin/operations/dashboard`, `POST /api/v1/users/{userId}/roles/{role}/approve`. | `POST /api/v1/users/{userId}/roles/{role}/approve`, `DELETE /api/v1/users/{userId}/roles/{role}`. | Approvals logged via `Frontend.Session.Invalidated` if role removal requires logout. |
+
+#### 9.8.3 Inventory & Product Discovery Screens
+
+| Screen | Purpose | Components | BFF Entry Points | Downstream Calls | Cache & Fallback |
+| --- | --- | --- | --- | --- | --- |
+| Customer Inventory Highlights | Showcase in-stock items and bundles. | Carousel cards, availability indicators, reserve call-to-action. | `GET /api/v1/customer/home`, `POST /api/v1/recommendations/checkout`. | `GET /api/v1/inventory/availability`, `GET /api/v1/products`, `GET /api/v1/inventory/bundles/{bundleSku}/availability`. | TTL 15s; fallback shows cached snapshot with `x-data-stale` header. |
+| Admin Inventory Dashboard | Monitor stock, bundle health, safety stock infractions. | KPI tiles, warehouse switcher, bundle table, safety stock alerts. | `GET /api/v1/admin/inventory/alerts`. | `GET /api/v1/inventory/replenishment-suggestions`, `PUT /api/v1/inventory/safety-stock/{sku}` (issued via admin action). | Dangerous actions guarded by `FEAT_FRONTEND_ADMIN_INVENTORY_CMDS`; speculation operations queued if inventory API slow. |
+
+#### 9.8.4 Sales Management Interfaces
+
+| Screen | Purpose | Components | BFF Entry Points | Downstream Calls | Error Handling |
+| --- | --- | --- | --- | --- | --- |
+| Order History | Display orders with status, totals, support flags. | Paginated list, filters (status, date), badge counters. | `GET /api/v1/customer/orders`. | `GET /api/v1/orders/{orderId}`, `GET /api/v1/orders/{orderId}/timeline`, `GET /api/v1/orders/{orderId}/view`. | Cursor-based pagination; partial load returns 206 with skeleton placeholders. |
+| Order Detail Drawer | Provide timeline, shipment cards, support CTA. | Timeline component, package list, pickup info, support button. | `GET /api/v1/shipments/{shipmentId}/events`. | `GET /api/v1/shipments/order/{orderId}`, Delivery endpoints. | When timeline fails, fallback to cached events and show “refresh later” toast. |
+| Admin Procurement Board | Manage procurement tasks, vendor assignments. | Task kanban (ToDo/InProgress/Done), vendor selector, due date picker. | `GET /api/v1/admin/operations/dashboard`, `POST /api/v1/procurement-tasks/{taskId}/assign-vendor`. | `GET /api/v1/procurement-tasks`, `POST /api/v1/procurement-tasks/{taskId}/complete`. | Commands require `Idempotency-Key`; BFF replays on 500 with backoff. |
+
+#### 9.8.5 Payment & Cart Orchestration Screens
+
+| Screen | Purpose | Components | BFF Entry Points | Downstream Calls | Observability |
+| --- | --- | --- | --- | --- | --- |
+| Cart Drawer | Manage cart items before checkout. | Line item list, quantity steppers, coupon input, totals panel. | `GET /api/v1/customer/home` (cart summary), `POST /api/v1/recommendations/checkout` triggers. | `GET /api/v1/carts/{cartId}`, `POST /api/v1/carts/{cartId}/items`, `PATCH /api/v1/carts/{cartId}/items/{itemId}`, `DELETE /api/v1/carts/{cartId}/items/{itemId}`, `GET /api/v1/carts/{cartId}/totals`. | Each mutation uses idempotency header; telemetry records `frontend.cart.mutation.latency`. |
+| Checkout Flow | Orchestrate payment, loyalty, review steps. | Stepper (Shipping → Payment → Review), loyalty toggle, payment form, order summary. | `POST /api/v1/recommendations/checkout`, `GET /api/v1/customer/coupons/eligible`. | `POST /api/v1/carts/{cartId}/checkout`, `POST /api/v1/payments/{paymentIntentId}/capture`, `POST /api/v1/carts/{cartId}/payments`. | Payment failures route to fallback screen with ability to retry or save cart. |
+| Admin Cart Recovery | Assist staff in recovering abandoned carts. | Search box, recovery actions, statistics tile. | `GET /api/v1/admin/operations/dashboard`. | `GET /api/v1/admin/carts/abandoned/stats`, `POST /api/v1/admin/carts/{cartId}/recover`. | SSE updates reflect success; includes audit log entry. |
+
+#### 9.8.6 Loyalty & Points Experience
+
+| Screen | Purpose | Components | BFF Entry Points | Downstream Calls | Behaviour |
+| --- | --- | --- | --- | --- | --- |
+| Loyalty Hub | Show current tier, balance, expiring points, redemption history. | Tier card, progress ring, expiration list, redemption timeline. | `GET /api/v1/customer/home`, `GET /api/v1/customer/coupons/eligible`. | `GET /api/v1/loyalty/customers/{customerId}/balance`, `GET /api/v1/loyalty/customers/{customerId}/journal`, `GET /api/v1/loyalty/customers/{customerId}/expirations`, `GET /api/v1/loyalty/reservations/{reservationId}`. | Expiration list refreshed every 60 s; fallback message encourages manual refresh. |
+| Admin Loyalty Console | Manage balance corrections, expirations, outbox repairs. | Customer search, adjustment form, job runner toggles. | `GET /api/v1/admin/operations/dashboard`. | `POST /api/v1/loyalty/customers/{customerId}/accruals`, `POST /api/v1/loyalty/customers/{customerId}/deductions`, `POST /admin/v1/loyalty/expiration/run`, `POST /admin/v1/loyalty/replay-outbox`. | Commands double-confirmed; BFF emits `Frontend.Session.Invalidated` if tier change triggers forced logout. |
+
+#### 9.8.7 Coupon & Campaign Management
+
+| Screen | Purpose | Components | BFF Entry Points | Downstream Calls | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Coupon Wallet | Surface eligible coupons, allow redemption. | Coupon cards, apply button, usage limits, expiry labels. | `GET /api/v1/customer/coupons/eligible`. | `POST /api/v1/coupons/validate`, `POST /api/v1/coupons/redeem`, `GET /api/v1/coupons/{id}`. | Redeem success triggers UI event to update cart totals; invalid coupons show Problem+JSON details. |
+| Campaign Operations (admin) | Create/activate campaigns, view metrics. | Campaign list, status toggles, metrics chart, rules editor modal. | `GET /api/v1/admin/operations/dashboard`. | `GET /api/v1/campaigns`, `POST /api/v1/campaigns`, `PATCH /api/v1/campaigns/{id}`, `POST /api/v1/campaigns/{id}/activate`, `POST /api/v1/campaigns/{id}/deactivate`, `GET /api/v1/campaigns/{id}/metrics`. | Rule changes bust caches via `POST /admin/v1/coupons/rebuild-cache`; features behind `FEAT_FRONTEND_CAMPAIGN_RULES`. |
+
+#### 9.8.8 AI Advise Interfaces
+
+| Screen | Purpose | Components | BFF Entry Points | Downstream Calls | Safeguards |
+| --- | --- | --- | --- | --- | --- |
+| Recommendation Panel | Provide personalised suggestions in home/checkout contexts. | Horizontal card deck, relevance tags, feedback buttons. | `POST /api/v1/recommendations/checkout`, `GET /api/v1/customer/home`. | `POST /api/v1/recommendations/checkout`, `POST /api/v1/recommendations/feedback`, `GET /api/v1/recommendations/profiles/{customerHash}`. | If AI service degraded, `Frontend.Performance.Degraded` triggers fallback to curated list; flagged by `FEAT_RECO_EDGE_PERSONA`. |
+| Support AI Toolbox | Assist agents with case summaries, reply drafting. | AI summary panel, suggested responses, confidence meter. | `POST /api/v1/support/cases/{caseId}:ai-summarize`, `POST /api/v1/support/cases/{caseId}:ai-reply`, `POST /api/v1/support/cases/{caseId}:ai-classify`. | Same endpoints. | Usage logged in audit trail; disable on low confidence using `SAFE_FRONTEND_AI_SUPPORT_DISABLE`. |
+
+#### 9.8.9 Delivery & Fulfilment Screens
+
+| Screen | Purpose | Components | BFF Entry Points | Downstream Calls | Operational Notes |
+| --- | --- | --- | --- | --- | --- |
+| Shipment Tracker | Show shipment progress, pickup info, exceptions. | Status timeline, pickup QR, exception banner, contact support link. | `GET /api/v1/shipments/{shipmentId}/events`, `GET /api/v1/customer/orders`. | `GET /api/v1/shipments/{shipmentId}`, `GET /api/v1/pickups/by-shipment/{shipmentId}`, `GET /api/v1/shipments/{shipmentId}/exceptions`. | When pickup feature flag off, hide pickup panel; exception banner links to support console. |
+| Admin Fulfilment Console | Manage reschedules, label regen, pickup capacity. | Shipment grid, filters (carrier, SLA), action modals (reschedule, cancel pickup), capacity charts. | `GET /api/v1/shipments`, `POST /api/v1/pickups/{shipmentId}/reschedule`, `POST /api/v1/shipments/{shipmentId}/labels`, `POST /api/v1/pickups/{pickupId}/cancel`, `GET /api/v1/pickup-locations/{locationId}/availability`. | Same endpoints plus repair utilities `POST /api/v1/admin/repair/*`. | Admin actions require `SCOPE_delivery.admin`; BFF ensures outbox repair commands captured in audit log. |
+
+#### 9.8.10 Support Service Experiences
+
+| Screen | Purpose | Components | BFF Entry Points | Downstream Calls | SLA Handling |
+| --- | --- | --- | --- | --- | --- |
+| Customer Support Console | Create/view/update cases. | Case list, filter panel, case detail with notes, attachment uploader, escalation button. | `GET /api/v1/support/cases`, `POST /api/v1/support/cases`, `POST /api/v1/support/cases/{caseId}/notes`, `POST /api/v1/support/cases/{caseId}:escalate`. | Same endpoints plus `POST /api/v1/support/cases/{caseId}/attachments:prepare`, `POST /api/v1/support/cases/{caseId}:close`, `POST /api/v1/support/cases/{caseId}:snooze`, `POST /api/v1/support/cases/{caseId}:resume`. | SLA countdown displayed using data from `GET /api/v1/support/cases`; SSE updates adjust timers in real time. |
+| Admin Queue Monitor | Manage queues, assign cases, tick SLAs. | Queue summary cards, SLA heatmap, agent assignment modal, AI assistance sidebar. | `GET /api/v1/admin/cases/queues`, `POST /api/v1/support/cases/{caseId}:assign`, `POST /api/v1/support/cases/slas:tick`. | Same endpoints and AI ones. | `Frontend.Portal.BadgeUpdated` SSE ensures queue counts sync; manual SLA tick triggers Service Bus message for automation. |
+
+These screen specifications ensure every backend service is represented in the frontend architecture, with explicit mapping from UI flows to BFF orchestrations and underlying microservice endpoints. UX designers can leverage these definitions to detail wireframes, while engineers can trace each action to the appropriate contract.
+
+### 9.9 Microservice Dependency Resilience
+
+To honour microservice autonomy, the frontend must continue delivering usable experiences even when individual backend services are degraded or offline. The BFF enforces this by treating each downstream dependency as optional and providing deterministic fallbacks, cached data, or graceful disablement. The table below summarises resilience tactics per microservice.
+
+| Backend Service | Critical UI Surfaces | BFF Degraded Behaviour | User-Facing Fallback | Feature Flag / Control | Observability Trigger |
+| --- | --- | --- | --- | --- | --- |
+| Authentication | Login, session cards, admin logout | Use cached session ledger; block privileged operations while showing limited mode. | Display “Limited session” banner with retry button; admin logout queued until service restores. | `SAFE_FRONTEND_SESSION_STRICT` toggled to shorten TTL; `Frontend.Session.Invalidated` still emitted for cached events. | `frontend.session.revocation.lag` alert + Sentinel signal. |
+| User Management | Profile overview, preference editor, role approvals | Serve last-known profile snapshot; queue preference changes with retry idempotency state; approvals disabled with explanatory tooltip. | Inform user that profile updates are delayed; allow browsing but grey out edit controls. | `FEAT_FRONTEND_PROFILE_EDIT` toggled off automatically when failure ratio > threshold. | `frontend.profile.update.failures` counter + fallback ratio. |
+| Inventory Management | Home inventory tiles, admin alert board | Continue serving cached inventory/promo data; mark counts as “stale” with timestamp. | Display skeleton tiles with “Refreshing inventory” message; admin board shows warning ribbon. | `SAFE_FRONTEND_INVENTORY_FALLBACK` enables curated static list. | `frontend.inventory.fallback.ratio`, `Frontend.Performance.Degraded` event. |
+| Sales Management | Order history, order details, procurement board | Use cached timelines/events; hide procurement actions; allow support CTA to remain. | Show last successful fetch with timestamp; procurement action buttons disabled. | `FEAT_FRONTEND_PROCUREMENT_ACTIONS` auto-disabled; fallback TOT logs in audit. | `frontend.order.timeline.cache_age` gauge; fallback ratio alarm. |
+| Payment & Cart | Cart drawer, checkout | Allow read-only cart view from cache; disable checkout stepper with “Try again later”; store pending mutations in retry journal. | Users can view cart contents and save for later; prompt to retry when payment gateway recovers. | `SAFE_FRONTEND_CHECKOUT_PAUSE` toggled when `cart` service unreachable. | `frontend.checkout.paused` metric, fallback ratio > 0.3. |
+| Loyalty & Points | Loyalty hub, admin adjustments | Show cached balance and note that accrual/redemption paused; admin commands hidden. | Users see balance with banner “Updates delayed”; redemption button disabled. | `FEAT_FRONTEND_LOYALTY_COMMANDS` off while service down. | `frontend.loyalty.command.failures` counter triggers alert. |
+| Coupon Service | Coupon wallet, campaign console | Validate coupons against cached eligibility rules; mark results “pending verification”; campaign operations locked. | Users can view coupons but applying shows warning if verification pending; admin sees read-only mode. | `SAFE_FRONTEND_COUPON_VALIDATE_CACHE` enables local rules. | `frontend.coupon.validation.degraded` boolean metric + event. |
+| AI Advise | Recommendation panel, support AI toolbox | Switch to curated or popular-items list; hide AI actions with tooltip about downtime. | Users still see static recommendations; support agents revert to manual workflow. | `FEAT_RECO_EDGE_PERSONA`, `SAFE_FRONTEND_AI_SUPPORT_DISABLE` toggled. | `frontend.ai.fallback.ratio`, degrade event. |
+| Delivery Service | Shipment tracker, admin fulfilment console | Serve cached shipment events; disable reschedule/label actions; show “Tracking delay” alert. | Users see latest known status; ability to request support remains. | `SAFE_FRONTEND_DELIVERY_COMMANDS` off; fallback logs recorded. | `frontend.delivery.event.cache_age`, fallback ratio. |
+| Support Service | Customer case console, admin queue monitor | Allow case browsing via cached backlog; note that updates will be retried; escalate button disabled; SSE fallback to polling. | Users can read cases and submit notes queued locally; status banner indicates support latency. | `SAFE_FRONTEND_SUPPORT_WRITE_PAUSE` toggled; polling interval increased. | `frontend.support.command.retry_queue_size` metric; SSE delay alert. |
+
+Fallback Procedures:
+
+1. **Detection:** Resilience4j metrics or HTTP error thresholds trip circuit breaker within BFF adapters.
+2. **Flagging:** Corresponding SAFE/FEAT flag toggled via App Configuration automation to hide unsafe UI interactions.
+3. **Caching:** Edge cache returns last successful payload stamped with `x-data-stale` and user-facing timestamp.
+4. **User Messaging:** Each module surfaces inline banners or tooltips clarifying which features are temporarily limited.
+5. **Recovery:** When dependency recovers, HPA-based healing plus flag reset re-enables full functionality; caches warm via `/api/v1/common/prefetch` jobs.
+
+This layered approach ensures partial service outages never cascade into full-site downtime, aligning with microservice resilience principles and maintaining a high-quality user experience.
+
+### 9.10 Internationalization & Localization
+
+The frontend stack (Next.js + BFF) must present all customer- and admin-facing surfaces in English (default) and Japanese, with the ability to expand to additional locales without backend changes. The design meets this requirement as follows:
+
+#### Locale Discovery & Propagation
+
+- Accept-Language headers from browsers or explicit locale selection are captured by API Management and forwarded to the BFF via `x-frontend-locale` (e.g., `en-US`, `ja-JP`).
+- The BFF persists the effective locale in the session ledger and includes it in cache keys (`edge:response:{route}:{persona}:{locale}`).
+- Downstream calls that return localized content (e.g., notifications, campaign copy) receive the locale via `Accept-Language` header injection; otherwise the BFF supplies translation keys to the client.
+- Locale preferences stored in User Management (`PUT /api/v1/users/{userId}/preferences/locale`) override browser defaults.
+
+#### Translation Asset Strategy
+
+- Next.js apps load translation bundles (`en-US.json`, `ja-JP.json`) via Turborepo-powered i18n pipeline. Bundles contain UI strings, aria labels, validation messages, and fallback phrases for all screens listed in §9.8.
+- The BFF returns structural data (numeric values, enums, recommendation tags) while the UI applies locale-specific formats (date/time, currency) using shared utility libraries.
+- For server-rendered fallback content (e.g., Problem+JSON toasts, banners), the BFF references translation keys and default English copy, while the client hydrates with localized text upon load.
+
+#### Locale-Specific Behaviour
+
+| Domain Screen | Locale Considerations | Implementation Detail |
+| --- | --- | --- |
+| Login & Session flows | MFA prompts, risk messages, button labels localised; date/time of last login formatted per locale. | BFF includes ISO timestamps; client formats via Intl APIs with locale. |
+| Profile & Preferences | Preference names (marketing consent, notification channels) translated; locale picker lists English/Japanese names. | Locale stored in user preference; change triggers BFF cache purge for that persona. |
+| Inventory & Catalog | Product descriptions remain source-of-truth English/Japanese from Catalog service; BFF surfaces translated fields when available or falls back to English with “(英語のみ)” flag when Japanese missing. | BFF inspects payload metadata and marks missing translations; UI highlights gracefully. |
+| Order & Sales | Status badges and timeline events translated; currency formatted with locale-specific separators. | BFF sends status codes; UI maps to translation keys; currency via `Intl.NumberFormat`. |
+| Cart & Checkout | Payment error messages, validation prompts, coupon feedback provided in both languages. | BFF problem responses include `detailKey` for translation and default English text; UI displays localized message. |
+| Loyalty, Coupon, AI Panels | Tier names, coupon restrictions, recommendation explanations use translation bundles; fallback icons used if translation unavailable. | UI ensures tooltips and AI explanation logs reference localized text. |
+| Delivery Tracker | Shipment status, pickup instructions, exception messages localised; date/time values localized. | BFF attaches event codes referencing translation keys; client renders accordingly. |
+| Support Console | Case categories, SLA timers, AI suggestions localized; attachments metadata remains original language but labeled. | SSE payloads include locale; UI ensures countdown text uses locale-aware pluralization rules. |
+
+#### Operational Controls
+
+- Feature flag `FEAT_FRONTEND_I18N_JA` keeps Japanese rollout gradual; default is `true` in production.
+- Translation bundle integrity checked in CI; missing keys fail build. Runtime fallback warns via `frontend.i18n.missing_key` metric.
+- Admin tools allow updating translation dictionaries via config repository; BFF caches bust on dictionary version change.
+
+This architecture ensures both English and Japanese experiences remain first-class, with clean separation between data payloads (BFF & microservices) and presentation strings (Next.js translation bundles), enabling rapid iteration and future locale additions.
+
+### 9.11 Visual Design Blueprints
+
+All UI implementations must align with the reference mockups stored in `design-docs/screen-image/`. This section maps each major screen to its visual specification so that engineering, UX, and QA teams share a single source of truth.
+
+#### Global Layout Elements
+
+- **Header (`screen-header.png`)**
+  - Contains logo, primary navigation (Home, 商品カテゴリ, 全商品, AI相談), search bar with icon, cart, and user menu.
+  - Sticky at top on scroll; supports locale toggle inside user menu.
+  - Navigation labels localised via translations; background gradient (#d4ecff → #f4f9ff).
+
+- **Footer (`screen-footer.png`)**
+  - Three-column layout: company info, quick links, support contacts, plus social badges.
+  - Includes newsletter signup and language toggle; resides on every page except modal overlays.
+  - Compliance links (Privacy, Terms) must map to Next.js routes and respect locale.
+
+- **Grid & Typography**
+  - 12-column grid (Desktop ≥ 1280px) with 24px gutters, 64px horizontal padding.
+  - Primary font: “Noto Sans JP”; fallback “Inter”. Heading size for H1 48px, body text 16px.
+
+#### Customer Top Page (`ski-shop-top-page.png`)
+
+| Section | Layout Requirements | Data Sources |
+| --- | --- | --- |
+| Hero | Full-width gradient background with welcome headline (“Azure SkiShop へようこそ”), supporting subtext, CTA buttons (“商品を見る”, “AI相談を始める”). | `GET /api/v1/customer/home` aggregated hero copy, `FEAT_RECO_EDGE_PERSONA` toggles AI CTA. |
+| Popular Categories | 4-column card row featuring imagery, category name, short description, CTA button. | `GET /api/v1/products` (featured categories) or curated fallback. |
+| Secondary Modules | Additional sections (e.g., featured products, loyalty banner) follow same card pattern; ensure vertical spacing 48px. | `GET /api/v1/customer/home` modules array. |
+
+#### Product Discovery & Catalog
+
+- **Category Landing (`product-category-1.png`)**
+  - Two-column hero (banner + filters) followed by product card grid (3 per row).
+  - Filter drawer on left with accordion facets (size, brand, price). Each selection triggers BFF call `GET /api/v1/products` with query parameters.
+
+- **Product List (`product-list-1.png`)**
+  - Toolbar showing active filters, sort dropdown, view count; applied tags removable chips.
+  - Infinite scroll with skeleton placeholders; column layout matches top page cards.
+
+#### Product Detail (`detail-product-cart.png`)
+
+- Hero left column: image carousel (thumbnail rail), badges (new, sale).
+- Right column: product title, price (locale formatted), rating, availability indicator, size selector, quantity stepper, CTA buttons (“カートに入れる”, “お気に入り”).
+- Tabs below for Description, Specs, Reviews; each tab loads data from `GET /api/v1/products/{productId}` and `GET /api/v1/inventory/stock-items/{sku}`.
+- Floating mini-cart summary appears after adding item, matching `cart-page.png` styling.
+
+#### Cart Experience (`cart-page.png`)
+
+- Header strip summarising cart count and loyalty message.
+- Main area: item list with thumbnail, variant, price, quantity controls, remove action.
+- Right sidebar: order summary (subtotal, discounts, taxes, total), coupon input (integrated with `POST /api/v1/coupons/validate`), checkout CTA.
+- Responsive behaviour: sidebar collapses to accordion on <992px.
+
+#### AI Advise & Support (`AI-Advise.png`)
+
+- Split layout: conversation panel on left (chat bubbles with timestamps, persona icons), recommendation carousel on right.
+- Input composer with quick action chips (“サイズ相談”, “おすすめギア”).
+- Displays confidence meter, disclaimers, and CTA to escalate to support case via `POST /api/v1/support/cases`.
+
+#### Additional Shared Patterns
+
+- Breadcrumb bar below header for non-home pages (grey background, 14px text).
+- Toast notifications align top-right, style consistent with mockups (blurred backdrop, 6px radius).
+- Modal dialogs (e.g., AI summary, coupon details) use 720px max width, 32px padding, primary button style (#1f6feb background, white text).
+
+All engineering tasks referencing Sections 9.6–9.8 must ensure layouts adhere to these visual guidelines. Design tokens (spacing, colours, typography) should be codified in the shared UI library to match the provided imagery exactly.
+
 ### 9.x Summary
 
 These scenarios illustrate how the BFF orchestrates onboarding, peak capacity, and cross-service coordination. Event-driven cache invalidation, structured concurrency, and feature flag governance ensure customer and corp admin experiences remain responsive and secure during peak ski season traffic.
