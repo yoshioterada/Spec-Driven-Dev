@@ -106,7 +106,7 @@ public class SLASchedulerService {
     public void processDueTimers() {
         long startTime = System.currentTimeMillis();
         Instant now = Instant.now();
-        Instant imminent Threshold = now.plus(IMMINENT_THRESHOLD_MINUTES, ChronoUnit.MINUTES);
+        Instant imminentThreshold = now.plus(IMMINENT_THRESHOLD_MINUTES, ChronoUnit.MINUTES);
 
         // Find timers due within next 15 minutes or already due
         List<CaseSLATimer> dueTimers = timerRepository.findDueTimers(imminentThreshold);

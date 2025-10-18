@@ -26,9 +26,10 @@
     "ski-shop"
   ],
   "dependencies": {
+    "@fastify/static": "^8.3.0",
     "@nestjs/axios": "^4.0.1",
     "@nestjs/common": "^11.1.6",
-    "@nestjs/config": "^3.3.0",
+    "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.6",
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-fastify": "^11.1.6",

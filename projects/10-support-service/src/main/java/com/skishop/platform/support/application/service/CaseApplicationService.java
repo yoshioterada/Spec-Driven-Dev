@@ -108,8 +108,8 @@ public class CaseApplicationService {
         supportCase.setResolutionDueAt(resolutionDueAt);
 
         // Create SLA timers
-        CaseSLATimer responseTimer = new CaseSLATimer(SLAType.RESPONSE, responseDueAt);
-        CaseSLATimer resolutionTimer = new CaseSLATimer(SLAType.RESOLUTION, resolutionDueAt);
+        CaseSLATimer responseTimer = new CaseSLATimer(supportCase.getCaseId(), SLAType.RESPONSE, responseDueAt);
+        CaseSLATimer resolutionTimer = new CaseSLATimer(supportCase.getCaseId(), SLAType.RESOLUTION, resolutionDueAt);
         
         supportCase.addSLATimer(responseTimer);
         supportCase.addSLATimer(resolutionTimer);

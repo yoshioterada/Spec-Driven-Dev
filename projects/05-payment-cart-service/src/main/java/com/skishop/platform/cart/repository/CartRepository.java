@@ -62,4 +62,10 @@ public interface CartRepository extends JpaRepository<Cart, String> {
             @Param("status") CartStatus status,
             @Param("abandonedBefore") OffsetDateTime abandonedBefore,
             Pageable pageable);
+
+    /**
+     * Find carts that contain a specific coupon code.
+     */
+    @Query("SELECT DISTINCT c FROM Cart c JOIN c.coupons co WHERE co.couponCode = :couponCode")
+    java.util.List<Cart> findByCouponCode(@Param("couponCode") String couponCode);
 }

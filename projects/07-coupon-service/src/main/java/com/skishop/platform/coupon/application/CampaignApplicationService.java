@@ -141,7 +141,7 @@ public class CampaignApplicationService {
             .orElseThrow(() -> new RuntimeException("Campaign not found: " + campaignId));
         
         // Get latest version number
-        int latestVersion = ruleVersionRepository.findTopByCampaignIdOrderByVersionDesc(campaignId)
+        int latestVersion = ruleVersionRepository.findLatestVersionByCampaignId(campaignId)
             .map(RuleVersion::getVersion)
             .orElse(0);
         

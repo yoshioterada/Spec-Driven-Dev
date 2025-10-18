@@ -1,7 +1,6 @@
 package com.skishop.platform.aiadvise.service;
 
-import dev.langchain4j.model.azure.AzureOpenAiChatModel;
-import dev.langchain4j.model.chat.ChatLanguageModel;
+import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.input.Prompt;
 import dev.langchain4j.model.input.PromptTemplate;
 import org.slf4j.Logger;
@@ -32,7 +31,7 @@ public class RecommendationChainService {
 
     private static final Logger log = LoggerFactory.getLogger(RecommendationChainService.class);
 
-    private final Optional<AzureOpenAiChatModel> chatModel;
+    private final Optional<ChatModel> chatModel;
 
     private static final String CHECKOUT_RECOMMENDATION_TEMPLATE = """
             You are a ski gear recommendation expert. Based on the following customer profile and cart context,
@@ -65,7 +64,7 @@ public class RecommendationChainService {
      * If model is not available (e.g., in tests or when disabled), service will use fallback.
      */
     @Autowired(required = false)
-    public RecommendationChainService(Optional<AzureOpenAiChatModel> chatModel) {
+    public RecommendationChainService(Optional<ChatModel> chatModel) {
         this.chatModel = chatModel;
         if (chatModel.isPresent()) {
             log.info("RecommendationChainService initialized with Azure OpenAI integration");
@@ -114,7 +113,7 @@ public class RecommendationChainService {
         Prompt prompt = template.apply(variables);
 
         log.debug("Executing Azure OpenAI prompt for recommendations");
-        String response = chatModel.get().generate(prompt.text());
+        String response = chatModel.get().chat(prompt.text());
 
         long latency = System.currentTimeMillis() - startTime;
         log.info("Azure OpenAI chain completed in {}ms", latency);

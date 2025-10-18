@@ -82,7 +82,7 @@ public class SafetyAutomationService {
         Instant oneHourAgo = Instant.now().minus(1, ChronoUnit.HOURS);
         
         List<FeedbackMessage> recentFeedback = feedbackRepository.findAll().stream()
-                .filter(f -> f.getCreatedAt().toInstant().isAfter(oneHourAgo))
+                .filter(f -> f.getCreatedAt().isAfter(oneHourAgo))
                 .toList();
 
         if (recentFeedback.isEmpty()) {
@@ -124,9 +124,6 @@ public class SafetyAutomationService {
         log.warn("Triggering safety response: {} - {}", safetyEventType, description);
 
         // Create audit event
-        OutboxMessage auditEvent = new OutboxMessage();
-        auditEvent.setEventType("Recommendation.Safety.AlertTriggered");
-        
         Map<String, Object> payload = new HashMap<>();
         payload.put("eventType", safetyEventType);
         payload.put("description", description);
@@ -134,9 +131,7 @@ public class SafetyAutomationService {
         payload.put("timestamp", Instant.now().toString());
         payload.put("readOnlyModeEnabled", readOnlyModeEnabled);
         
-        auditEvent.setPayload(payload);
-        auditEvent.setStatus(OutboxMessage.OutboxStatus.PENDING);
-        auditEvent.setRetryCount(0);
+        OutboxMessage auditEvent = new OutboxMessage("Recommendation.Safety.AlertTriggered", payload);
         
         outboxRepository.save(auditEvent);
 
@@ -168,7 +163,7 @@ public class SafetyAutomationService {
         Instant oneHourAgo = Instant.now().minus(1, ChronoUnit.HOURS);
         
         List<FeedbackMessage> recentFeedback = feedbackRepository.findAll().stream()
-                .filter(f -> f.getCreatedAt().toInstant().isAfter(oneHourAgo))
+                .filter(f -> f.getCreatedAt().isAfter(oneHourAgo))
                 .toList();
 
         long negativeCount = recentFeedback.stream()
