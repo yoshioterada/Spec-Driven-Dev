@@ -205,38 +205,53 @@ docker compose up -d  # ✅ Builds and starts
 - [ ] Event consumer tests
 - [ ] Dual-approval workflow tests
 
-## Phase 4: Resilience, Observability, and Feature-Flag Governance (NOT STARTED)
+## Phase 4: Resilience, Observability, and Feature-Flag Governance (IN PROGRESS)
 
-### Planned Items
+### Completed Items
 
 #### Resilience Patterns
-- [ ] Circuit breakers (Resilience4j equivalent)
-- [ ] Retry policies with jitter
-- [ ] Bulkhead isolation
-- [ ] Timeout configuration
-- [ ] Fallback strategies
+- [x] Circuit breakers implementation
+- [x] Retry policies with jitter (100/300/700ms as per spec)
+- [ ] Bulkhead isolation (planned)
+- [ ] Timeout configuration (planned)
+- [ ] Fallback strategies (planned)
 
 #### Observability
-- [ ] OpenTelemetry instrumentation
-- [ ] Distributed tracing
-- [ ] Micrometer metrics
-- [ ] Grafana dashboards
-- [ ] Alert configuration
+- [x] Prometheus-compatible metrics service
+- [x] Metrics endpoint (`/metrics`)
+- [x] HTTP request duration tracking
+- [x] Cache hit/miss metrics
+- [x] SSE connection metrics
+- [x] Badge update lag tracking
+- [x] Outbox backlog gauges
+- [x] Metrics interceptor (automatic tracking)
+- [ ] OpenTelemetry distributed tracing (planned)
+- [ ] Grafana dashboards (planned)
+- [ ] Alert configuration (planned)
+
+#### Metrics Implemented
+- `frontend_cache_hit_total` - Cache hits by route/persona
+- `frontend_cache_miss_total` - Cache misses by route/persona
+- `frontend_cache_operation_duration_seconds` - Cache operation latency
+- `frontend_sse_active_connections` - Current SSE connections
+- `frontend_sse_connections_total` - Total SSE connections
+- `frontend_sse_disconnections_total` - Total SSE disconnections
+- `frontend_http_request_duration_seconds` - HTTP latency by route
+- `frontend_http_requests_total` - HTTP request counts
+- `frontend_badge_update_lag_seconds` - Badge update latency
+- `frontend_outbox_backlog` - Unpublished events count
+- `frontend_outbox_published_total` - Published events by type
 
 #### Feature Flags
-- [ ] Azure App Configuration integration
-- [ ] Flag evaluation service
-- [ ] Progressive rollout support
-- [ ] Flags:
-  - FEAT_FRONTEND_EDGE_REVALIDATE
-  - SAFE_FRONTEND_BYPASS_CACHE
-  - SAFE_FRONTEND_SESSION_STRICT
+- [ ] Azure App Configuration integration (planned)
+- [ ] Flag evaluation service (planned)
+- [ ] Progressive rollout support (planned)
 
 #### Outbox Dispatcher
-- [ ] Batch processing
-- [ ] Dead letter queue handling
-- [ ] Event signing (HMAC-SHA256)
-- [ ] Replay capability
+- [ ] Batch processing (planned)
+- [ ] Dead letter queue handling (planned)
+- [ ] Event signing (HMAC-SHA256) (planned)
+- [ ] Replay capability (planned)
 
 #### Testing
 - [ ] Chaos engineering tests

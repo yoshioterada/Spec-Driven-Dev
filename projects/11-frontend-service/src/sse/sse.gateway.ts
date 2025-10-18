@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Observable, Subject, interval } from 'rxjs';
 import { map, filter } from 'rxjs/operators';
+import { MetricsService } from '../observability/metrics.service';
 
 interface SseMessage {
   userId: string;
@@ -21,6 +22,8 @@ export class SseGateway {
   private readonly activeConnections = new Map<string, number>();
   private readonly maxConnectionsPerUser = 5;
 
+  constructor(private readonly metricsService: MetricsService) {}
+
   /**
    * Subscribe to SSE stream
    */
@@ -36,6 +39,7 @@ export class SseGateway {
     }
 
     this.activeConnections.set(userId, currentConnections + 1);
+    this.metricsService.incrementSseConnections();
     this.logger.log(`SSE connection established for user ${userId}, channel: ${channel || 'all'}`);
 
     // Heartbeat every 30 seconds
@@ -68,6 +72,7 @@ export class SseGateway {
         messagesSub.unsubscribe();
         const connections = this.activeConnections.get(userId) || 1;
         this.activeConnections.set(userId, connections - 1);
+        this.metricsService.decrementSseConnections();
         this.logger.log(`SSE connection closed for user ${userId}`);
       };
     });

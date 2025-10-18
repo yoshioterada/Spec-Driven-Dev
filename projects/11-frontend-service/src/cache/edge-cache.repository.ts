@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RedisService } from '../redis/redis.service';
+import { MetricsService } from '../observability/metrics.service';
 import { ulid } from 'ulid';
 
 export interface EdgeCacheSnapshot {
@@ -21,21 +22,32 @@ export class EdgeCacheRepository {
   private readonly logger = new Logger(EdgeCacheRepository.name);
   private readonly defaultTtl = 45; // seconds
 
-  constructor(private readonly redis: RedisService) {}
+  constructor(
+    private readonly redis: RedisService,
+    private readonly metricsService: MetricsService,
+  ) {}
 
   /**
    * Retrieve cache entry
    */
   async getSnapshot(key: string): Promise<EdgeCacheSnapshot | null> {
+    const startTime = Date.now();
     try {
       const value = await this.redis.get(key);
+      const duration = Date.now() - startTime;
+      this.metricsService.recordCacheOperation('get', duration);
+
       if (!value) {
         this.logger.debug(`Cache miss: ${key}`);
+        const [, route, persona] = key.split(':');
+        this.metricsService.recordCacheMiss(route || 'unknown', persona || 'unknown');
         return null;
       }
 
       const snapshot = JSON.parse(value);
       this.logger.debug(`Cache hit: ${key}`);
+      const [, route, persona] = key.split(':');
+      this.metricsService.recordCacheHit(route || 'unknown', persona || 'unknown');
       return snapshot;
     } catch (error) {
       this.logger.error(`Error getting cache snapshot: ${error.message}`);
@@ -53,6 +65,7 @@ export class EdgeCacheRepository {
     persona: string,
     ttl: number = this.defaultTtl,
   ): Promise<void> {
+    const startTime = Date.now();
     try {
       const etag = ulid();
       const snapshot: EdgeCacheSnapshot = {
@@ -65,6 +78,8 @@ export class EdgeCacheRepository {
       };
 
       await this.redis.set(key, JSON.stringify(snapshot), ttl);
+      const duration = Date.now() - startTime;
+      this.metricsService.recordCacheOperation('set', duration);
       this.logger.debug(`Cache stored: ${key}, TTL: ${ttl}s`);
     } catch (error) {
       this.logger.error(`Error storing cache snapshot: ${error.message}`);

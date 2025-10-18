@@ -1,15 +1,30 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SseGateway } from './sse.gateway';
+import { MetricsService } from '../observability/metrics.service';
 
 describe('SseGateway', () => {
   let gateway: SseGateway;
+  let metricsService: MetricsService;
 
   beforeEach(async () => {
+    const mockMetricsService = {
+      incrementSseConnections: jest.fn(),
+      decrementSseConnections: jest.fn(),
+      setSseActiveConnections: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
-      providers: [SseGateway],
+      providers: [
+        SseGateway,
+        {
+          provide: MetricsService,
+          useValue: mockMetricsService,
+        },
+      ],
     }).compile();
 
     gateway = module.get<SseGateway>(SseGateway);
+    metricsService = module.get<MetricsService>(MetricsService);
   });
 
   it('should be defined', () => {
