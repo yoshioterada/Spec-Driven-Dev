@@ -55,20 +55,23 @@ The following gaps were identified while comparing the current implementation wi
    → Integrate Spring Security with OAuth2 scopes (`cart.write`, `cart.admin`), mask sensitive data in logs, and persist only vaulted token references per PCI guidance.  
    - **Fix Plan:** Configure Spring Security resource server with Entra JWKS, add method-level `@PreAuthorize` annotations, implement logging interceptors that hash PII/payment data, and store only token references from the payment vault while ensuring encryption-at-rest for sensitive columns.
 
-10. **(Medium)** Observability and tracing gaps (Spec §1.2)  
-   - Correlation/trace IDs are null in outbox events, and OTel context is not propagated across HTTP or messaging boundaries.  
-   → Add web filters/interceptors to capture `traceparent`/`x-correlation-id`, enrich events, and emit Micrometer timers for checkout, payment auth, and reservation steps.  
-   - **Fix Plan:** Introduce servlet filter and messaging interceptor to capture/propagate tracing headers, update `OutboxEvent` creation to include correlation/trace IDs, and instrument critical paths with `@Timed` metrics plus exemplars in Grafana dashboards.
+10. **(Medium)** Observability and tracing gaps (Spec §1.2)
 
-11. **(Medium)** Outbox envelope lacks contract fields and validation (Spec §2.1)  
-   - Events omit producer identifiers, schema versions, signature headers, and integrity checks mandated by the platform.  
-   → Introduce an envelope builder that enforces the common event contract and add consumer-driven schema tests.  
-   - **Fix Plan:** Build an `EventEnvelopeBuilder` that stamps producer ID, schema version, ULID event ID, occurred_at, correlation/trace IDs, and HMAC signature; validate envelopes in unit tests and ensure backward-compat schema checks run in CI.
+    - Correlation/trace IDs are null in outbox events, and OTel context is not propagated across HTTP or messaging boundaries.
+    - → Add web filters/interceptors to capture `traceparent`/`x-correlation-id`, enrich events, and emit Micrometer timers for checkout, payment auth, and reservation steps.
+    - **Fix Plan:** Introduce servlet filter and messaging interceptor to capture/propagate tracing headers, update `OutboxEvent` creation to include correlation/trace IDs, and instrument critical paths with `@Timed` metrics plus exemplars in Grafana dashboards.
 
-12. **(Low)** Scheduled jobs use inefficient full-table scans and emit non-spec events (Spec §5.1)  
-   - `AbandonedCartDetectionService` loads every cart instead of querying by status/updated_at, and emits `Cart.Cart.RecoveryEmailRequested`, which is not defined in the spec.  
-   → Optimize queries with proper repository methods and align emitted events with the documented catalog.  
-   - **Fix Plan:** Add repository queries filtering by status and timestamp with pagination, refactor scheduler to batch process, and replace non-spec events with `Cart.Cart.Abandoned`/`Cart.Cart.AbandonmentReminder` payloads that match the design; cover with scheduler integration tests.
+11. **(Medium)** Outbox envelope lacks contract fields and validation (Spec §2.1)
+
+    - Events omit producer identifiers, schema versions, signature headers, and integrity checks mandated by the platform.
+    - → Introduce an envelope builder that enforces the common event contract and add consumer-driven schema tests.
+    - **Fix Plan:** Build an `EventEnvelopeBuilder` that stamps producer ID, schema version, ULID event ID, occurred_at, correlation/trace IDs, and HMAC signature; validate envelopes in unit tests and ensure backward-compat schema checks run in CI.
+
+12. **(Low)** Scheduled jobs use inefficient full-table scans and emit non-spec events (Spec §5.1)
+
+    - `AbandonedCartDetectionService` loads every cart instead of querying by status/updated_at, and emits `Cart.Cart.RecoveryEmailRequested`, which is not defined in the spec.
+    - → Optimize queries with proper repository methods and align emitted events with the documented catalog.
+    - **Fix Plan:** Add repository queries filtering by status and timestamp with pagination, refactor scheduler to batch process, and replace non-spec events with `Cart.Cart.Abandoned`/`Cart.Cart.AbandonmentReminder` payloads that match the design; cover with scheduler integration tests.
 
 ---
 
