@@ -10,6 +10,7 @@ Phase 3 focuses on pickup orchestration, exception handling workflows, saga part
 ## Scope Summary
 
 ### Core Features
+
 1. **Pickup Orchestration** - Store and locker pickup workflows
 2. **Exception Handling** - Exception classification and compensation
 3. **Event Consumers** - Integration with Payment, Order, Support services
@@ -22,30 +23,35 @@ Phase 3 focuses on pickup orchestration, exception handling workflows, saga part
 Given the scope, Phase 3 will be implemented incrementally:
 
 ### Increment 1: Pickup Orchestration Foundation
+
 - [ ] PickupApplicationService
 - [ ] Pickup REST APIs (reserve, check-in, complete, reschedule)
 - [ ] Pickup location capacity management
 - [ ] Redis-backed pickup projections
 
 ### Increment 2: Exception Handling
+
 - [ ] ExceptionDomainService
 - [ ] Exception classification logic
 - [ ] Compensation recommendation engine
 - [ ] Support escalation integration
 
 ### Increment 3: Event Consumers
+
 - [ ] Payment.Payment.Captured consumer
 - [ ] Order.Shipment.Cancelled consumer
 - [ ] Support.Case.Escalated consumer
 - [ ] Notification.Message.DeadLettered consumer
 
 ### Increment 4: Carrier Webhooks
+
 - [ ] Webhook ingestion endpoints
 - [ ] HMAC signature verification
 - [ ] Idempotency via Redis
 - [ ] Status update processing
 
 ### Increment 5: Additional Events & Read Models
+
 - [ ] Extended AsyncAPI contracts
 - [ ] New event types
 - [ ] CQRS read models
@@ -54,24 +60,28 @@ Given the scope, Phase 3 will be implemented incrementally:
 ## Key Technical Considerations
 
 ### Pickup Orchestration
+
 - **Capacity Management**: Redis Lua scripts for atomic updates
 - **Feature Flags**: `FEAT_FULFILL_LOCKER` for controlled rollout
 - **QR Code Integration**: Check-in workflow support
 - **Locker Adapter**: External locker provider integration
 
 ### Exception Handling
+
 - **Classification**: Automated exception categorization
 - **Compensation**: Refund/reshipment recommendations
 - **Support Integration**: Automatic case creation
 - **Notification Triggers**: Customer communication workflows
 
 ### Event Consumers
+
 - **Idempotency**: Redis-based deduplication
 - **Saga Coordination**: State machine for multi-service workflows
 - **Fraud Holds**: Integration with Payment service
 - **Cancellation Flows**: Order cancellation handling
 
 ### Carrier Webhooks
+
 - **Security**: HMAC-SHA256 signature verification
 - **Reliability**: Idempotency keys for duplicate prevention
 - **Event Correlation**: Tracking number to shipment mapping
@@ -119,18 +129,21 @@ CREATE TABLE carrier_webhook_log (
 ## Testing Strategy
 
 ### Unit Tests
+
 - Pickup service logic
 - Exception classification algorithms
 - Compensation calculation
 - Event consumer handlers
 
 ### Integration Tests
+
 - Pickup reservation and check-in flows
 - Exception escalation to Support
 - Event consumer end-to-end processing
 - Carrier webhook processing pipeline
 
 ### Contract Tests
+
 - Event schema validation
 - Consumer compatibility
 - API contract verification

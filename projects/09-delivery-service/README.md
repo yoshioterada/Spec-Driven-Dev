@@ -20,6 +20,7 @@ The Delivery Service orchestrates shipment execution for all sales channels, spa
 #### Phase 2 – Core Command APIs & Event Publication ✅ COMPLETE
 
 ##### REST API Endpoints
+
 - REST API endpoints for shipment operations:
   - `POST /api/v1/shipments` - Create shipment (with idempotency support)
   - `POST /api/v1/shipments/{id}/labels` - Generate carrier label
@@ -29,13 +30,16 @@ The Delivery Service orchestrates shipment execution for all sales channels, spa
   - `GET /api/v1/shipments/{id}/events` - Get shipment event timeline
 
 ##### Application Services
+
 - `ShipmentApplicationService` - Orchestrates shipment commands with transactional outbox
 - `ShipmentQueryService` - Provides read-only access to shipment data
 
 ##### Domain Services
+
 - `RoutingDomainService` - Delivery date calculation and carrier selection
 
 ##### Infrastructure
+
 - **Outbox Dispatcher**: `OutboxDispatcherService` - Scheduled polling and publishing of pending events
 - **Event Publisher**: `LoggingEventPublisher` - Local development event publisher
 - **Redis Cache**: `ShipmentCacheService` - Projection caching with 5-minute TTL
@@ -43,6 +47,7 @@ The Delivery Service orchestrates shipment execution for all sales channels, spa
 - **Carrier Adapter**: `SandboxCarrierAdapter` - Sandbox mode with Resilience4j patterns
 
 ##### Documentation & Testing
+
 - DTOs for API layer with validation
 - Jackson configuration for JSON serialization
 - AsyncAPI 3.0 specification for `Fulfillment.*` events
@@ -111,8 +116,8 @@ The Delivery Service orchestrates shipment execution for all sales channels, spa
 
 4. Access the API documentation:
 
-   - Swagger UI: http://localhost:8089/swagger-ui.html
-   - OpenAPI docs: http://localhost:8089/api-docs
+   - Swagger UI: <http://localhost:8089/swagger-ui.html>
+   - OpenAPI docs: <http://localhost:8089/api-docs>
 
 ### Running Tests
 
@@ -148,7 +153,7 @@ Key configuration properties (via environment variables):
 
 The service follows a hexagonal architecture pattern:
 
-```
+```text
 api/           - REST controllers and DTOs
 application/   - Application services and use cases
   command/     - Command handlers (write operations)
@@ -255,6 +260,7 @@ export SPRING_PROFILES_ACTIVE=production
 ```
 
 Key production settings:
+
 - HikariCP: 50 max pool, 10 min idle
 - Redis: SSL enabled, 50 max connections
 - Resilience4j: Optimized thresholds
@@ -268,6 +274,7 @@ Phase 4 delivered comprehensive observability:
 ### Dashboards
 
 Located in `observability/`:
+
 - Shipment Operations (12 panels)
 - Carrier Health (5 carriers)
 - Pickup Utilization (per location)
@@ -276,6 +283,7 @@ Located in `observability/`:
 ### Metrics
 
 Key performance indicators:
+
 - `fulfillment.shipment.create.latency`
 - `fulfillment.carrier.api.failure_rate`
 - `fulfillment.outbox.dispatch.lag`
@@ -285,6 +293,7 @@ Key performance indicators:
 ### Alerts
 
 Configured in `observability/delivery-service-alerts.yml`:
+
 - High latency (p95 > 1.2s)
 - Carrier failures (> 2%)
 - Outbox lag (> 60s)

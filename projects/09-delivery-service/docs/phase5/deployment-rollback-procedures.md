@@ -71,6 +71,7 @@ kubectl rollout status deployment/delivery-service -n dev
 ```
 
 **Validation**:
+
 ```bash
 # Health check
 curl https://delivery-dev.skishop.com/actuator/health
@@ -104,6 +105,7 @@ kubectl rollout status deployment/delivery-service -n test
 ```
 
 **Validation**:
+
 ```bash
 # Run integration test suite
 cd tests/integration
@@ -118,6 +120,7 @@ kubectl logs -f deployment/delivery-service -n test | grep "Fulfillment.Shipment
 **Trigger**: Manual promotion after test validation
 
 **Prerequisites**:
+
 1. All test environment validations passed
 2. Load tests executed successfully
 3. DR drill completed within last 30 days
@@ -144,6 +147,7 @@ kubectl rollout status deployment/delivery-service -n staging --timeout=10m
 ```
 
 **Validation**:
+
 ```bash
 # Run production rehearsal tests
 cd tests/load
@@ -163,6 +167,7 @@ k6 run --env BASE_URL=https://delivery-staging.skishop.com \
 **Trigger**: Manual approval after staging validation
 
 **Approval Required**:
+
 - Engineering Lead
 - Product Owner
 - Operations Manager
@@ -185,7 +190,7 @@ docker push registry.skishop.com/delivery-service:v1.0.0
 
 #### 2.4.2 Progressive Rollout
 
-**Stage 1: Canary (1% traffic)**
+#### Stage 1: Canary (1% traffic)
 
 ```bash
 # Set feature flag for canary
@@ -205,6 +210,7 @@ kubectl rollout status deployment/delivery-service-canary -n prod
 ```
 
 **Canary Validation**:
+
 ```bash
 # Check error rate
 curl -s "https://prometheus.skishop.com/api/v1/query?query=rate(http_requests_failed{service='delivery-service'}[5m])" | jq '.data.result[0].value[1]'
@@ -372,6 +378,7 @@ echo "✅ All post-deployment validations passed!"
 ### 4.1 Rollback Decision Criteria
 
 **Automatic Rollback Triggers**:
+
 - Error rate > 2% sustained for 10 minutes
 - p95 latency > 2× SLO for 10 minutes
 - Health check failures > 3 consecutive
@@ -379,6 +386,7 @@ echo "✅ All post-deployment validations passed!"
 - Database connection pool exhaustion
 
 **Manual Rollback Triggers**:
+
 - Critical security vulnerability discovered
 - Data corruption detected
 - Stakeholder escalation
@@ -586,10 +594,10 @@ az appconfig kv set \
 
 | Environment | Purpose | Auto-Deploy | Approvals | URL |
 |-------------|---------|-------------|-----------|-----|
-| Development | Feature development | Yes (on PR merge) | None | https://delivery-dev.skishop.com |
-| Test | Integration testing | Manual | Engineer | https://delivery-test.skishop.com |
-| Staging | Production rehearsal | Manual | Tech Lead | https://delivery-staging.skishop.com |
-| Production | Live customer traffic | Manual | Eng Lead + Product | https://delivery.skishop.com |
+| Development | Feature development | Yes (on PR merge) | None | <https://delivery-dev.skishop.com> |
+| Test | Integration testing | Manual | Engineer | <https://delivery-test.skishop.com> |
+| Staging | Production rehearsal | Manual | Tech Lead | <https://delivery-staging.skishop.com> |
+| Production | Live customer traffic | Manual | Eng Lead + Product | <https://delivery.skishop.com> |
 
 ---
 
@@ -598,9 +606,9 @@ az appconfig kv set \
 ### A. Contact Information
 
 **On-Call Engineer**: See PagerDuty rotation  
-**Engineering Lead**: eng-lead@skishop.com  
-**Operations Manager**: ops-manager@skishop.com  
-**DBA On-Call**: dba-oncall@skishop.com
+**Engineering Lead**: <eng-lead@skishop.com>  
+**Operations Manager**: <ops-manager@skishop.com>  
+**DBA On-Call**: <dba-oncall@skishop.com>
 
 ### B. Related Documentation
 

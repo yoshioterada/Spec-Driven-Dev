@@ -21,11 +21,13 @@ Successfully completed all remaining Phase 2 tasks for the Delivery Service, imp
 - JSON serialization/deserialization using Jackson
 
 **Features**:
+
 - `cacheShipment()` - Store shipment projection in Redis
 - `getCachedShipment()` - Retrieve cached projection with cache hit logging
 - `invalidateShipment()` - Remove cached data on updates
 
 **Integration**:
+
 - `ShipmentQueryController.getShipment()` - Check cache before database query
 - `ShipmentCommandController.createShipment()` - Cache new shipments
 - `ShipmentCommandController.updateShipment()` - Invalidate cache on status changes
@@ -40,12 +42,14 @@ Successfully completed all remaining Phase 2 tasks for the Delivery Service, imp
 - Request response caching and replay
 
 **Features**:
+
 - `getCachedResponse()` - Check if request already processed
 - `storeResponse()` - Cache response for idempotency replay
 - `markAsProcessing()` - Acquire lock to prevent concurrent processing
 - `releaseProcessingLock()` - Release lock after completion
 
 **Integration**:
+
 - `ShipmentCommandController.createShipment()` - Full idempotency flow:
   1. Check for cached response
   2. Acquire processing lock
@@ -54,6 +58,7 @@ Successfully completed all remaining Phase 2 tasks for the Delivery Service, imp
   5. Release lock
 
 **Behavior**:
+
 - Returns HTTP 201 with cached response for duplicate requests
 - Returns HTTP 409 if request is currently being processed
 - Automatic cleanup via Redis TTL
@@ -63,6 +68,7 @@ Successfully completed all remaining Phase 2 tasks for the Delivery Service, imp
 **Implementation**: `CarrierAdapter` interface + `SandboxCarrierAdapter`
 
 **Features**:
+
 - Mock carrier API simulation
 - Realistic latency simulation (100-300ms)
 - Mock tracking number generation
@@ -73,12 +79,14 @@ Successfully completed all remaining Phase 2 tasks for the Delivery Service, imp
   - TUNING_DROP_OFF: $5.00
 
 **Resilience Patterns**:
+
 - `@CircuitBreaker(name = "carrier")` - Circuit breaker pattern
 - `@Retry(name = "carrier")` - Exponential backoff retry (100ms, 300ms, 700ms)
 - Fallback method returns PENDING booking on failure
 - Conditional bean activation via `delivery.carrier.sandbox-mode=true`
 
 **Integration**:
+
 - `ShipmentApplicationService.generateLabel()` - Uses carrier adapter
 - Booking result attached to shipment aggregate
 - Status advanced to LABEL_GENERATED
@@ -91,31 +99,37 @@ Successfully completed all remaining Phase 2 tasks for the Delivery Service, imp
 **Specification**: AsyncAPI 3.0.0
 
 **Documented Events**:
+
 1. **Fulfillment.Shipment.Created** - New shipment creation
 2. **Fulfillment.Shipment.LabelGenerated** - Carrier label booking
 3. **Fulfillment.Shipment.StatusUpdated** - Status transitions
 
 **Event Structure**:
+
 - Envelope headers (id, type, occurred_at, producer, schema_version, correlation_id, trace_id)
 - HMAC-SHA256 signature support (X-Event-Signature, X-Event-Key-Id)
 - Complete payload schemas with validation rules
 
 **Channels**:
+
 - `fulfillment.shipment.created`
 - `fulfillment.shipment.labelGenerated`
 - `fulfillment.shipment.statusUpdated`
 
 **Servers**:
+
 - Development: RabbitMQ (localhost:5672)
 - Production: Azure Service Bus
 
 ### 5. Integration Tests with Testcontainers
 
-**Implementation**: 
+**Implementation**:
+
 - `BaseIntegrationTest` - Test infrastructure
 - `ShipmentApiIntegrationTest` - API integration tests
 
 **Test Containers**:
+
 - PostgreSQL 16 (postgres:16-alpine)
 - Redis 7.2 (redis:7.2-alpine)
 
@@ -129,6 +143,7 @@ Successfully completed all remaining Phase 2 tasks for the Delivery Service, imp
 6. **shouldRejectUnauthorizedRequests** - Security validation
 
 **Features Tested**:
+
 - ✅ REST API endpoints
 - ✅ Database persistence (via Liquibase)
 - ✅ Redis caching
@@ -149,6 +164,7 @@ Successfully completed all remaining Phase 2 tasks for the Delivery Service, imp
 ## Code Statistics
 
 **Files Created**: 11 new files
+
 - Infrastructure: 5 (cache, idempotency, carrier x2, config)
 - Tests: 2 (base + integration)
 - Documentation: 1 (AsyncAPI)
@@ -175,16 +191,19 @@ Successfully completed all remaining Phase 2 tasks for the Delivery Service, imp
 ## Performance Characteristics
 
 **Cache Hit Benefits**:
+
 - Shipment queries: O(1) Redis lookup vs O(n) database query
 - Typical cache hit: <5ms vs 50-100ms database query
 - Reduces database load by ~80% for read-heavy workloads
 
 **Idempotency Benefits**:
+
 - Prevents duplicate shipment creation
 - Safe retry for transient failures
 - 30-minute window for duplicate detection
 
 **Carrier Adapter**:
+
 - Simulated latency: 100-300ms (realistic)
 - Circuit breaker prevents cascading failures
 - Fallback ensures graceful degradation
@@ -194,17 +213,20 @@ Successfully completed all remaining Phase 2 tasks for the Delivery Service, imp
 Phase 2 is now **100% complete**. Future phases:
 
 **Phase 3** - Pickup & Exception Workflows:
+
 - Pickup orchestration APIs
 - Exception handling and compensation
 - Carrier webhook endpoints
 - Saga coordination
 
 **Phase 4** - Resilience & Observability:
+
 - Metrics dashboards
 - Synthetic probes
 - Chaos engineering
 
 **Phase 5** - Production Hardening:
+
 - Load testing
 - Security assessment
 - DR procedures
@@ -213,6 +235,7 @@ Phase 2 is now **100% complete**. Future phases:
 ## Summary
 
 Phase 2 implementation is complete with all requested features:
+
 - ✅ Redis caching for low-latency reads
 - ✅ Idempotency support with Redis
 - ✅ Carrier adapter (sandbox mode)
@@ -220,6 +243,7 @@ Phase 2 implementation is complete with all requested features:
 - ✅ Integration tests with Testcontainers
 
 The Delivery Service now has a production-ready Phase 2 implementation with:
+
 - Full REST API coverage
 - Reliable event publishing
 - Low-latency caching

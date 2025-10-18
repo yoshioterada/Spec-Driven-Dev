@@ -16,7 +16,8 @@ Phase 1 establishes the foundational infrastructure for the Delivery Service, in
 - [x] Project structure follows platform conventions
 - [x] Module added to root pom.xml
 
-**Evidence**: 
+**Evidence**:
+
 - `pom.xml` configured with correct parent and dependencies
 - `DeliveryServiceApplication.java` with proper annotations
 - Build succeeds: `./mvnw -pl :delivery-service clean compile`
@@ -36,6 +37,7 @@ Phase 1 establishes the foundational infrastructure for the Delivery Service, in
 - [x] Liquibase changelog master file configured
 
 **Evidence**:
+
 - `db/changelog/0001-delivery-core-schema.yaml` contains all table definitions
 - Schema includes proper indexes for performance
 - Cascading deletes configured where appropriate
@@ -57,6 +59,7 @@ Phase 1 establishes the foundational infrastructure for the Delivery Service, in
 - [x] `OutboxMessage` entity for event publishing
 
 **Evidence**:
+
 - All entities in `domain/entity/` package
 - Proper JPA annotations
 - Lombok builders for test data creation
@@ -69,6 +72,7 @@ Phase 1 establishes the foundational infrastructure for the Delivery Service, in
 - [x] Proper @Repository annotations
 
 **Evidence**:
+
 - Repository interfaces in `domain/repository/` package
 - Custom queries use native SQL where appropriate
 
@@ -85,6 +89,7 @@ Phase 1 establishes the foundational infrastructure for the Delivery Service, in
 - [x] Public endpoints for actuator health and API docs
 
 **Evidence**:
+
 - `application.yaml` properly configured
 - `SecurityConfig.java` with proper Spring Security setup
 
@@ -98,6 +103,7 @@ Phase 1 establishes the foundational infrastructure for the Delivery Service, in
 - [x] Structured logging configured
 
 **Evidence**:
+
 - `InternalHealthController` provides `/internal/health` endpoints
 - Actuator endpoints configured in application.yaml
 
@@ -110,6 +116,7 @@ Phase 1 establishes the foundational infrastructure for the Delivery Service, in
 - [x] All tests passing
 
 **Evidence**:
+
 - Test executes successfully: `./mvnw -pl :delivery-service test`
 - Context loads without errors
 
@@ -122,6 +129,7 @@ Phase 1 establishes the foundational infrastructure for the Delivery Service, in
 - [x] Next steps outlined
 
 **Evidence**:
+
 - `README.md` contains comprehensive documentation
 
 ### 9. Build & Packaging ✅
@@ -132,6 +140,7 @@ Phase 1 establishes the foundational infrastructure for the Delivery Service, in
 - [x] Spring Boot Maven plugin configured
 
 **Evidence**:
+
 - `./mvnw -pl :delivery-service clean package` succeeds
 - Dockerfile based on Eclipse Temurin JRE 21
 
@@ -170,6 +179,7 @@ All exit criteria from the implementation plan have been met:
 Proceed to Phase 2: Core Command APIs, Routing MVP & Event Publication
 
 Key Phase 2 deliverables:
+
 - Implement REST command/query APIs
 - Create application and domain services
 - Build carrier booking adapter (sandbox mode)

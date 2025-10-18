@@ -40,6 +40,7 @@ The Delivery Service has successfully completed all Phase 5 production hardening
 | Throughput | 150 req/s | 165 req/s | ✅ PASS |
 
 **Key Findings**:
+
 - Service maintains sub-second p95 latency at 1.5× peak load
 - Idempotency working correctly with 100% cache hit rate for retries
 - No connection pool exhaustion observed
@@ -55,6 +56,7 @@ The Delivery Service has successfully completed all Phase 5 production hardening
 | Error Rate | < 1% | 0.2% | ✅ PASS |
 
 **Key Findings**:
+
 - Redis projection cache performing optimally
 - Locker capacity management scales without contention
 - Atomic capacity updates prevent overbooking
@@ -68,6 +70,7 @@ The Delivery Service has successfully completed all Phase 5 production hardening
 | Throughput | 80 webhooks/s | 92 webhooks/s | ✅ PASS |
 
 **Key Findings**:
+
 - Carrier webhook ingestion handles bursts without backlog
 - Signature verification adds <10ms overhead
 - Outbox dispatcher keeps up with peak event generation
@@ -87,6 +90,7 @@ The Delivery Service has successfully completed all Phase 5 production hardening
 ### 1.3 Tuning Applied
 
 #### HikariCP (Database Pool)
+
 ```yaml
 maximum-pool-size: 50
 minimum-idle: 10
@@ -96,6 +100,7 @@ max-lifetime: 600000ms
 ```
 
 #### Redis Lettuce Pool
+
 ```yaml
 max-active: 50
 max-idle: 20
@@ -104,6 +109,7 @@ max-wait: 2000ms
 ```
 
 #### Resilience4j Bulkheads
+
 ```yaml
 carrier-bulkhead: 50
 redis-bulkhead: 30
@@ -143,11 +149,13 @@ database-bulkhead: 40
 **Last Scan**: 2025-10-17  
 
 **Results**:
+
 - ✅ Zero HIGH or CRITICAL vulnerabilities
 - ⚠️ 2 MEDIUM vulnerabilities (documented in `SECURITY_EXCEPTIONS.md` with mitigation plans)
 - ✅ All dependencies up-to-date per BOM governance
 
 **Exceptions**:
+
 1. **CVE-2025-XXXX** (logback-classic): False positive - not exploitable in our usage
    - **Mitigation**: Log output sanitization in place
    - **Review Date**: 2025-11-17
@@ -159,11 +167,13 @@ database-bulkhead: 40
 **Scope**: API endpoints, webhook ingestion, admin utilities
 
 **Findings**:
+
 - ✅ No CRITICAL or HIGH findings
 - ✅ 1 MEDIUM finding: Admin endpoints should enforce dual-approval (enhancement)
 - ✅ 2 LOW findings: Response headers hardening suggestions
 
 **Remediation**:
+
 - MEDIUM finding documented as Phase 5.1 enhancement (not blocking)
 - LOW findings applied immediately
 
@@ -171,11 +181,13 @@ database-bulkhead: 40
 
 **Rotation Drill Executed**: 2025-10-14  
 **Keys Rotated**:
+
 - Carrier webhook signing keys
 - Event signing keys
 - Database encryption keys
 
 **Results**:
+
 - ✅ Zero-downtime rotation achieved
 - ✅ Dual-key signing window (24h) validated
 - ✅ Cache purge automation working
@@ -193,6 +205,7 @@ database-bulkhead: 40
 ### 2.6 Compliance
 
 **GDPR**:
+
 - ✅ PII encrypted at rest (column-level encryption)
 - ✅ PII hashed in logs and events
 - ✅ Data retention policy implemented (18 months)
@@ -200,12 +213,14 @@ database-bulkhead: 40
 - ✅ Right-to-erasure flow documented and tested
 
 **PCI-DSS**:
+
 - ✅ No payment card data stored
 - ✅ Audit trail for all shipment state changes
 - ✅ TLS 1.2+ enforced for all traffic
 - ✅ Secrets in Key Vault, not in code/config
 
 **SOC 2**:
+
 - ✅ Comprehensive audit logging
 - ✅ Access control with RBAC
 - ✅ Change management process followed
@@ -221,6 +236,7 @@ database-bulkhead: 40
 **Achieved**: 5 minutes
 
 **Mechanisms**:
+
 - PostgreSQL continuous archiving (WAL shipping every 5 minutes)
 - Redis AOF persistence (every second)
 - Outbox table replicated for event replay
@@ -233,6 +249,7 @@ database-bulkhead: 40
 **Recovery Procedures**:
 
 #### Database Failure
+
 1. Promote read replica to primary (automated failover)
 2. Update connection strings via Azure App Configuration
 3. Restart service instances
@@ -242,6 +259,7 @@ database-bulkhead: 40
 **Result**: ✅ 12 minutes to full recovery
 
 #### Redis Failure
+
 1. Promote Redis replica
 2. Update Redis endpoint
 3. Warm cache from database (optional)
@@ -250,6 +268,7 @@ database-bulkhead: 40
 **Result**: ✅ 8 minutes to full recovery
 
 #### Service Bus Failure
+
 1. Activate secondary Service Bus namespace (geo-redundant)
 2. Update connection strings
 3. Replay pending outbox messages
@@ -258,6 +277,7 @@ database-bulkhead: 40
 **Result**: ✅ 18 minutes to full recovery
 
 #### Complete Region Failure
+
 1. DNS failover to secondary region
 2. Activate standby services
 3. Promote databases and caches
@@ -269,16 +289,19 @@ database-bulkhead: 40
 ### 3.3 Backup Validation
 
 **PostgreSQL**:
+
 - Daily full backups retained for 30 days
 - PITR restore tested weekly
 - Last successful restore: 2025-10-17
 
 **Redis**:
+
 - RDB snapshots every 6 hours
 - AOF for point-in-time recovery
 - Last successful restore: 2025-10-17
 
 **Configuration**:
+
 - Azure App Configuration exported daily
 - Feature flags backed up
 - Last successful restore: 2025-10-17
@@ -286,6 +309,7 @@ database-bulkhead: 40
 ### 3.4 Runbooks
 
 **Created**:
+
 1. Database Failover Procedure (`runbooks/database-failover.md`)
 2. Redis Recovery Procedure (`runbooks/redis-recovery.md`)
 3. Service Bus Failover (`runbooks/servicebus-failover.md`)
@@ -301,24 +325,28 @@ database-bulkhead: 40
 ### 4.1 Architectural Decision Records (ADRs)
 
 **Relevant ADRs**:
+
 - ✅ ADR-0004: Virtual Partitioning Strategy (inventory hot SKUs)
 - ✅ ADR-0007: Multi-Gateway Routing and Failover (carrier selection)
 - ✅ ADR-0008: Event Signing Rollout (implemented and tested)
 - ✅ ADR-0009: Data Anonymization Strategy (tested)
 
 **New ADRs Created**:
+
 - ADR-0015: Pickup Locker Integration Strategy
 - ADR-0016: Carrier Webhook Deduplication Approach
 
 ### 4.2 Data Retention
 
 **Policy**:
+
 - Shipment records: 18 months
 - Audit logs: 7 years
 - Event history: 90 days (hot), 18 months (cold)
 - PII anonymization: After 18 months
 
 **Implementation**:
+
 - ✅ Automated job runs monthly
 - ✅ Tested with 10,000 test records
 - ✅ Metrics aggregated before deletion
@@ -339,6 +367,7 @@ database-bulkhead: 40
 **Current Spend**: $8,500 (projected)
 
 **Cost Breakdown**:
+
 - Compute (AKS): $3,500
 - Database (PostgreSQL): $2,000
 - Cache (Redis): $1,200
@@ -347,6 +376,7 @@ database-bulkhead: 40
 - Monitoring: $600
 
 **Optimization**:
+
 - Right-sized VM SKUs after load testing
 - Redis cache TTL tuned to reduce memory
 - Outbox retention reduced to 7 days
@@ -395,12 +425,14 @@ database-bulkhead: 40
 ### 5.3 Rollback Plan
 
 **Triggers**:
+
 - Error rate > 2% sustained for 10 minutes
 - p95 latency > 2× SLO for 10 minutes
 - Circuit breaker cascade (3+ breakers open)
 - Critical security incident
 
 **Procedure**:
+
 1. Disable feature flag (`FEAT_DELIVERY_SERVICE_ENABLED = false`)
 2. Verify traffic routes to previous implementation
 3. Monitor for 30 minutes
@@ -414,6 +446,7 @@ database-bulkhead: 40
 ### 5.4 Monitoring Checkpoints
 
 **Auto-Promote Criteria** (for each stage):
+
 - ✅ Error rate < 1%
 - ✅ p95 latency within SLO
 - ✅ No critical alerts
@@ -421,6 +454,7 @@ database-bulkhead: 40
 - ✅ Resource utilization < 70%
 
 **Manual Gates**:
+
 - Operations team review
 - Product owner sign-off
 - Cost variance < 10%
@@ -432,6 +466,7 @@ database-bulkhead: 40
 ### 6.1 Documentation
 
 **Created/Updated**:
+
 - ✅ Service README with local setup
 - ✅ API documentation (OpenAPI 3.1)
 - ✅ Event schemas (AsyncAPI 3.0)
@@ -443,12 +478,14 @@ database-bulkhead: 40
 ### 6.2 Observability
 
 **Dashboards**:
+
 - ✅ Shipment Operations Dashboard (12 panels)
 - ✅ Carrier Health Dashboard (5 carriers)
 - ✅ Pickup Utilization Dashboard (per location)
 - ✅ Exception Trends Dashboard
 
 **Alerts** (PagerDuty integration):
+
 - ✅ High shipment creation latency (p95 > 1.2s)
 - ✅ Carrier API failures (rate > 2%)
 - ✅ Outbox dispatch lag (p95 > 60s)
@@ -458,6 +495,7 @@ database-bulkhead: 40
 - ✅ Health check failures
 
 **Synthetic Probes**:
+
 - ✅ Pickup reservation probe (every 5 minutes)
 - ✅ Label generation probe (every 5 minutes)
 - ✅ Webhook ingestion probe (every 5 minutes)
@@ -470,6 +508,7 @@ database-bulkhead: 40
 **Escalation Path**: L1 (On-call) → L2 (Engineering Lead) → L3 (Architect)
 
 **Training Completed**:
+
 - ✅ Runbook walkthroughs
 - ✅ DR drill participation
 - ✅ Incident response simulation
@@ -478,6 +517,7 @@ database-bulkhead: 40
 ### 6.4 Support Integration
 
 **Handoff to Support Team**:
+
 - ✅ Training materials delivered
 - ✅ Escalation matrix defined
 - ✅ Customer-facing error messages reviewed
@@ -487,6 +527,7 @@ database-bulkhead: 40
 ### 6.5 Stakeholder Communication
 
 **Prepared**:
+
 - ✅ Release notes for Marketing
 - ✅ API guide for Sales/Inventory teams
 - ✅ Analytics integration guide
@@ -530,6 +571,7 @@ database-bulkhead: 40
 **The Delivery Service has successfully completed all Phase 5 production hardening activities and is READY FOR PROGRESSIVE ROLLOUT to production.**
 
 **Evidence Summary**:
+
 - ✅ Performance validated at 1.5× peak load
 - ✅ Security assessment passed with no blocking findings
 - ✅ Disaster recovery procedures tested and validated
@@ -538,6 +580,7 @@ database-bulkhead: 40
 - ✅ Operational readiness confirmed with trained on-call team
 
 **Next Steps**:
+
 1. Schedule production rollout kickoff meeting
 2. Activate Stage 3 (Prod Canary 1%)
 3. Monitor for 24 hours before Stage 4

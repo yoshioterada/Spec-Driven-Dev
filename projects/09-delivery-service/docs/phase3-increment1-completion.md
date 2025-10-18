@@ -13,6 +13,7 @@ Successfully implemented Increment 1 of Phase 3, delivering a complete pickup or
 ### 1. Domain Model
 
 **Pickup Entity** (`Pickup.java`):
+
 - Complete lifecycle management with 5 states: RESERVED, CHECKED_IN, COMPLETED, CANCELLED, EXPIRED
 - QR code for check-in workflow
 - Customer phone and special instructions
@@ -21,18 +22,21 @@ Successfully implemented Increment 1 of Phase 3, delivering a complete pickup or
 - Validation logic in domain methods
 
 **PickupStatus Enum**:
+
 - Type-safe status enumeration
 - Clear semantic meaning for each state
 
 ### 2. Data Access Layer
 
 **PickupRepository**:
+
 - JPA repository with custom query methods
 - `findByShipmentId()` - Get pickup for a shipment
 - `findByQrCode()` - Lookup by QR code for check-in
 - `findByLocationIdAndStatus()` - Query by location and status
 
 **Database Schema** (`0002-pickup-schema.yaml`):
+
 - Comprehensive pickup table with all required fields
 - Foreign key to shipment table with CASCADE delete
 - Indexes on:
@@ -45,8 +49,10 @@ Successfully implemented Increment 1 of Phase 3, delivering a complete pickup or
 ### 3. Capacity Management
 
 **PickupCapacityService** (`PickupCapacityService.java`):
+
 - Redis-based capacity tracking per location
 - **Lua Script for Atomic Reserve**:
+
   ```lua
   if current < max then
     INCR key
@@ -55,7 +61,9 @@ Successfully implemented Increment 1 of Phase 3, delivering a complete pickup or
     return 0
   end
   ```
+
 - **Lua Script for Atomic Release**:
+
   ```lua
   if current > 0 then
     DECR key
@@ -64,6 +72,7 @@ Successfully implemented Increment 1 of Phase 3, delivering a complete pickup or
     return 0
   end
   ```
+
 - Default max capacity: 50 per location (configurable)
 - Thread-safe operations prevent race conditions
 - Automatic rollback on reservation failure
@@ -126,6 +135,7 @@ Orchestrates complete pickup lifecycle with transactional guarantees:
 | GET | `/api/v1/pickups/by-shipment/{shipmentId}` | delivery.read | Get by shipment |
 
 **Features**:
+
 - OAuth2 scope-based authorization
 - OpenAPI/Swagger documentation
 - Validation using Jakarta Bean Validation
@@ -155,6 +165,7 @@ Orchestrates complete pickup lifecycle with transactional guarantees:
 ### 7. Feature Flag Support
 
 **Configuration**:
+
 ```yaml
 delivery:
   features:
@@ -178,6 +189,7 @@ delivery:
 ### Capacity Management Pattern
 
 **Atomic Operations with Lua**:
+
 - Prevents race conditions in high-concurrency scenarios
 - Guarantees capacity limits are never exceeded
 - Single Redis roundtrip for check-and-set operation
@@ -185,19 +197,21 @@ delivery:
 **Key Pattern**: `pickup:capacity:{locationId}`
 
 **Rollback Strategy**:
+
 - Capacity released on application service exception
 - Capacity released on complete/cancel
 - Ensures no "leaked" reservations
 
 ### State Machine
 
-```
+```text
 [Initial] → RESERVED → CHECKED_IN → COMPLETED
               ↓           ↓
           CANCELLED   CANCELLED
 ```
 
 **Validation Rules**:
+
 - Can only check in from RESERVED
 - Can only complete from CHECKED_IN
 - Cannot cancel COMPLETED pickups
@@ -206,6 +220,7 @@ delivery:
 ### Database Design
 
 **Optimizations**:
+
 - Composite index on `location_id + status` for location availability queries
 - Unique index on `qr_code` for O(1) check-in lookup
 - Foreign key cascade delete maintains referential integrity
@@ -213,6 +228,7 @@ delivery:
 ## Code Statistics
 
 **Files Created**: 12
+
 - Domain: 2 (entity, enum)
 - Repository: 1
 - Application: 1
@@ -231,6 +247,7 @@ delivery:
 **Compilation**: ✅ No errors or warnings  
 
 **Integration Test Coverage** (to be added in future):
+
 - Pickup reservation with capacity checks
 - Check-in with QR code validation
 - Complete and cancel workflows
@@ -255,10 +272,12 @@ delivery:
 **Complete**: Single database update + Redis DECR  
 
 **Bottlenecks**:
+
 - Redis capacity operations (mitigated by Lua atomicity)
 - Database writes (mitigated by indexes)
 
 **Scalability**:
+
 - Stateless application tier
 - Redis for distributed coordination
 - Horizontal scaling supported

@@ -5,55 +5,66 @@ This directory contains k6 load testing scripts for validating Delivery Service 
 ## Test Scripts
 
 ### 1. Shipment Creation Load Test
+
 **File**: `shipment-creation-load-test.js`
 
 Tests shipment creation and label generation endpoints under peak load.
 
 **SLO Targets**:
+
 - Shipment create p95 < 1200ms
 - Label generation p95 < 1500ms
 - Error rate < 1%
 
 **Usage**:
+
 ```bash
 k6 run --vus 150 --duration 10m shipment-creation-load-test.js
 ```
 
 **Environment Variables**:
+
 - `BASE_URL`: Service base URL (default: `http://localhost:8089`)
 - `AUTH_TOKEN`: Bearer token for authentication
 
 ### 2. Pickup Flow Load Test
+
 **File**: `pickup-flow-load-test.js`
 
 Tests complete pickup workflow including reservation, check-in, and completion.
 
 **SLO Targets**:
+
 - Pickup reservation p95 < 800ms
 - Check-in p95 < 500ms
 - Completion p95 < 600ms
 - Error rate < 1%
 
 **Usage**:
+
 ```bash
 k6 run --vus 100 --duration 10m pickup-flow-load-test.js
 ```
 
 ### 3. Carrier Webhook Load Test
+
 **File**: `carrier-webhook-load-test.js`
 
 Tests carrier webhook ingestion performance under high-volume tracking updates.
 
 **SLO Targets**:
+
 - Webhook processing p95 < 500ms
 - Error rate < 0.5%
 
 **Usage**:
+
 ```bash
 k6 run --vus 80 --duration 10m carrier-webhook-load-test.js
 ```
 
 **Tested Carriers**:
+
 - FedEx
 - UPS
 - DHL
@@ -63,6 +74,7 @@ k6 run --vus 80 --duration 10m carrier-webhook-load-test.js
 ## Prerequisites
 
 1. **Install k6**:
+
    ```bash
    # macOS
    brew install k6
@@ -142,6 +154,7 @@ All tests follow a standard load profile pattern:
 ### Threshold Violations
 
 Tests will fail if any threshold is exceeded:
+
 - SLO violations (latency or error rate)
 - Resource exhaustion
 - Timeout occurrences
@@ -153,6 +166,7 @@ Based on test results, tune these configurations:
 ### Application Configuration
 
 **`application-production.yaml`**:
+
 ```yaml
 spring:
   datasource:
@@ -277,7 +291,7 @@ jobs:
 
 ### Successful Test
 
-```
+```text
 ✓ shipment create status is 201
 ✓ shipment create latency < 2000ms
 ✓ label generation status is 202
@@ -290,7 +304,7 @@ shipment_create_latency........: avg=420ms  p95=820ms  p99=1050ms
 
 ### Failed Test
 
-```
+```text
 ✗ shipment create latency < 2000ms
   ↳  98% — ✓ 14700  ✗ 300
 
