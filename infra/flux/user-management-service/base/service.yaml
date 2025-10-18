@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-management-service
+  namespace: user-management-service
+  labels:
+    app: user-management-service
+spec:
+  selector:
+    app: user-management-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP

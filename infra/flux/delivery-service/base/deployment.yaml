@@ -1,0 +1,187 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: delivery-service
+  namespace: delivery-service
+  labels:
+    app: delivery-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: delivery-service
+  template:
+    metadata:
+      labels:
+        app: delivery-service
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: delivery-service
+      containers:
+        - name: delivery-service
+          image: skishopacr6.azurecr.io/delivery-service:0.1.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: AUTH_PROVIDER
+              value: "azuread"
+            - name: AUTH_DB_MI_ENABLED
+              value: "true"
+            - name: AUTH_DB_MI_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authDbMiHost
+            - name: AUTH_DB_MI_PORT
+              value: "5432"
+            - name: AUTH_DB_MI_NAME
+              value: "delivery_service"
+            - name: AUTH_DB_MI_USER
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authDbMiUser
+            - name: AUTH_DB_MI_SCOPE
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authDbMiScope
+            - name: AUTH_DB_MI_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authDbMiClientId
+            - name: AUTH_DB_MI_MAX_POOL_SIZE
+              value: "10"
+            - name: AUTH_DB_MI_CONNECTION_TIMEOUT
+              value: "PT30S"
+            - name: AUTH_DB_MI_VALIDATION_TIMEOUT
+              value: "PT5S"
+            - name: AUTH_DB_MI_IDLE_TIMEOUT
+              value: "PT5M"
+            - name: AUTH_DB_MI_TOKEN_REFRESH_SKEW
+              value: "PT1M"
+            - name: AUTH_DB_MI_SSL_MODE
+              value: "require"
+            - name: AUTH_ISSUER_URI
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authIssuerUri
+            - name: AUTH_JWK_SET_URI
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authJwkSetUri
+            - name: AUTH_AUDIENCE
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authAudience
+            - name: AUTH_KEYCLOAK_ISSUER_URI
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authKeycloakIssuerUri
+            - name: AUTH_KEYCLOAK_JWK_SET_URI
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authKeycloakJwkSetUri
+            - name: AUTH_KEYCLOAK_TOKEN_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authKeycloakTokenEndpoint
+            - name: AUTH_KEYCLOAK_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authKeycloakClientId
+            - name: AUTH_KEYCLOAK_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authKeycloakClientSecret
+            - name: AUTH_KEYCLOAK_SCOPE
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authKeycloakScope
+            - name: AUTH_AZURE_TENANT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authAzureTenantId
+            - name: AUTH_AZURE_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authAzureClientId
+            - name: AUTH_AZURE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authAzureClientSecret
+            - name: AUTH_AZURE_SCOPE
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authAzureScope
+            - name: AUTH_AZURE_ISSUER_URI
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authAzureIssuerUri
+            - name: AUTH_AZURE_JWK_SET_URI
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: authAzureJwkSetUri
+            - name: SAFE_AUTH_ENFORCEMENT
+              value: "true"
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: postgresHost
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: postgresUser
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: postgresPassword
+            - name: REDIS_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: delivery-service-secrets
+                  key: redisHost
+            - name: REDIS_PORT
+              value: "6379"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "500m"
+              memory: "1Gi"

@@ -109,6 +109,7 @@ DB_TIER=${DB_TIER:-GeneralPurpose}
 DB_HIGH_AVAILABILITY=${DB_HIGH_AVAILABILITY:-ZoneRedundant}
 DB_EXTENSIONS=${DB_EXTENSIONS:-pg_stat_statements}
 FEDERATED_CREDENTIAL_NAME=${FEDERATED_CREDENTIAL_NAME:-auth-service-federated-cred}
+WORKLOAD_IDENTITY_SUBJECT=${WORKLOAD_IDENTITY_SUBJECT:-system:serviceaccount:authentication-service:authentication-service}
 AKS_NODE_COUNT=${AKS_NODE_COUNT:-2}
 AKS_NODE_VM_SIZE=${AKS_NODE_VM_SIZE:-Standard_D4s_v5}
 DB_ADMIN_TYPE=${DB_ADMIN_TYPE:-ServicePrincipal}
@@ -387,7 +388,7 @@ az identity federated-credential create \
   --identity-name "${IDENTITY_NAME}" \
   --resource-group "${RG_NAME}" \
   --issuer "${OIDC_ISSUER}" \
-  --subject "system:serviceaccount:authentication-service:authentication-service" \
+  --subject "${WORKLOAD_IDENTITY_SUBJECT}" \
   --audience api://AzureADTokenExchange >/dev/null || true
 
 cat <<EOF

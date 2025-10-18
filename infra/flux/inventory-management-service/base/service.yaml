@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-management-service
+  namespace: inventory-management-service
+  labels:
+    app: inventory-management-service
+spec:
+  selector:
+    app: inventory-management-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP

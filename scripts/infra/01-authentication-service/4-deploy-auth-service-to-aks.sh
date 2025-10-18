@@ -282,7 +282,7 @@ ensure_acr() {
   [[ -n "${AUTH_ACR_LOGIN_SERVER}" ]] || fatal "Unable to resolve login server for ${AUTH_ACR_NAME}"
 
   if [[ -z "${AUTH_IMAGE:-}" ]]; then
-  AUTH_IMAGE="${AUTH_ACR_LOGIN_SERVER}/authentication-service:0.1.1"
+  AUTH_IMAGE="${AUTH_ACR_LOGIN_SERVER}/${AUTH_IMAGE_BASENAME}"
     log "Defaulting AUTH_IMAGE to ${AUTH_IMAGE}"
   fi
 
@@ -376,6 +376,13 @@ AUTH_ISSUER_URI=${AUTH_ISSUER_URI:-https://login.microsoftonline.com/${TENANT_ID
 AUTH_JWK_SET_URI=${AUTH_JWK_SET_URI:-https://login.microsoftonline.com/${TENANT_ID}/discovery/v2.0/keys}
 AUTH_AZURE_ISSUER_URI=${AUTH_AZURE_ISSUER_URI:-${AUTH_ISSUER_URI}}
 AUTH_AZURE_JWK_SET_URI=${AUTH_AZURE_JWK_SET_URI:-${AUTH_JWK_SET_URI}}
+AUTH_FLUX_DIR=${AUTH_FLUX_DIR:-authentication-service}
+AUTH_SECRET_NAME=${AUTH_SECRET_NAME:-authentication-service-secrets}
+AUTH_SERVICEACCOUNT_NAME=${AUTH_SERVICEACCOUNT_NAME:-authentication-service}
+AUTH_DEPLOYMENT_NAME=${AUTH_DEPLOYMENT_NAME:-authentication-service}
+AUTH_CONTAINER_NAME=${AUTH_CONTAINER_NAME:-authentication-service}
+AUTH_PROJECT_DIR=${AUTH_PROJECT_DIR:-projects/01-authentication-service}
+AUTH_IMAGE_BASENAME=${AUTH_IMAGE_BASENAME:-authentication-service:0.1.1}
 
 if [[ "${AUTH_BUILD_IMAGE}" == "true" ]]; then
   check_cli docker
@@ -398,8 +405,8 @@ AUTH_ACR_LOGIN_SERVER=""
 discover_auth_azure_parameters
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-BASE_SOURCE="${REPO_ROOT}/infra/flux/authentication-service/base"
-OVERLAY_SOURCE="${REPO_ROOT}/infra/flux/authentication-service/overlays/dev"
+BASE_SOURCE="${REPO_ROOT}/infra/flux/${AUTH_FLUX_DIR}/base"
+OVERLAY_SOURCE="${REPO_ROOT}/infra/flux/${AUTH_FLUX_DIR}/overlays/dev"
 
 [[ -d "${BASE_SOURCE}" ]] || fatal "Base manifests not found at ${BASE_SOURCE}"
 [[ -d "${OVERLAY_SOURCE}" ]] || fatal "Overlay manifests not found at ${OVERLAY_SOURCE}"
@@ -438,11 +445,11 @@ resolve_from_secret() {
   if [[ -n "${current_value}" ]]; then
     return
   fi
-  if ! kubectl -n "${AUTH_NAMESPACE}" get secret authentication-service-secrets >/dev/null 2>&1; then
+  if ! kubectl -n "${AUTH_NAMESPACE}" get secret "${AUTH_SECRET_NAME}" >/dev/null 2>&1; then
     return
   fi
   local secret_data
-  secret_data=$(kubectl -n "${AUTH_NAMESPACE}" get secret authentication-service-secrets -o jsonpath="{.data.${__secret_key}}" 2>/dev/null || true)
+  secret_data=$(kubectl -n "${AUTH_NAMESPACE}" get secret "${AUTH_SECRET_NAME}" -o jsonpath="{.data.${__secret_key}}" 2>/dev/null || true)
   if [[ -z "${secret_data}" ]]; then
     return
   fi
@@ -450,7 +457,7 @@ resolve_from_secret() {
   if ! decoded=$(printf '%s' "${secret_data}" | base64 --decode 2>/dev/null); then
     return
   fi
-  log "Resolved ${__var_name} from existing authentication-service-secrets"
+  log "Resolved ${__var_name} from existing ${AUTH_SECRET_NAME}"
   printf -v "${__var_name}" '%s' "${decoded}"
 }
 
@@ -459,7 +466,7 @@ require_or_resolve() {
   local __secret_key=$2
   resolve_from_secret "${__var_name}" "${__secret_key}"
   if [[ -z "${!__var_name:-}" ]]; then
-    fatal "Environment variable ${__var_name} must be set or authentication-service-secrets.${__secret_key} must exist"
+  fatal "Environment variable ${__var_name} must be set or ${AUTH_SECRET_NAME}.${__secret_key} must exist"
   fi
 }
 
@@ -468,9 +475,9 @@ require_or_resolve AUTH_AZURE_CLIENT_SECRET authAzureClientSecret
 require_or_resolve AUTH_AZURE_SCOPE authAzureScope
 
 create_or_update_secret() {
-  log "Applying Kubernetes secret authentication-service-secrets"
+  log "Applying Kubernetes secret ${AUTH_SECRET_NAME}"
   local -a secret_cmd=(
-    kubectl -n "${AUTH_NAMESPACE}" create secret generic authentication-service-secrets
+    kubectl -n "${AUTH_NAMESPACE}" create secret generic "${AUTH_SECRET_NAME}"
     --from-literal=authIssuerUri="${AUTH_ISSUER_URI}"
     --from-literal=authJwkSetUri="${AUTH_JWK_SET_URI}"
     --from-literal=authAudience="${AUTH_AUDIENCE}"
@@ -505,7 +512,7 @@ render_and_apply_manifests() {
   work_dir=$(mktemp -d)
   trap 'rm -rf "${work_dir}"' RETURN
 
-  local flux_tmp="${work_dir}/infra/flux/authentication-service"
+  local flux_tmp="${work_dir}/infra/flux/${AUTH_FLUX_DIR}"
   mkdir -p "${flux_tmp}"
   cp -R "${BASE_SOURCE}" "${flux_tmp}/base"
 
@@ -546,7 +553,7 @@ PY
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: authentication-service
+  name: ${AUTH_SERVICEACCOUNT_NAME}
   namespace: ${AUTH_NAMESPACE}
   annotations:
     azure.workload.identity/use: "true"
@@ -557,12 +564,12 @@ EOF
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: authentication-service
+  name: ${AUTH_DEPLOYMENT_NAME}
 spec:
   template:
     spec:
       containers:
-        - name: authentication-service
+        - name: ${AUTH_CONTAINER_NAME}
           env:
             - name: AUTH_PROVIDER
               value: "azureEntraID"
@@ -576,12 +583,12 @@ EOF
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: authentication-service
+  name: ${AUTH_DEPLOYMENT_NAME}
 spec:
   template:
     spec:
       containers:
-        - name: authentication-service
+        - name: ${AUTH_CONTAINER_NAME}
           image: ${AUTH_IMAGE}
 EOF
 
@@ -606,7 +613,7 @@ patchesJson6902:
       group: apps
       version: v1
       kind: Deployment
-      name: authentication-service
+      name: ${AUTH_DEPLOYMENT_NAME}
       namespace: ${AUTH_NAMESPACE}
     path: replica-patch.json
 patches:
@@ -615,7 +622,7 @@ patches:
       group: apps
       version: v1
       kind: Deployment
-      name: authentication-service
+      name: ${AUTH_DEPLOYMENT_NAME}
       namespace: ${AUTH_NAMESPACE}
     options:
       allowNameChange: false
@@ -623,7 +630,7 @@ patches:
     target:
       version: v1
       kind: ServiceAccount
-      name: authentication-service
+      name: ${AUTH_SERVICEACCOUNT_NAME}
       namespace: ${AUTH_NAMESPACE}
     options:
       allowNameChange: false
@@ -632,7 +639,7 @@ patches:
       group: apps
       version: v1
       kind: Deployment
-      name: authentication-service
+      name: ${AUTH_DEPLOYMENT_NAME}
       namespace: ${AUTH_NAMESPACE}
     options:
       allowNameChange: false
@@ -641,7 +648,7 @@ patches:
       group: apps
       version: v1
       kind: Deployment
-      name: authentication-service
+      name: ${AUTH_DEPLOYMENT_NAME}
       namespace: ${AUTH_NAMESPACE}
     options:
       allowNameChange: false
@@ -653,7 +660,7 @@ EOF
 
 if [[ "${AUTH_BUILD_IMAGE}" == "true" ]]; then
   log "Building container image ${AUTH_IMAGE}"
-  ./mvnw -pl projects/01-authentication-service -am spring-boot:build-image \
+  ./mvnw -pl "${AUTH_PROJECT_DIR}" -am spring-boot:build-image \
     -DskipTests \
     -Dspring-boot.build-image.imageName="${AUTH_IMAGE}" \
     ${AUTH_BUILD_EXTRA_ARGS}
@@ -673,8 +680,8 @@ ensure_namespace
 create_or_update_secret
 render_and_apply_manifests
 
-log "Waiting for rollout of deployment/authentication-service"
-if ! kubectl -n "${AUTH_NAMESPACE}" rollout status deployment/authentication-service --timeout="${AUTH_ROLLOUT_TIMEOUT}"; then
+log "Waiting for rollout of deployment/${AUTH_DEPLOYMENT_NAME}"
+if ! kubectl -n "${AUTH_NAMESPACE}" rollout status deployment/${AUTH_DEPLOYMENT_NAME} --timeout="${AUTH_ROLLOUT_TIMEOUT}"; then
   fatal "Deployment rollout did not succeed within ${AUTH_ROLLOUT_TIMEOUT}"
 fi
 

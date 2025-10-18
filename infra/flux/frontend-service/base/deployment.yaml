@@ -1,0 +1,115 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-service
+  namespace: frontend-service
+  labels:
+    app: frontend-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend-service
+  template:
+    metadata:
+      labels:
+        app: frontend-service
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: frontend-service
+      containers:
+        - name: frontend-service
+          image: skishopacr6.azurecr.io/frontend-service:0.1.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "3000"
+            - name: CORS_ORIGIN
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: corsOrigin
+            - name: AZURE_TENANT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: azureTenantId
+            - name: AZURE_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: azureClientId
+            - name: AZURE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: azureClientSecret
+            - name: REDIS_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: redisHost
+            - name: REDIS_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: redisPort
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: redisPassword
+            - name: SERVICE_BUS_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: serviceBusConnectionString
+            - name: KEY_VAULT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: keyVaultUrl
+            - name: APP_CONFIG_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: appConfigConnectionString
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: otelExporterOtlpEndpoint
+            - name: EVENT_SIGNING_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: eventSigningKey
+            - name: LOG_LEVEL
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-service-secrets
+                  key: logLevel
+          readinessProbe:
+            httpGet:
+              path: /api/v1/common/health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/v1/common/health
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "500m"
+              memory: "1Gi"

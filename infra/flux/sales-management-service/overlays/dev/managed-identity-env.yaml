@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sales-management-service
+  namespace: {{NAMESPACE}}
+spec:
+  template:
+    spec:
+      containers:
+        - name: sales-management-service
+          env:
+            - name: AUTH_PROVIDER
+              value: "azureEntraID"
+            - name: AUTH_DB_MI_ENABLED
+              value: "true"

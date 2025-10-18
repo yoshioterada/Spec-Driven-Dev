@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-advise-service
+resources:
+  - ../../base
+  - ai-advise-service-secrets.yaml
+
+patchesJson6902:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: ai-advise-service
+      namespace: ai-advise-service
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 1
+patches:
+  - path: managed-identity-env.yaml
+    target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: ai-advise-service
+      namespace: ai-advise-service
+    options:
+      allowNameChange: false
+  - path: serviceaccount-workload-identity.yaml
+    target:
+      version: v1
+      kind: ServiceAccount
+      name: ai-advise-service
+      namespace: ai-advise-service
+    options:
+      allowNameChange: false

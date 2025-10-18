@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coupon-service
+  namespace: {{NAMESPACE}}
+spec:
+  template:
+    spec:
+      containers:
+        - name: coupon-service
+          env:
+            - name: AUTH_PROVIDER
+              value: "azureEntraID"
+            - name: AUTH_DB_MI_ENABLED
+              value: "true"

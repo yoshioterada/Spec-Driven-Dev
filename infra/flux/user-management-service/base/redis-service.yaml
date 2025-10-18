@@ -1,0 +1,2 @@
+# Legacy redis service manifest removed in favor of Bitnami HelmRelease managed via Flux.
+# File intentionally left without Kubernetes resources.
