@@ -48,42 +48,68 @@ public class PickupController {
     }
 
     /**
-     * Check in to a pickup.
+     * Check in to a pickup (spec-compliant endpoint using shipmentId).
      */
-    @PostMapping("/{pickupId}/check-in")
+    @PostMapping("/{shipmentId}/check-in")
     @PreAuthorize("hasAuthority('SCOPE_delivery.write')")
-    @Operation(summary = "Check in pickup", description = "Check in to a pickup using QR code")
+    @Operation(summary = "Check in pickup", description = "Register customer arrival and validate pickup token")
     public ResponseEntity<PickupResponse> checkInPickup(
-            @Parameter(description = "Pickup ID") @PathVariable String pickupId,
+            @Parameter(description = "Shipment ID") @PathVariable String shipmentId,
             @Valid @RequestBody CheckInPickupRequest request) {
         
-        log.info("Received check-in request for pickup: {}", pickupId);
+        log.info("Received check-in request for shipment: {}", shipmentId);
         
-        Pickup pickup = pickupApplicationService.checkInPickup(pickupId, request);
+        // Get pickup by shipment ID, then check in
+        Pickup pickup = pickupApplicationService.getPickupByShipmentId(shipmentId);
+        pickup = pickupApplicationService.checkInPickup(pickup.getId(), request);
         PickupResponse response = toPickupResponse(pickup);
         
         return ResponseEntity.ok(response);
     }
 
     /**
-     * Complete a pickup.
+     * Complete a pickup (spec-compliant endpoint using shipmentId).
      */
-    @PostMapping("/{pickupId}/complete")
+    @PostMapping("/{shipmentId}/complete")
     @PreAuthorize("hasAuthority('SCOPE_delivery.write')")
-    @Operation(summary = "Complete pickup", description = "Mark pickup as completed")
+    @Operation(summary = "Complete pickup", description = "Mark pickup as delivered with proof payload")
     public ResponseEntity<PickupResponse> completePickup(
-            @Parameter(description = "Pickup ID") @PathVariable String pickupId) {
+            @Parameter(description = "Shipment ID") @PathVariable String shipmentId) {
         
-        log.info("Received complete request for pickup: {}", pickupId);
+        log.info("Received complete request for shipment: {}", shipmentId);
         
-        Pickup pickup = pickupApplicationService.completePickup(pickupId);
+        // Get pickup by shipment ID, then complete
+        Pickup pickup = pickupApplicationService.getPickupByShipmentId(shipmentId);
+        pickup = pickupApplicationService.completePickup(pickup.getId());
         PickupResponse response = toPickupResponse(pickup);
         
         return ResponseEntity.ok(response);
     }
 
     /**
-     * Cancel a pickup.
+     * Reschedule a pickup (spec-compliant endpoint using shipmentId).
+     */
+    @PostMapping("/{shipmentId}/reschedule")
+    @PreAuthorize("hasAuthority('SCOPE_delivery.write')")
+    @Operation(summary = "Reschedule pickup", description = "Request new pickup window within SLA constraints")
+    public ResponseEntity<PickupResponse> reschedulePickup(
+            @Parameter(description = "Shipment ID") @PathVariable String shipmentId,
+            @RequestParam Instant newPickupTime) {
+        
+        log.info("Received reschedule request for shipment: {}", shipmentId);
+        
+        // Get pickup by shipment ID, then reschedule
+        Pickup pickup = pickupApplicationService.getPickupByShipmentId(shipmentId);
+        pickup = pickupApplicationService.reschedulePickup(pickup.getId(), newPickupTime);
+        PickupResponse response = toPickupResponse(pickup);
+        
+        return ResponseEntity.accepted().body(response);
+    }
+
+    // Additional operational endpoints (not in spec but useful for operations)
+
+    /**
+     * Cancel a pickup (operational endpoint).
      */
     @PostMapping("/{pickupId}/cancel")
     @PreAuthorize("hasAuthority('SCOPE_delivery.write')")
@@ -94,24 +120,6 @@ public class PickupController {
         log.info("Received cancel request for pickup: {}", pickupId);
         
         Pickup pickup = pickupApplicationService.cancelPickup(pickupId);
-        PickupResponse response = toPickupResponse(pickup);
-        
-        return ResponseEntity.ok(response);
-    }
-
-    /**
-     * Reschedule a pickup.
-     */
-    @PutMapping("/{pickupId}/reschedule")
-    @PreAuthorize("hasAuthority('SCOPE_delivery.write')")
-    @Operation(summary = "Reschedule pickup", description = "Reschedule a pickup to a new time")
-    public ResponseEntity<PickupResponse> reschedulePickup(
-            @Parameter(description = "Pickup ID") @PathVariable String pickupId,
-            @RequestParam Instant newPickupTime) {
-        
-        log.info("Received reschedule request for pickup: {}", pickupId);
-        
-        Pickup pickup = pickupApplicationService.reschedulePickup(pickupId, newPickupTime);
         PickupResponse response = toPickupResponse(pickup);
         
         return ResponseEntity.ok(response);

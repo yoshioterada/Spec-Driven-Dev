@@ -98,4 +98,22 @@ public class PickupCapacityService {
     public boolean isCapacityAvailable(String locationId) {
         return getCurrentCapacity(locationId) < DEFAULT_MAX_CAPACITY;
     }
+
+    /**
+     * Get available capacity for a location on a specific date.
+     * Returns the number of available slots.
+     * 
+     * @param locationId the pickup location ID
+     * @param date the date to check (currently not used for daily capacity, but reserved for future per-day tracking)
+     * @return number of available slots
+     */
+    public int getAvailableCapacity(String locationId, java.time.LocalDate date) {
+        int currentUsage = getCurrentCapacity(locationId);
+        int available = DEFAULT_MAX_CAPACITY - currentUsage;
+        
+        log.debug("Location {} has {} available slots (current usage: {})", 
+            locationId, available, currentUsage);
+        
+        return Math.max(0, available);
+    }
 }
