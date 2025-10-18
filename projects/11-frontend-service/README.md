@@ -122,7 +122,22 @@ Copy `.env.example` to `.env` and configure the following:
 - Endpoints return mock data
 - To be connected to downstream microservices in subsequent commits
 
-### Phase 3-5: To be implemented
+### Phase 3: Corporate Admin Console, SSE, and Event Consumption (IN PROGRESS) ⏳
+
+**Implemented:**
+- [x] 5 Admin API endpoints (dashboard, cases, alerts, session revoke, feature flags)
+- [x] Server-Sent Events (SSE) endpoint with connection management
+- [x] Event consumer service with 5 event handlers
+- [x] Badge update broadcasting via SSE
+- [x] Connection throttling (max 5 per user)
+- [x] Heartbeat mechanism (30s intervals)
+
+**Placeholder functionality:**
+- Admin endpoints return mock data
+- Event handlers log events but don't connect to Service Bus yet
+- To be connected to Azure Service Bus in subsequent commits
+
+### Phase 4-5: To be implemented
 See `imple-plan/11-Frontend-Service-PLAN.md` for detailed roadmap.
 
 ## Security

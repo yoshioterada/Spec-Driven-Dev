@@ -160,35 +160,44 @@ docker compose up -d  # ✅ Builds and starts
 - [ ] Contract tests with downstream services
 - [ ] Idempotency tests
 
-## Phase 3: Corporate Admin Console, SSE, and Event Consumption (NOT STARTED)
+## Phase 3: Corporate Admin Console, SSE, and Event Consumption (IN PROGRESS)
 
-### Planned Items
+### Completed Items
 
 #### Admin API Endpoints
-- [ ] `GET /api/v1/admin/operations/dashboard`
-- [ ] `GET /api/v1/admin/cases/queues`
-- [ ] `GET /api/v1/admin/inventory/alerts`
-- [ ] `POST /api/v1/admin/sessions/revoke`
-- [ ] `GET /api/v1/admin/feature-flags/evaluate`
+- [x] `GET /api/v1/admin/operations/dashboard` - Operations KPIs
+- [x] `GET /api/v1/admin/cases/queues` - Support case queues
+- [x] `GET /api/v1/admin/inventory/alerts` - Inventory alerts
+- [x] `POST /api/v1/admin/sessions/revoke` - Session revocation (admin only)
+- [x] `GET /api/v1/admin/feature-flags/evaluate` - Feature flag evaluation
 
 #### Server-Sent Events
-- [ ] SSE endpoint (`/api/v1/common/sse`)
-- [ ] Connection management
-- [ ] Badge update broadcasting
-- [ ] Throttling and backpressure
+- [x] SSE endpoint (`/api/v1/common/sse`)
+- [x] Connection management with per-user limits
+- [x] Badge update broadcasting
+- [x] Throttling (max 5 connections per user)
+- [x] Heartbeat every 30 seconds
 
 #### Event Consumers
-- [ ] Service Bus subscription setup
-- [ ] Identity.User.SessionRevoked handler
-- [ ] User.Profile.Updated handler
-- [ ] Campaign.Coupon.Issued handler
-- [ ] Support.Case.Assigned handler
-- [ ] Inventory.Stock.ReservationExpiring handler
+- [x] Event consumer service skeleton
+- [x] Identity.User.SessionRevoked handler (placeholder)
+- [x] User.Profile.Updated handler (placeholder)
+- [x] Campaign.Coupon.Issued handler (placeholder)
+- [x] Support.Case.Assigned handler (placeholder)
+- [x] Inventory.Stock.ReservationExpiring handler (placeholder)
 
 #### Badge & Notification Logic
-- [ ] Badge calculation service
-- [ ] Real-time update propagation
-- [ ] Frontend.Portal.BadgeUpdated event
+- [x] Badge calculation service (basic)
+- [x] Real-time update propagation via SSE
+- [x] Frontend.Portal.BadgeUpdated event (placeholder)
+
+### Remaining Items
+
+#### Service Bus Integration
+- [ ] Azure Service Bus subscription setup
+- [ ] Event envelope validation
+- [ ] Dead letter queue handling
+- [ ] Event replay capability
 
 #### Testing
 - [ ] Admin endpoint tests

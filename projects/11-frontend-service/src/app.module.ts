@@ -5,6 +5,9 @@ import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { RedisModule } from './redis/redis.module';
 import { CustomerModule } from './customer/customer.module';
+import { AdminModule } from './admin/admin.module';
+import { SseModule } from './sse/sse.module';
+import { EventsModule } from './events/events.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 
@@ -18,6 +21,9 @@ import { RolesGuard } from './auth/guards/roles.guard';
     RedisModule,
     HealthModule,
     CustomerModule,
+    AdminModule,
+    SseModule,
+    EventsModule,
   ],
   providers: [
     {
