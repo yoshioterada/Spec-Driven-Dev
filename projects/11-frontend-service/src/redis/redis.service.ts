@@ -82,6 +82,10 @@ export class RedisService implements OnModuleDestroy {
     return result === 'OK';
   }
 
+  async ping(): Promise<string> {
+    return this.client.ping();
+  }
+
   getClient(): Redis {
     return this.client;
   }

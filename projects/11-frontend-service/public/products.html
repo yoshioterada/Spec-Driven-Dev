@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品一覧 - Azure SkiShop</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8f9fa;
+        }
+
+        /* Header */
+        .header {
+            background: #fff;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .header-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            background: #2563eb;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .nav-link {
+            color: #666;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .nav-link:hover {
+            color: #2563eb;
+        }
+
+        .search-bar {
+            display: flex;
+            align-items: center;
+            background: #f1f5f9;
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            width: 300px;
+        }
+
+        .search-bar input {
+            border: none;
+            background: none;
+            outline: none;
+            width: 100%;
+            font-size: 0.9rem;
+        }
+
+        .user-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-panel {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.85rem;
+            position: relative;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .user-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 0.5rem;
+            margin-top: 0.25rem;
+            min-width: 150px;
+            display: none;
+        }
+
+        /* Main Content */
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        .breadcrumb {
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .breadcrumb a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: #1e293b;
+        }
+
+        .page-subtitle {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        /* Filters */
+        .filters-section {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .filters-header {
+            display: flex;
+            align-items: center;
+            justify-content: between;
+            margin-bottom: 1rem;
+        }
+
+        .filters-title {
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .filters-toggle {
+            background: #f1f5f9;
+            border: none;
+            border-radius: 6px;
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .filters-toggle:hover {
+            background: #e2e8f0;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-label {
+            font-weight: 500;
+            color: #374151;
+            font-size: 0.9rem;
+        }
+
+        .filter-select, .filter-input {
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .filter-select:focus, .filter-input:focus {
+            border-color: #2563eb;
+        }
+
+        .price-range {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .price-input {
+            width: 100px;
+        }
+
+        .filter-checkboxes {
+            display: flex;
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        /* Results Header */
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .results-count {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .sort-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .sort-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .sort-select {
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        /* Products Grid */
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+
+        .product-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 200px;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            position: relative;
+        }
+
+        .product-image.placeholder::before {
+            content: '画像なし';
+        }
+
+        .sale-badge {
+            position: absolute;
+            top: 0.5rem;
+            left: 0.5rem;
+            background: #ef4444;
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .stock-badge {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .stock-badge.in-stock {
+            background: #22c55e;
+            color: white;
+        }
+
+        .stock-badge.out-of-stock {
+            background: #ef4444;
+            color: white;
+        }
+
+        .product-info {
+            padding: 1rem;
+        }
+
+        .product-name {
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
+        }
+
+        .product-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .product-category, .product-brand {
+            background: #f1f5f9;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .product-price {
+            display: flex;
+            align-items: baseline;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .current-price {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #1e293b;
+        }
+
+        .original-price {
+            font-size: 1rem;
+            color: #94a3b8;
+            text-decoration: line-through;
+        }
+
+        .product-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .product-tag {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        .product-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+            flex: 1;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-primary:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f8fafc;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn-secondary:hover {
+            background: #f1f5f9;
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 2rem;
+        }
+
+        .pagination-btn {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #d1d5db;
+            background: white;
+            color: #374151;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .pagination-btn:hover {
+            background: #f9fafb;
+        }
+
+        .pagination-btn.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination-info {
+            color: #666;
+            font-size: 0.9rem;
+            margin: 0 1rem;
+        }
+
+        /* Loading State */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 32px;
+            height: 32px;
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #2563eb;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Error State */
+        .error {
+            text-align: center;
+            padding: 3rem;
+            color: #ef4444;
+        }
+
+        .error-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #94a3b8;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header-container {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .nav {
+                order: 3;
+                width: 100%;
+                justify-content: center;
+            }
+
+            .search-bar {
+                width: 100%;
+                max-width: 300px;
+            }
+
+            .main-container {
+                padding: 1rem;
+            }
+
+            .page-title {
+                font-size: 1.5rem;
+            }
+
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .results-header {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: stretch;
+            }
+
+            .products-grid {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+                gap: 1rem;
+            }
+
+            .pagination {
+                flex-wrap: wrap;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .products-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .product-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-container">
+            <a href="/" class="logo">
+                <div class="logo-icon">SK</div>
+                Ski Resort Shop
+            </a>
+            
+            <nav class="nav">
+                <a href="/" class="nav-link">ホーム</a>
+                <a href="/products" class="nav-link" style="color: #2563eb; font-weight: 600;">商品</a>
+                <a href="/categories" class="nav-link">カテゴリ</a>
+                <a href="/coupons" class="nav-link">クーポン</a>
+                <a href="/favorites" class="nav-link">お気に入り</a>
+                <a href="/support" class="nav-link">AIサポート</a>
+            </nav>
+
+            <div class="search-bar">
+                <input type="text" id="headerSearch" placeholder="商品を検索...">
+                <span style="margin-left: 0.5rem; color: #94a3b8;">🔍</span>
+            </div>
+
+            <div class="user-actions">
+                <div style="color: #666; cursor: pointer;">💬</div>
+                <div style="color: #666; cursor: pointer;">🛒</div>
+                <div style="color: #666; cursor: pointer;">ログイン</div>
+                <div class="user-panel">
+                    <div class="user-info">
+                        <span>開発者パネル</span>
+                        <span style="font-weight: 600; color: #059669;">DEV</span>
+                    </div>
+                    <div class="user-dropdown">
+                        <div style="padding: 0.25rem; color: #666; font-size: 0.8rem;">
+                            デモ・ユーザ機能:<br>
+                            🔗 demo@skiresort.com<br>
+                            👤 太郎, 田中
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-container">
+        <!-- Breadcrumb -->
+        <div class="breadcrumb">
+            <a href="/">ホーム</a> &gt; 商品一覧
+        </div>
+
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1 class="page-title">商品一覧</h1>
+            <p class="page-subtitle" id="resultsFound">20件の商品が見つかりました</p>
+        </div>
+
+        <!-- Filters Section -->
+        <div class="filters-section">
+            <div class="filters-header">
+                <h3 class="filters-title">フィルター</h3>
+                <button class="filters-toggle" onclick="clearFilters()">クリア</button>
+            </div>
+            
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label class="filter-label">キーワード検索</label>
+                    <input type="text" id="keywordSearch" class="filter-input" placeholder="商品名やブランドで検索">
+                </div>
+                
+                <div class="filter-group">
+                    <label class="filter-label">メインカテゴリ</label>
+                    <select id="categoryFilter" class="filter-select">
+                        <option value="">すべてのメインカテゴリ</option>
+                        <option value="ski">スキー</option>
+                        <option value="snowboard">スノーボード</option>
+                        <option value="wear">ウェア</option>
+                        <option value="accessories">アクセサリー</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label class="filter-label">サブカテゴリ</label>
+                    <select id="subcategoryFilter" class="filter-select">
+                        <option value="">まずメインカテゴリを選択してください</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label class="filter-label">価格範囲</label>
+                    <div class="price-range">
+                        <input type="number" id="minPrice" class="filter-input price-input" placeholder="最低価格" min="0" step="1000">
+                        <span>〜</span>
+                        <input type="number" id="maxPrice" class="filter-input price-input" placeholder="最高価格" min="0" step="1000">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="filter-checkboxes">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="inStockOnly">
+                    <label for="inStockOnly">在庫有りのみ</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="saleOnly">
+                    <label for="saleOnly">セール商品のみ</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Header -->
+        <div class="results-header">
+            <div class="results-count" id="resultsCount">
+                商品を読み込み中...
+            </div>
+            
+            <div class="sort-controls">
+                <label class="sort-label">並び順:</label>
+                <select id="sortBy" class="sort-select">
+                    <option value="default">デフォルト</option>
+                    <option value="price_low">価格の安い順</option>
+                    <option value="price_high">価格の高い順</option>
+                    <option value="name">商品名順</option>
+                    <option value="popularity">人気順</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Products Grid -->
+        <div id="productsContainer">
+            <div class="loading">
+                <div class="loading-spinner"></div>
+                <p>商品を読み込み中...</p>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination" id="pagination" style="display: none;">
+            <button class="pagination-btn" id="prevPage" onclick="changePage(-1)">前へ</button>
+            <div id="pageNumbers"></div>
+            <button class="pagination-btn" id="nextPage" onclick="changePage(1)">次へ</button>
+            <div class="pagination-info" id="paginationInfo"></div>
+        </div>
+    </main>
+
+    <script>
+        // Global state
+        let currentFilters = {
+            keyword: '',
+            category: '',
+            subcategory: '',
+            minPrice: null,
+            maxPrice: null,
+            inStockOnly: false,
+            saleOnly: false,
+            sortBy: 'default',
+            page: 0,
+            size: 20
+        };
+
+        let currentData = null;
+
+        // Subcategory mappings
+        const subcategoryMap = {
+            ski: [
+                { value: 'all-mountain', label: 'オールマウンテン' },
+                { value: 'racing', label: 'レーシング' },
+                { value: 'freestyle', label: 'フリースタイル' },
+                { value: 'touring', label: 'ツーリング' }
+            ],
+            snowboard: [
+                { value: 'all-mountain', label: 'オールマウンテン' },
+                { value: 'freestyle', label: 'フリースタイル' },
+                { value: 'freeride', label: 'フリーライド' },
+                { value: 'splitboard', label: 'スプリットボード' }
+            ],
+            wear: [
+                { value: 'jacket', label: 'ジャケット' },
+                { value: 'pants', label: 'パンツ' },
+                { value: 'base-layer', label: 'ベースレイヤー' },
+                { value: 'mid-layer', label: 'ミドルレイヤー' }
+            ],
+            accessories: [
+                { value: 'goggles', label: 'ゴーグル' },
+                { value: 'helmets', label: 'ヘルメット' },
+                { value: 'gloves', label: 'グローブ' },
+                { value: 'boots', label: 'ブーツ' },
+                { value: 'bindings', label: 'ビンディング' }
+            ]
+        };
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeFiltersFromURL();
+            initializeEventListeners();
+            loadProducts();
+        });
+
+        function initializeFiltersFromURL() {
+            const urlParams = new URLSearchParams(window.location.search);
+            
+            // Set filters from URL parameters
+            if (urlParams.get('category')) {
+                document.getElementById('categoryFilter').value = urlParams.get('category');
+                handleCategoryChange(); // Update subcategories
+            }
+            if (urlParams.get('subcategory')) {
+                // Set after category is processed
+                setTimeout(() => {
+                    document.getElementById('subcategoryFilter').value = urlParams.get('subcategory');
+                }, 100);
+            }
+            if (urlParams.get('keyword')) {
+                const keyword = urlParams.get('keyword');
+                document.getElementById('keywordSearch').value = keyword;
+                document.getElementById('headerSearch').value = keyword;
+            }
+            if (urlParams.get('minPrice')) {
+                document.getElementById('minPrice').value = urlParams.get('minPrice');
+            }
+            if (urlParams.get('maxPrice')) {
+                document.getElementById('maxPrice').value = urlParams.get('maxPrice');
+            }
+            if (urlParams.get('inStockOnly') === 'true') {
+                document.getElementById('inStockOnly').checked = true;
+            }
+            if (urlParams.get('saleOnly') === 'true') {
+                document.getElementById('saleOnly').checked = true;
+            }
+            if (urlParams.get('sortBy')) {
+                document.getElementById('sortBy').value = urlParams.get('sortBy');
+            }
+        }
+
+        function initializeEventListeners() {
+            // Filter change listeners
+            document.getElementById('keywordSearch').addEventListener('input', debounce(handleFilterChange, 500));
+            document.getElementById('categoryFilter').addEventListener('change', handleCategoryChange);
+            document.getElementById('subcategoryFilter').addEventListener('change', handleFilterChange);
+            document.getElementById('minPrice').addEventListener('input', debounce(handleFilterChange, 500));
+            document.getElementById('maxPrice').addEventListener('input', debounce(handleFilterChange, 500));
+            document.getElementById('inStockOnly').addEventListener('change', handleFilterChange);
+            document.getElementById('saleOnly').addEventListener('change', handleFilterChange);
+            document.getElementById('sortBy').addEventListener('change', handleFilterChange);
+
+            // Header search
+            document.getElementById('headerSearch').addEventListener('input', debounce(function(e) {
+                document.getElementById('keywordSearch').value = e.target.value;
+                handleFilterChange();
+            }, 500));
+        }
+
+        function handleCategoryChange() {
+            const category = document.getElementById('categoryFilter').value;
+            const subcategorySelect = document.getElementById('subcategoryFilter');
+            
+            // Clear subcategory
+            subcategorySelect.innerHTML = '<option value="">すべてのサブカテゴリ</option>';
+            
+            if (category && subcategoryMap[category]) {
+                subcategoryMap[category].forEach(sub => {
+                    const option = document.createElement('option');
+                    option.value = sub.value;
+                    option.textContent = sub.label;
+                    subcategorySelect.appendChild(option);
+                });
+                subcategorySelect.disabled = false;
+            } else {
+                subcategorySelect.innerHTML = '<option value="">まずメインカテゴリを選択してください</option>';
+                subcategorySelect.disabled = true;
+            }
+            
+            handleFilterChange();
+        }
+
+        function handleFilterChange() {
+            // Update filters from form
+            currentFilters.keyword = document.getElementById('keywordSearch').value;
+            currentFilters.category = document.getElementById('categoryFilter').value;
+            currentFilters.subcategory = document.getElementById('subcategoryFilter').value;
+            currentFilters.minPrice = document.getElementById('minPrice').value ? parseFloat(document.getElementById('minPrice').value) : null;
+            currentFilters.maxPrice = document.getElementById('maxPrice').value ? parseFloat(document.getElementById('maxPrice').value) : null;
+            currentFilters.inStockOnly = document.getElementById('inStockOnly').checked;
+            currentFilters.saleOnly = document.getElementById('saleOnly').checked;
+            currentFilters.sortBy = document.getElementById('sortBy').value;
+            currentFilters.page = 0; // Reset to first page
+            
+            loadProducts();
+        }
+
+        function clearFilters() {
+            document.getElementById('keywordSearch').value = '';
+            document.getElementById('categoryFilter').value = '';
+            document.getElementById('subcategoryFilter').innerHTML = '<option value="">まずメインカテゴリを選択してください</option>';
+            document.getElementById('subcategoryFilter').disabled = true;
+            document.getElementById('minPrice').value = '';
+            document.getElementById('maxPrice').value = '';
+            document.getElementById('inStockOnly').checked = false;
+            document.getElementById('saleOnly').checked = false;
+            document.getElementById('sortBy').value = 'default';
+            document.getElementById('headerSearch').value = '';
+            
+            currentFilters = {
+                keyword: '',
+                category: '',
+                subcategory: '',
+                minPrice: null,
+                maxPrice: null,
+                inStockOnly: false,
+                saleOnly: false,
+                sortBy: 'default',
+                page: 0,
+                size: 20
+            };
+            
+            loadProducts();
+        }
+
+        async function loadProducts() {
+            showLoading();
+            
+            try {
+                const queryParams = new URLSearchParams();
+                
+                Object.keys(currentFilters).forEach(key => {
+                    const value = currentFilters[key];
+                    if (value !== null && value !== '' && value !== false) {
+                        queryParams.append(key, value.toString());
+                    }
+                });
+                
+                const response = await fetch(`/api/v1/products?${queryParams.toString()}`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                currentData = data;
+                
+                renderProducts(data);
+                renderPagination(data);
+                updateResultsCount(data);
+                
+            } catch (error) {
+                console.error('Failed to load products:', error);
+                showError('商品の読み込みに失敗しました。しばらくしてから再度お試しください。');
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('productsContainer').innerHTML = `
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    <p>商品を読み込み中...</p>
+                </div>
+            `;
+            document.getElementById('pagination').style.display = 'none';
+        }
+
+        function showError(message) {
+            document.getElementById('productsContainer').innerHTML = `
+                <div class="error">
+                    <div class="error-icon">⚠️</div>
+                    <p>${message}</p>
+                </div>
+            `;
+            document.getElementById('pagination').style.display = 'none';
+        }
+
+        function renderProducts(data) {
+            const container = document.getElementById('productsContainer');
+            
+            if (data.products.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <h3>商品が見つかりませんでした</h3>
+                        <p>検索条件を変更して再度お試しください。</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="products-grid">
+                    ${data.products.map(product => renderProductCard(product)).join('')}
+                </div>
+            `;
+        }
+
+        function renderProductCard(product) {
+            const hasOriginalPrice = product.originalPrice && product.originalPrice > product.price;
+            const isOnSale = product.isOnSale;
+            const inStock = product.inStock && product.availableQuantity > 0;
+            
+            return `
+                <div class="product-card" onclick="viewProduct('${product.sku}')">
+                    <div class="product-image placeholder">
+                        ${isOnSale ? '<div class="sale-badge">セール</div>' : ''}
+                        <div class="stock-badge ${inStock ? 'in-stock' : 'out-of-stock'}">
+                            ${inStock ? `在庫${product.availableQuantity}` : '在庫切れ'}
+                        </div>
+                    </div>
+                    
+                    <div class="product-info">
+                        <h3 class="product-name">${product.name}</h3>
+                        
+                        <div class="product-meta">
+                            <span class="product-category">${getCategoryDisplayName(product.category)}</span>
+                            ${product.brand ? `<span class="product-brand">${product.brand}</span>` : ''}
+                        </div>
+                        
+                        <div class="product-price">
+                            <span class="current-price">¥${product.price.toLocaleString()}</span>
+                            ${hasOriginalPrice ? `<span class="original-price">¥${product.originalPrice.toLocaleString()}</span>` : ''}
+                        </div>
+                        
+                        ${product.tags.length > 0 ? `
+                            <div class="product-tags">
+                                ${product.tags.slice(0, 3).map(tag => `<span class="product-tag">${tag}</span>`).join('')}
+                            </div>
+                        ` : ''}
+                        
+                        <div class="product-actions">
+                            <button class="btn btn-primary" ${!inStock ? 'disabled' : ''} onclick="event.stopPropagation(); addToCart('${product.sku}')">
+                                ${inStock ? '詳細を見る' : '在庫切れ'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function getCategoryDisplayName(category) {
+            const categoryMap = {
+                ski: 'スキー',
+                snowboard: 'スノーボード',
+                wear: 'ウェア',
+                accessories: 'アクセサリー'
+            };
+            return categoryMap[category] || category;
+        }
+
+        function renderPagination(data) {
+            const pagination = document.getElementById('pagination');
+            
+            if (data.totalPages <= 1) {
+                pagination.style.display = 'none';
+                return;
+            }
+            
+            pagination.style.display = 'flex';
+            
+            const prevBtn = document.getElementById('prevPage');
+            const nextBtn = document.getElementById('nextPage');
+            const pageNumbers = document.getElementById('pageNumbers');
+            const paginationInfo = document.getElementById('paginationInfo');
+            
+            // Update buttons
+            prevBtn.disabled = data.currentPage === 0;
+            nextBtn.disabled = data.currentPage >= data.totalPages - 1;
+            
+            // Generate page numbers
+            pageNumbers.innerHTML = '';
+            
+            const startPage = Math.max(0, data.currentPage - 2);
+            const endPage = Math.min(data.totalPages - 1, data.currentPage + 2);
+            
+            if (startPage > 0) {
+                pageNumbers.appendChild(createPageButton(0, '1'));
+                if (startPage > 1) {
+                    pageNumbers.appendChild(createEllipsis());
+                }
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                pageNumbers.appendChild(createPageButton(i, (i + 1).toString()));
+            }
+            
+            if (endPage < data.totalPages - 1) {
+                if (endPage < data.totalPages - 2) {
+                    pageNumbers.appendChild(createEllipsis());
+                }
+                pageNumbers.appendChild(createPageButton(data.totalPages - 1, data.totalPages.toString()));
+            }
+            
+            // Update info
+            const startItem = data.currentPage * currentFilters.size + 1;
+            const endItem = Math.min((data.currentPage + 1) * currentFilters.size, data.totalCount);
+            paginationInfo.textContent = `${startItem}-${endItem} / ${data.totalCount}件`;
+        }
+
+        function createPageButton(page, text) {
+            const button = document.createElement('button');
+            button.className = `pagination-btn ${page === currentData.currentPage ? 'active' : ''}`;
+            button.textContent = text;
+            button.onclick = () => goToPage(page);
+            return button;
+        }
+
+        function createEllipsis() {
+            const span = document.createElement('span');
+            span.textContent = '...';
+            span.style.padding = '0.5rem';
+            span.style.color = '#666';
+            return span;
+        }
+
+        function changePage(delta) {
+            const newPage = currentFilters.page + delta;
+            if (newPage >= 0 && newPage < currentData.totalPages) {
+                goToPage(newPage);
+            }
+        }
+
+        function goToPage(page) {
+            currentFilters.page = page;
+            loadProducts();
+        }
+
+        function updateResultsCount(data) {
+            document.getElementById('resultsCount').textContent = 
+                `${data.totalCount}件の商品が見つかりました`;
+            document.getElementById('resultsFound').textContent = 
+                `${data.totalCount}件の商品が見つかりました`;
+        }
+
+        function viewProduct(sku) {
+            console.log(`Viewing product: ${sku}`);
+            // TODO: Navigate to product detail page
+            alert(`商品詳細ページ: ${sku}\n（実装予定）`);
+        }
+
+        function addToCart(sku) {
+            console.log(`Adding to cart: ${sku}`);
+            // TODO: Add to cart functionality
+            alert(`カートに追加: ${sku}\n（実装予定）`);
+        }
+
+        // Utility functions
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+    </script>
+</body>
+</html>

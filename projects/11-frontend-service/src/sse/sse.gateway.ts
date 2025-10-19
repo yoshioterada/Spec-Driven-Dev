@@ -105,6 +105,31 @@ export class SseGateway {
   }
 
   /**
+   * Broadcast to all admin users
+   */
+  broadcastToAdmins(channel: string, data: any): void {
+    // In a real implementation, you'd maintain a list of admin user IDs
+    // For now, we'll use a special admin broadcast channel
+    this.logger.log(`Broadcasting to admins: ${channel}`);
+    
+    // This would be implemented with admin user tracking
+    // For now, just log the admin message
+    this.logger.debug(`Admin broadcast - Channel: ${channel}, Data:`, data);
+  }
+
+  /**
+   * Broadcast to all connected users
+   */
+  broadcastToAllUsers(channel: string, data: any): void {
+    this.logger.log(`Broadcasting to all users: ${channel}`);
+    
+    // Get all connected user IDs and send to each
+    this.activeConnections.forEach((_, userId) => {
+      this.sendToUser(userId, channel, data);
+    });
+  }
+
+  /**
    * Get active connection count
    */
   getActiveConnections(): number {
@@ -113,5 +138,12 @@ export class SseGateway {
       total += count;
     });
     return total;
+  }
+
+  /**
+   * Get connected user count
+   */
+  getConnectedUserCount(): number {
+    return this.activeConnections.size;
   }
 }

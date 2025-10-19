@@ -6,6 +6,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { initializeTracing } from './observability/tracing';
+import { join } from 'path';
 
 // Initialize OpenTelemetry tracing before anything else
 const tracingSDK = initializeTracing();
@@ -18,6 +19,13 @@ async function bootstrap() {
       trustProxy: true,
     }),
   );
+
+  // Serve static files
+  await app.register(require('@fastify/static'), {
+    root: join(__dirname, '..', 'public'),
+    prefix: '/',
+    prefixAvoidTrailingSlash: true,
+  });
 
   // Global pipes
   app.useGlobalPipes(

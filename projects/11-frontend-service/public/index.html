@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure SkiShop - スキー・スノーボード専門店</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        /* Header */
+        .header {
+            background: #fff;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 0.5rem 2rem;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #0066cc;
+        }
+
+        .logo::before {
+            content: "⛷";
+            margin-right: 0.5rem;
+            font-size: 1.8rem;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .nav-links a:hover {
+            color: #0066cc;
+        }
+
+        .search-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 0.5rem;
+            background: #f8f9fa;
+        }
+
+        .search-box input {
+            border: none;
+            background: none;
+            outline: none;
+            padding: 0.2rem 0.5rem;
+            width: 200px;
+        }
+
+        .search-btn {
+            background: #0066cc;
+            color: white;
+            border: none;
+            padding: 0.5rem 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .user-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .cart-icon, .user-icon {
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, #87CEEB 0%, #B0E0E6 100%);
+            padding: 4rem 2rem;
+            text-align: center;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            font-weight: 300;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            color: white;
+            opacity: 0.9;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.8rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #0066cc;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0052a3;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid white;
+        }
+
+        .btn-secondary:hover {
+            background: white;
+            color: #0066cc;
+        }
+
+        /* Categories Section */
+        .categories {
+            padding: 4rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .categories h2 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 3rem;
+            color: #333;
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+        }
+
+        .category-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .category-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.15);
+        }
+
+        .category-image {
+            height: 200px;
+            background: linear-gradient(45deg, #f0f0f0, #e0e0e0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            position: relative;
+        }
+
+        .ski-image { background: linear-gradient(45deg, #d4e9f7, #a8d0e6); }
+        .ski-image::after { content: "🎿"; }
+
+        .snowboard-image { background: linear-gradient(45deg, #f7d794, #f0b27a); }
+        .snowboard-image::after { content: "🏂"; }
+
+        .wear-image { background: linear-gradient(45deg, #dcedc8, #aed581); }
+        .wear-image::after { content: "🧥"; }
+
+        .accessory-image { background: linear-gradient(45deg, #ffcc80, #ffab40); }
+        .accessory-image::after { content: "🥽"; }
+
+        .category-content {
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .category-content h3 {
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+            color: #333;
+        }
+
+        .category-content p {
+            color: #666;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .category-content .btn {
+            padding: 0.6rem 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                gap: 1rem;
+                padding: 1rem 0;
+            }
+
+            .nav-links {
+                gap: 1rem;
+            }
+
+            .search-box input {
+                width: 150px;
+            }
+
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .categories {
+                padding: 2rem 1rem;
+            }
+
+            .category-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Footer */
+        .footer {
+            background: #333;
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 4rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <nav class="navbar">
+            <div class="logo">Azure SkiShop</div>
+            <div class="nav-links">
+                <a href="/">ホーム</a>
+                <a href="/products">商品カテゴリ ▼</a>
+                <a href="/all-products">全商品</a>
+                <a href="/ai-advisor">🤖 AI相談</a>
+            </div>
+            <div class="search-section">
+                <div class="search-box">
+                    <input type="text" placeholder="商品を検索...">
+                    <button class="search-btn">🔍</button>
+                </div>
+                <div class="user-section">
+                    <span class="cart-icon">🛒</span>
+                    <span class="user-icon">👤 ユーザー ▼</span>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <h1>Azure SkiShop へようこそ</h1>
+        <p>最高品質のスキー・スノーボード用品で、あなたの冬のアドベンチャーを始めよう</p>
+        <div class="hero-buttons">
+            <a href="/products.html" class="btn btn-primary">商品を見る</a>
+            <a href="/ai-advisor" class="btn btn-secondary">AI相談を始める</a>
+        </div>
+    </section>
+
+    <!-- Categories Section -->
+    <section class="categories">
+        <h2>人気カテゴリ</h2>
+        <div class="category-grid">
+            <div class="category-card">
+                <div class="category-image ski-image"></div>
+                <div class="category-content">
+                    <h3>スキー</h3>
+                    <p>オールラウンド、パウダー、レーシングスキー</p>
+                    <a href="/products.html?category=ski" class="btn btn-primary">商品を見る</a>
+                </div>
+            </div>
+
+            <div class="category-card">
+                <div class="category-image snowboard-image"></div>
+                <div class="category-content">
+                    <h3>スノーボード</h3>
+                    <p>フリースタイル、オールマウンテン</p>
+                    <a href="/products.html?category=snowboard" class="btn btn-primary">商品を見る</a>
+                </div>
+            </div>
+
+            <div class="category-card">
+                <div class="category-image wear-image"></div>
+                <div class="category-content">
+                    <h3>ウェア</h3>
+                    <p>ジャケット、パンツ、アンダーウェア</p>
+                    <a href="/products.html?category=wear" class="btn btn-primary">商品を見る</a>
+                </div>
+            </div>
+
+            <div class="category-card">
+                <div class="category-image accessory-image"></div>
+                <div class="category-content">
+                    <h3>アクセサリー</h3>
+                    <p>ゴーグル、グローブ、ヘルメット</p>
+                    <a href="/products.html?category=accessories" class="btn btn-primary">商品を見る</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2025 Azure SkiShop. All rights reserved. Powered by Microsoft Azure</p>
+    </footer>
+
+    <script>
+        // Simple interactivity
+        document.addEventListener('DOMContentLoaded', function() {
+            // Search functionality
+            const searchInput = document.querySelector('.search-box input');
+            const searchBtn = document.querySelector('.search-btn');
+            
+            searchBtn.addEventListener('click', function() {
+                const query = searchInput.value.trim();
+                if (query) {
+                    alert('検索機能は開発中です。検索クエリ: ' + query);
+                }
+            });
+            
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchBtn.click();
+                }
+            });
+            
+            // Category card clicks
+            document.querySelectorAll('.category-card').forEach(card => {
+                card.addEventListener('click', function(e) {
+                    if (!e.target.classList.contains('btn')) {
+                        const link = card.querySelector('.btn');
+                        if (link) {
+                            alert('カテゴリページは開発中です: ' + link.getAttribute('href'));
+                        }
+                    }
+                });
+            });
+            
+            // Navigation clicks
+            document.querySelectorAll('.nav-links a, .btn').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    const href = this.getAttribute('href');
+                    if (href && href !== '/' && !href.startsWith('http')) {
+                        e.preventDefault();
+                        alert('このページは開発中です: ' + href);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

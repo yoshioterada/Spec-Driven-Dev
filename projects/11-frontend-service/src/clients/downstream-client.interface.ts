@@ -148,6 +148,52 @@ export interface IInventoryClient {
     reserved: number;
     incoming: number;
   }>;
+
+  reserveStock(sku: string, quantity: number, customerId: string, ttlMinutes?: number): Promise<{
+    reservationId: string;
+    reserved: boolean;
+    expiresAt: Date;
+    message?: string;
+  }>;
+
+  confirmReservation(reservationId: string): Promise<{
+    confirmed: boolean;
+    message?: string;
+  }>;
+
+  releaseReservation(reservationId: string): Promise<{
+    released: boolean;
+    message?: string;
+  }>;
+
+  getReservationStatus(reservationId: string): Promise<{
+    status: 'ACTIVE' | 'CONFIRMED' | 'RELEASED' | 'EXPIRED';
+    expiresAt?: Date;
+    sku?: string;
+    quantity?: number;
+  }>;
+
+  getAvailability(filters?: {
+    sku?: string;
+    warehouseId?: string;
+    channel?: string;
+    page?: number;
+    size?: number;
+  }): Promise<{
+    data: Array<{
+      sku: string;
+      warehouseId: string;
+      channel: string;
+      availableQuantity: number;
+      safetyStock: number;
+      discontinued: boolean;
+      snapshotTime: string;
+    }>;
+    totalElements: number;
+    totalPages: number;
+    pageNumber: number;
+    pageSize: number;
+  }>;
 }
 
 /**
@@ -164,4 +210,181 @@ export interface IUserClient {
   }>;
 
   updatePreferences(userId: string, preferences: Record<string, any>): Promise<void>;
+}
+
+/**
+ * Catalog Service Client
+ * Provides product search, filtering, and category navigation
+ */
+export interface ICatalogClient {
+  searchProducts(query: {
+    searchTerm?: string;
+    category?: string;
+    filters?: Record<string, any>;
+    sort?: string;
+    page?: number;
+    size?: number;
+  }): Promise<{
+    products: Array<{
+      id: string;
+      name: string;
+      description: string;
+      price: number;
+      category: string;
+      imageUrl?: string;
+      availability: 'IN_STOCK' | 'OUT_OF_STOCK' | 'LIMITED';
+      rating?: number;
+      reviewCount?: number;
+    }>;
+    pagination: {
+      page: number;
+      size: number;
+      total: number;
+      hasMore: boolean;
+    };
+    facets?: Record<string, Array<{ value: string; count: number }>>;
+  }>;
+
+  getProductDetails(productId: string): Promise<{
+    id: string;
+    name: string;
+    description: string;
+    longDescription?: string;
+    price: number;
+    category: string;
+    images: string[];
+    specifications: Record<string, any>;
+    variants?: Array<{
+      id: string;
+      name: string;
+      price: number;
+      attributes: Record<string, string>;
+    }>;
+    availability: 'IN_STOCK' | 'OUT_OF_STOCK' | 'LIMITED';
+    rating?: number;
+    reviewCount?: number;
+  }>;
+
+  getCategories(): Promise<{
+    categories: Array<{
+      id: string;
+      name: string;
+      slug: string;
+      parentId?: string;
+      productCount: number;
+      children?: Array<{
+        id: string;
+        name: string;
+        slug: string;
+        productCount: number;
+      }>;
+    }>;
+  }>;
+
+  getPopularProducts(limit?: number): Promise<{
+    products: Array<{
+      id: string;
+      name: string;
+      price: number;
+      imageUrl?: string;
+      popularity: number;
+    }>;
+  }>;
+}
+
+/**
+ * Payment Service Client
+ * Handles payment authorization, capture, and refund operations
+ */
+export interface IPaymentClient {
+  authorizePayment(paymentRequest: {
+    orderId: string;
+    amount: number;
+    currency: string;
+    paymentMethod: {
+      type: 'CREDIT_CARD' | 'BANK_TRANSFER' | 'PAYPAL' | 'LOYALTY_POINTS';
+      cardToken?: string;
+      bankAccountId?: string;
+      paypalToken?: string;
+      pointsAmount?: number;
+    };
+    billingAddress?: any;
+    customerId: string;
+  }): Promise<{
+    authorizationId: string;
+    status: 'AUTHORIZED' | 'DECLINED' | 'PENDING' | 'FAILED';
+    amount: number;
+    currency: string;
+    expiresAt: Date;
+    paymentMethod: string;
+    transactionId?: string;
+    declineReason?: string;
+    riskScore?: number;
+  }>;
+
+  capturePayment(captureRequest: {
+    authorizationId: string;
+    amount?: number;
+    metadata?: Record<string, any>;
+  }): Promise<{
+    captureId: string;
+    status: 'CAPTURED' | 'FAILED' | 'PENDING';
+    amount: number;
+    currency: string;
+    capturedAt: Date;
+    fees?: number;
+  }>;
+
+  refundPayment(refundRequest: {
+    captureId: string;
+    amount?: number;
+    reason: string;
+    metadata?: Record<string, any>;
+  }): Promise<{
+    refundId: string;
+    status: 'REFUNDED' | 'FAILED' | 'PENDING';
+    amount: number;
+    currency: string;
+    refundedAt: Date;
+    reason: string;
+  }>;
+
+  getPaymentStatus(paymentId: string): Promise<{
+    paymentId: string;
+    status: 'AUTHORIZED' | 'CAPTURED' | 'REFUNDED' | 'FAILED' | 'EXPIRED';
+    amount: number;
+    currency: string;
+    paymentMethod: string;
+    createdAt: Date;
+    updatedAt: Date;
+    captures?: Array<{
+      captureId: string;
+      amount: number;
+      capturedAt: Date;
+    }>;
+    refunds?: Array<{
+      refundId: string;
+      amount: number;
+      refundedAt: Date;
+      reason: string;
+    }>;
+  }>;
+
+  getPaymentMethods(customerId: string): Promise<{
+    paymentMethods: Array<{
+      id: string;
+      type: 'CREDIT_CARD' | 'BANK_ACCOUNT' | 'PAYPAL';
+      isDefault: boolean;
+      displayName: string;
+      lastUsed?: Date;
+      expiresAt?: Date;
+      metadata?: Record<string, any>;
+    }>;
+  }>;
+
+  validatePaymentMethod(customerId: string, paymentMethodId: string): Promise<{
+    valid: boolean;
+    reason?: string;
+    expiresAt?: Date;
+  }>;
 }

@@ -204,6 +204,42 @@ export class MockSupportClient implements ISupportClient {
 export class MockInventoryClient implements IInventoryClient {
   private readonly logger = new Logger(MockInventoryClient.name);
 
+  async reserveStock(sku: string, quantity: number, customerId: string, ttlMinutes?: number) {
+    this.logger.debug(`[MOCK] Reserving stock: ${sku}, quantity: ${quantity}, customer: ${customerId}`);
+    return {
+      reservationId: `mock-reservation-${Date.now()}`,
+      reserved: true,
+      expiresAt: new Date(Date.now() + (ttlMinutes || 15) * 60 * 1000),
+      message: 'Stock reserved successfully',
+    };
+  }
+
+  async confirmReservation(reservationId: string) {
+    this.logger.debug(`[MOCK] Confirming reservation: ${reservationId}`);
+    return {
+      confirmed: true,
+      reservationId,
+    };
+  }
+
+  async releaseReservation(reservationId: string) {
+    this.logger.debug(`[MOCK] Releasing reservation: ${reservationId}`);
+    return {
+      released: true,
+      reservationId,
+    };
+  }
+
+  async getReservationStatus(reservationId: string) {
+    this.logger.debug(`[MOCK] Getting reservation status: ${reservationId}`);
+    return {
+      status: 'ACTIVE' as const,
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+      sku: 'mock-sku',
+      quantity: 1,
+    };
+  }
+
   async getInventoryAlerts() {
     this.logger.debug(`[MOCK] Fetching inventory alerts`);
     return {
@@ -234,6 +270,65 @@ export class MockInventoryClient implements IInventoryClient {
       available: 42,
       reserved: 8,
       incoming: 100,
+    };
+  }
+
+  async getAvailability(filters?: {
+    sku?: string;
+    warehouseId?: string;
+    channel?: string;
+    page?: number;
+    size?: number;
+  }) {
+    this.logger.debug(`[MOCK] Fetching availability data with filters: ${JSON.stringify(filters)}`);
+    
+    const mockData = [
+      {
+        sku: 'ROX-HA-GS-2024',
+        warehouseId: 'WH-TOKYO-01',
+        channel: 'online',
+        availableQuantity: 5,
+        safetyStock: 2,
+        discontinued: false,
+        snapshotTime: new Date().toISOString(),
+      },
+      {
+        sku: 'ATO-X9-GS-2024',
+        warehouseId: 'WH-TOKYO-01',
+        channel: 'online',
+        availableQuantity: 8,
+        safetyStock: 3,
+        discontinued: false,
+        snapshotTime: new Date().toISOString(),
+      },
+      {
+        sku: 'ATO-RG9-SL-2024',
+        warehouseId: 'WH-TOKYO-01',
+        channel: 'online',
+        availableQuantity: 3,
+        safetyStock: 2,
+        discontinued: false,
+        snapshotTime: new Date().toISOString(),
+      },
+    ];
+
+    // Apply SKU filter if provided
+    const filteredData = filters?.sku 
+      ? mockData.filter(item => item.sku === filters.sku)
+      : mockData;
+
+    const page = filters?.page || 0;
+    const size = filters?.size || 20;
+    const startIndex = page * size;
+    const endIndex = startIndex + size;
+    const paginatedData = filteredData.slice(startIndex, endIndex);
+
+    return {
+      data: paginatedData,
+      totalElements: filteredData.length,
+      totalPages: Math.ceil(filteredData.length / size),
+      pageNumber: page,
+      pageSize: size,
     };
   }
 }

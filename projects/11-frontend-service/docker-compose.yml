@@ -13,6 +13,8 @@ services:
       - PORT=3000
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - INVENTORY_SERVICE_URL=http://host.docker.internal:8082
+      - INVENTORY_TIMEOUT_MS=3000
     depends_on:
       - redis
       - azurite

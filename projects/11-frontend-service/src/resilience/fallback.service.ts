@@ -125,6 +125,21 @@ export class FallbackService {
   }
 
   /**
+   * Get user profile fallback
+   */
+  getUserProfileFallback(userId: string): any {
+    return {
+      userId,
+      name: 'User',
+      email: 'user@example.com',
+      roles: ['customer'],
+      preferences: {},
+      fallback: true,
+      message: 'Using cached profile data',
+    };
+  }
+
+  /**
    * Check if response is from fallback
    */
   isFallbackResponse(response: any): boolean {
